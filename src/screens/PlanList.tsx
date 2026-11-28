@@ -7,10 +7,11 @@ import { navigate } from '../router';
 import { attempt, ErrorText, RenameField } from './common';
 import { MoreMenu } from '../ui/components';
 import { LibraryTop } from './Library';
-import { aboutMinutes, workoutAverages } from '../db/averages';
+import { aboutMinutes } from '../db/averages';
+import { planPredictions } from '../db/predictions';
 import { todayLocal } from '../db/dates';
 
-type Counted = Plan & { count: number; averageMs?: number };
+type Counted = Plan & { count: number; predictedMs?: number };
 
 /** Folders left open, kept while the app runs so coming back from a plan keeps them open. */
 const openFolders: Record<string, boolean> = {};
@@ -18,10 +19,10 @@ const openFolders: Record<string, boolean> = {};
 export function PlanList() {
   const data = useLiveQuery(async () => {
     const [folders, entries] = await Promise.all([listFolders(db), db.planExercises.toArray()]);
-    const averages = await workoutAverages(db, todayLocal());
+    const predicted = await planPredictions(db, todayLocal());
     const counts = new Map<string, number>();
     for (const e of entries) counts.set(e.planId, (counts.get(e.planId) ?? 0) + 1);
-    const withCount = (ps: Plan[]): Counted[] => ps.map((p) => ({ ...p, count: counts.get(p.id) ?? 0, averageMs: averages.get(p.id) }));
+    const withCount = (ps: Plan[]): Counted[] => ps.map((p) => ({ ...p, count: counts.get(p.id) ?? 0, predictedMs: predicted.get(p.id) }));
     const inFolders = await Promise.all(folders.map(async (f) => ({ folder: f, plans: withCount(await plansInFolder(db, f.id)) })));
     return { inFolders, loose: withCount(await plansInFolder(db, null)) };
   }, []);
@@ -94,7 +95,7 @@ function PlanRows({ plans }: { plans: Counted[] }) {
             <span className="row-main">{p.name}</span>
             <span className="row-sub">
               {p.count} exercise{p.count === 1 ? '' : 's'}
-              {p.averageMs !== undefined ? ` · ${aboutMinutes(p.averageMs)}` : ''}
+              {p.predictedMs !== undefined ? ` · ${aboutMinutes(p.predictedMs)}` : ''}
             </span>
           </button>
         </li>
