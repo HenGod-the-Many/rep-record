@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-11-28 (late, handoff): W-22 slice 1 merged, slice 2 in progress
+
+- **Slice 1 merged (#68):** the prediction model in `src/db/timing.ts` (`paceFrom`, `slotMs`, `predictWorkout`, `timeLeftMs`) and `--predict` in the report script. Review: accept after two fixes (past supersets learned as one block; `--predict` read activities 60x too long); re-check Accept.
+- **Slice 2 in progress** on `feature/w22-workout-predictions` (pushed, commit f467595, not merged): `src/db/predictions.ts` (loads your pace from the database, superset grouping from plan slots; leaves out workouts in progress today and ones without a start time) with 4 tests; the workout screen shows "Predicted about N min", "Usually took about N min" and each exercise's time; Home's card and Library rows use the prediction. `npm run check`: 352 pass. **Not yet checked in the browser, not reviewed.**
+- **Left:** slice 2's browser check and review; slice 3 (program day and cycle totals); slice 4 ("about N min left" under the timer); slice 5 (screenshots, final review, requirements R-17.7 to R-17.11, queue Awaiting owner, release on Taylor's OK). The accuracy re-check (`--predict`) waits until workouts repeat.
+- **Why handed off:** this conversation grew very large and was interrupted once; Taylor asked to continue in a fresh session.
+
 ## 2026-11-28 (night): W-22 approved; slice 1 stopped at its accuracy check
 
 - Taylor approved the W-22 spec with all six defaults.
