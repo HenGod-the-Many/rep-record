@@ -310,6 +310,7 @@ input:not([type='checkbox']) {
 .swap-list { max-height: 50vh; overflow-y: auto; }
 .finished-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .finish { margin: 16px 0; }
+.prediction-line { margin: 4px 2px 10px; }
 /* Workout timer (W-25): stays in view at the top while the cards scroll. */
 .workout-timer {
   position: sticky; top: env(safe-area-inset-top); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;

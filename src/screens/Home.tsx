@@ -4,7 +4,8 @@ import { db } from '../db/db';
 import { formatDate, timeLabel } from '../db/dates';
 import { findSession, startOrResume } from '../db/logging';
 import { getEntries } from '../db/plans';
-import { aboutMinutes, averageFor, workoutAverages } from '../db/averages';
+import { aboutMinutes } from '../db/averages';
+import { planPredictions } from '../db/predictions';
 import { resolveDate } from '../db/schedule';
 import { entryOn, parseShown, saveEntry } from '../db/body';
 import { navigate } from '../router';
@@ -38,7 +39,7 @@ export function Home({ today }: { today: string }) {
         };
       }),
     );
-    return { day, workouts, averages: await workoutAverages(db, today) };
+    return { day, workouts, predictions: await planPredictions(db, today) };
   }, [today]);
   const week = useWeekNumbers(today);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +49,7 @@ export function Home({ today }: { today: string }) {
   const gear = <IconButton icon="gear" label="Settings" onClick={() => navigate('/settings')} />;
   const title = <LargeTitle context={formatDate(today)} title="Today" action={gear} />;
   if (!data || !week) return <div className="screen">{title}</div>;
-  const { day, workouts, averages } = data;
+  const { day, workouts, predictions } = data;
   const { unit } = week;
   const editToday = () => navigate(`/day/${today}?back=${encodeURIComponent('/today')}`);
   const toProgress = (t: WeekTarget) => navigate(`/body?focus=${t}`);
@@ -88,7 +89,7 @@ export function Home({ today }: { today: string }) {
           name={next.plan?.name ?? 'Deleted workout'}
           facts={[
             next.session ? `${next.setCount} ${next.setCount === 1 ? 'set' : 'sets'} logged` : `${next.exerciseCount} ${next.exerciseCount === 1 ? 'exercise' : 'exercises'}`,
-            averageFor(averages, next.plan) !== undefined ? aboutMinutes(averageFor(averages, next.plan)!) : null,
+            predictions.has(next.planId) ? aboutMinutes(predictions.get(next.planId)!) : null,
           ].filter(Boolean).join(' · ')}
         >
           <MainAction onClick={() => start(next)} disabled={!next.plan}>

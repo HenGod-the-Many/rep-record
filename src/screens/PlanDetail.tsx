@@ -15,6 +15,9 @@ import { getUnit } from '../db/units';
 import { PlanWarmupChoice } from './Warmups';
 import { formatTargets } from '../format';
 import { listFolders, setPlanFolder } from '../db/folders';
+import { loadPace, predictEntries, type PlanPrediction } from '../db/predictions';
+import { aboutMinutes, averageFor, workoutAverages } from '../db/averages';
+import { todayLocal } from '../db/dates';
 
 /** Which folder the plan is in (W-18). */
 function PlanFolderChoice({ planId, value }: { planId: string; value: string | null | undefined }) {
@@ -43,7 +46,10 @@ export function PlanDetail({ planId, backTo }: { planId: string; backTo?: string
     const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]));
     const copyDate = plan.hidden ? await dateOfCopy(db, planId) : null;
     const source = plan.sourcePlanId ? await db.plans.get(plan.sourcePlanId) : undefined;
-    return { plan, entries, exercises, copyDate, sourceName: source?.name ?? null, unit: await getUnit(db) };
+    const today = todayLocal();
+    const prediction = predictEntries(entries, exercises, await loadPace(db, today));
+    const usually = averageFor(await workoutAverages(db, today), plan);
+    return { plan, entries, exercises, copyDate, sourceName: source?.name ?? null, unit: await getUnit(db), prediction, usually };
   }, [planId]);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [keeping, setKeeping] = useState(false);
@@ -136,7 +142,13 @@ export function PlanDetail({ planId, backTo }: { planId: string; backTo?: string
       <ErrorText message={error} />
 
       {entries.length === 0 && <p className="muted">No exercises yet.</p>}
-      <PlanEntries planId={planId} entries={entries} exercises={exercises} unit={data.unit ?? 'lb'} />
+      {entries.length > 0 && data.prediction && (
+        <p className="prediction-line">
+          <strong>Predicted {aboutMinutes(data.prediction.totalMs)}</strong>
+          {data.usually !== undefined && <span className="muted"> · Usually took {aboutMinutes(data.usually)}</span>}
+        </p>
+      )}
+      <PlanEntries planId={planId} entries={entries} exercises={exercises} unit={data.unit ?? 'lb'} prediction={data.prediction} />
       <button className="btn-primary block" onClick={() => navigate(`/pick?mode=add&plan=${planId}`)}>
         + Add exercise
       </button>
@@ -149,8 +161,8 @@ export function PlanDetail({ planId, backTo }: { planId: string; backTo?: string
  * "Superset / circuit" picks exercises in a row to group; a group's Edit
  * changes its kind and rounds, takes an exercise out or undoes the group.
  */
-function PlanEntries(props: { planId: string; entries: PlanExercise[]; exercises: Map<string, Exercise>; unit: Unit }) {
-  const { planId, entries, exercises, unit } = props;
+function PlanEntries(props: { planId: string; entries: PlanExercise[]; exercises: Map<string, Exercise>; unit: Unit; prediction?: PlanPrediction }) {
+  const { planId, entries, exercises, unit, prediction } = props;
   const [picking, setPicking] = useState<Set<string> | null>(null);
   const [kind, setKind] = useState<GroupKind>('superset');
   const [rounds, setRounds] = useState(3);
@@ -195,6 +207,7 @@ function PlanEntries(props: { planId: string; entries: PlanExercise[]; exercises
           </span>
           <span className="row-sub">
             {ex ? formatTargets(entry, ex.kind, unit) : ''}
+            {prediction?.perEntry.has(entry.id) && ` · ${aboutMinutes(prediction.perEntry.get(entry.id)!)}`}
             {alts.length > 0 && ` · or ${alts.join(', ')}`}
           </span>
         </button>
