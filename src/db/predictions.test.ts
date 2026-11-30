@@ -3,6 +3,7 @@ import type { WorkoutDB } from './db';
 import { getEntries, updateTargets } from './plans';
 import { logSet, startOrResume } from './logging';
 import { loadPace, planPredictions, predictPlan } from './predictions';
+import { makeGroup } from './groups';
 import { exerciseId, freshDb, planId } from '../test/helpers';
 
 /** Predictions from the database (W-22 slice 2, R-17.7 to R-17.9). */
@@ -77,5 +78,30 @@ describe('Predicting a workout from the database (R-17.7 to R-17.9)', () => {
     const push = await planId(db, 'Push');
     expect(all.get(push)).toBe((await predictPlan(db, push, TODAY)).totalMs);
     expect(all.get(push)!).toBeGreaterThan(5 * MIN);
+  });
+
+  it('a superset is one block: learned as one, and no time between its exercises', async () => {
+    const db = await freshDb();
+    const push = await planId(db, 'Push');
+    const entries = await getEntries(db, push);
+    const [a, b, c] = entries;
+    await makeGroup(db, push, [a.id, b.id], 'superset', 3);
+    const s = await startOrResume(db, { date: '2026-11-20', planId: push, time: 'morning' });
+    const start = Date.parse('2026-11-20T08:00:00');
+    // Superset A/B: 3 rounds, a tick every minute from 330 s; then C twice, 4 min later.
+    const ticks: [typeof a, number, number][] = [[a, 1, 330], [b, 1, 390], [a, 2, 450], [b, 2, 510], [a, 3, 570], [b, 3, 630], [c, 1, 870], [c, 2, 990]];
+    for (const [e, n, sec] of ticks) {
+      const id = await logSet(db, { sessionId: s, exerciseId: e.exerciseId, planExerciseId: e.id, setNumber: n, parts: [{ weightLb: 100, reps: 10, seconds: null }] });
+      await db.setLogs.update(id, { loggedAt: start + sec * S });
+    }
+    await db.sessions.update(s, { startedAt: start, finishedAt: start + 60 * MIN });
+    const pace = await loadPace(db, TODAY);
+    // Set-up 300 s; sets 330 s (superset) + 150 s (C); one change of exercise: 990 - 300 - 480 = 210 s.
+    expect(pace.betweenMs).toBe(210 * S);
+    expect(pace.perSetMs.get(b.exerciseId)).toBe(60 * S);
+    const p = await predictPlan(db, push, TODAY);
+    const sets = [...p.perEntry.values()].reduce((x, y) => x + y, 0);
+    // The superset counts as one block, so there is one change fewer than exercises - 1.
+    expect(p.totalMs).toBeCloseTo(pace.setupMs + sets + 210 * S * (entries.length - 2), 6);
   });
 });
