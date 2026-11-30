@@ -64,6 +64,21 @@ describe('Pause and resume are saved with the workout', () => {
     expect(isPaused(s)).toBe(false);
   });
 
+  it('ticking a set while paused resumes the timer, so the set counts (Taylor, 2026-11-29)', async () => {
+    const db = await freshDb();
+    const id = await startOrResume(db, { date: '2026-11-27', planId: await planId(db, 'Push'), time: 'morning' });
+    const bench = await exerciseId(db, 'Bench press');
+    await pauseTimer(db, id, Date.now() - 60_000);
+    const set = await logSet(db, { sessionId: id, exerciseId: bench, planExerciseId: null, setNumber: 1, parts: reps(8) });
+    const s = (await db.sessions.get(id))!;
+    expect(isPaused(s)).toBe(false);
+    expect(s.pauses![0].to).toBe((await db.setLogs.get(set))!.loggedAt);
+    // Changing a set already logged is not a tick: a pause stays.
+    await pauseTimer(db, id);
+    await logSet(db, { sessionId: id, exerciseId: bench, planExerciseId: null, setNumber: 1, parts: reps(9) });
+    expect(isPaused((await db.sessions.get(id))!)).toBe(true);
+  });
+
   it('resume without a pause does nothing', async () => {
     const db = await freshDb();
     const id = await startOrResume(db, { date: '2026-11-27', planId: await planId(db, 'Push'), time: 'morning' });
