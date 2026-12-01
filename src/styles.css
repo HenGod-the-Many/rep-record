@@ -97,7 +97,13 @@ button:disabled { opacity: 0.35; cursor: default; }
  * bar is the last row of the layout. A position: fixed bar on a scrolling page
  * gets stuck mid-screen on iPhone after the keyboard closes (hotfix v0.9.1).
  */
-.app { display: flex; flex-direction: column; height: 100%; height: 100dvh; overflow: hidden; }
+/*
+ * Pinned to all four screen edges rather than sized with 100% / 100dvh: in the
+ * home-screen app with the see-through status bar, iPhone makes those heights
+ * short by the status bar, so the tab bar floated above the bottom with a gap
+ * under it. The page still never scrolls (nothing is in its flow).
+ */
+.app { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
 .content {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
   /* Full width so it scrolls anywhere on a wide screen; the column stays 640 px wide. */
@@ -310,6 +316,7 @@ input:not([type='checkbox']) {
 .swap-list { max-height: 50vh; overflow-y: auto; }
 .finished-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .finish { margin: 16px 0; }
+.prediction-line { margin: 4px 2px 10px; }
 /* Workout timer (W-25): stays in view at the top while the cards scroll. */
 .workout-timer {
   position: sticky; top: env(safe-area-inset-top); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -319,6 +326,7 @@ input:not([type='checkbox']) {
 .timer-label { color: var(--muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
 .timer-clock { font-family: var(--font-display); font-weight: 700; font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .workout-timer.paused .timer-clock { color: var(--muted); }
+.timer-left { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
 .timer-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; flex: none; }
 .done-line { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .done-mark { flex: 1; color: var(--good); font-weight: 700; }

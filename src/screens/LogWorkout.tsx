@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Exercise, type ExerciseKind, type PlanExercise, type Session, type SetLog, type SetPart } from '../db/db';
-import { formatDate, timeLabel } from '../db/dates';
+import { formatDate, timeLabel, todayLocal } from '../db/dates';
 import { getEntries } from '../db/plans';
 import {
   activeExerciseId,
@@ -39,7 +39,8 @@ import { Icon } from '../ui/icons';
 import { foldedByDefault, foldSummary } from '../db/fold';
 import { groupLabel } from '../db/groups';
 import type { GroupKind } from '../db/db';
-import { MAX_GAP_MS, pausedMs, timerMs } from '../db/timing';
+import { MAX_GAP_MS, pausedMs, timerMs, type Pace } from '../db/timing';
+import { aboutDuration, loadPace, sessionTimeLeft } from '../db/predictions';
 
 const EMPTY: SetPart = { weightLb: null, reps: null, seconds: null };
 
@@ -77,7 +78,9 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
     const logs = await db.setLogs.where('sessionId').equals(sessionId).toArray();
     const unitSetting = await db.settings.get('unit');
     const unit: Unit = unitSetting?.value === 'kg' ? 'kg' : 'lb';
-    return { session, entries, exercises, logs, unit };
+    // Your pace from other workouts, for the time left under the timer (W-22, R-17.11).
+    const pace = await loadPace(db, todayLocal(), sessionId);
+    return { session, entries, exercises, logs, unit, pace };
   }, [sessionId]);
   const [error, setError] = useState<string | null>(null);
   /** Plan slot id -> folded. Only on screen; nothing is saved. */
@@ -94,7 +97,7 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
       </div>
     );
   }
-  const { session, entries, exercises, logs, unit } = data;
+  const { session, entries, exercises, logs, unit, pace } = data;
   const entryIds = new Set(entries.map((e) => e.id));
   const orphans = logs.filter((l) => !l.planExerciseId || !entryIds.has(l.planExerciseId));
   const ordered = orderedEntries(session, entries);
@@ -206,7 +209,7 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
       <p className="subtitle">
         {timeLabel(session.time)} · {formatDate(session.date)}
       </p>
-      <WorkoutTimer session={session} logs={logs} exercises={exercises} stopped={timerStopped} onError={setError} />
+      <WorkoutTimer session={session} entries={entries} logs={logs} exercises={exercises} pace={pace} stopped={timerStopped} onError={setError} />
       {session.finishedAt !== null && (
         <div className="banner finished-banner">
           <span>Finished. Changes still save.</span>
@@ -273,8 +276,16 @@ export function clockText(ms: number): string {
  * Start workout, with pause and resume. It stops by itself at the last target
  * set and shows the time to that tick; an extra set moves it on.
  */
-function WorkoutTimer(props: { session: Session; logs: SetLog[]; exercises: Map<string, Exercise>; stopped: boolean; onError: (m: string | null) => void }) {
-  const { session, logs, exercises, stopped } = props;
+function WorkoutTimer(props: {
+  session: Session;
+  entries: PlanExercise[];
+  logs: SetLog[];
+  exercises: Map<string, Exercise>;
+  pace: Pace;
+  stopped: boolean;
+  onError: (m: string | null) => void;
+}) {
+  const { session, entries, logs, exercises, pace, stopped } = props;
   const paused = isPaused(session);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -289,11 +300,14 @@ function WorkoutTimer(props: { session: Session; logs: SetLog[]; exercises: Map<
   const lastTick = logs.reduce((m, l) => Math.max(m, l.loggedAt), 0);
   const held = !stopped && !paused && lastTick > 0 && at - lastTick - pausedMs(session.pauses, lastTick, at) >= MAX_GAP_MS;
   const status = session.finishedAt !== null ? 'Finished' : stopped ? 'Stopped at the last set' : paused ? 'Paused' : held ? 'Held: no set for 15 min' : 'Workout time';
+  // Time left from the sets not yet ticked, at your pace (W-22, R-17.11). Hidden once stopped or finished.
+  const left = stopped || session.finishedAt !== null || entries.length === 0 ? null : sessionTimeLeft(session, entries, logs, exercises, pace, ms);
   return (
-    <div className={`workout-timer${(paused || held) && !stopped ? ' paused' : ''}`} role="timer" aria-label={`${status}: ${clockText(ms)}`}>
+    <div className={`workout-timer${(paused || held) && !stopped ? ' paused' : ''}`} role="timer" aria-label={`${status}: ${clockText(ms)}${left !== null ? `, ${aboutDuration(left)} left` : ''}`}>
       <div className="timer-text">
         <span className="timer-label">{status}</span>
         <span className="timer-clock" aria-hidden="true">{clockText(ms)}</span>
+        {left !== null && <span className="timer-left">{aboutDuration(left)} left</span>}
       </div>
       {/* Resume stays offered while paused, even once every target set is ticked. */}
       {(!stopped || (paused && session.finishedAt === null)) && (
@@ -488,7 +502,14 @@ function ExerciseCard(props: {
     const d = drafts.current.get(draftKey(n));
     if (d) return [d];
     const p: Prefill | undefined = prefill?.[n - 1];
-    if (p) return [{ weightLb: p.weightLb, reps: p.reps, seconds: p.seconds }];
+    if (p) {
+      // After a failure last time there may be nothing to copy: aim for the plan's target
+      // (for timed exercises repMax is seconds).
+      const failed = p.last.toFailure && kind !== 'activity';
+      const reps = p.reps ?? (failed && kind !== 'timed' ? entry.repMax : null);
+      const seconds = p.seconds ?? (failed && kind === 'timed' ? entry.repMax : null);
+      return [{ weightLb: p.weightLb, reps, seconds }];
+    }
     if (n > 1) {
       const above = partsOf(n - 1);
       return [{ ...above[0], reps: above[0].reps === null ? null : totalReps(above) }];

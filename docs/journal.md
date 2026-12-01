@@ -2,6 +2,56 @@
 
 Newest first.
 
+## 2026-11-30: W-22 finished (slices 2 to 5); timer fix; W-26 and W-27 specs drafted
+
+- **W-22 slice 2 (#70):** predictions on the workout screen, Home and Library. Browser: Pull "Predicted about 80 min" with no history; 4 → 3 sets on Lat pulldown gave 80 → 77 min at once; after one past Pull workout, "Predicted about 60 min · Usually took about 60 min". Review: Accept; its suggestion (a database-level superset test) added, seen failing with the grouping removed.
+- **Slice 3 (#72):** program screen, each day and "about 7 h 18 min a week"; a workout's own time shows when a day has two or more. Review: Accept.
+- **Slice 4 (#73):** "about N min left" under the timer; the workout being logged is left out of its own pace. Browser: 55 → 54 min left after a tick (1¼ min a set). Review: Accept.
+- **Slice 5:** screenshots in both modes (`docs/evidence/w22/`). Final whole-W-22 review: Accept, no must-fix; R-17.7 to R-17.11 verified. Queue: W-22 Awaiting owner. `npm run check`: 361 pass. The accuracy re-check still waits for repeated workouts.
+- **Taylor's answers (2026-11-29, "1. Yes 2. That's okay 3. That's okay, spec it"):**
+  1. Ticking a set while paused now resumes the timer (#71, fix; test seen failing first; review Accept). Editing a logged set does not.
+  2. Renames have no Cancel on the phone: accepted as is. Nothing built.
+  3. Overriding derived times: specced as W-26 (#74), Not ready until Taylor approves.
+- **New request (Taylor, 2026-11-30):** general calisthenics and kettlebell workouts and warm-ups logged by duration. Specced as W-27 (#75), five default answers, Not ready until Taylor approves.
+- **Suggestions left alone:** the workout screen, Home and Library say "about 60 min" while the program screen says "about 1 h" (two formatters); a test each for a swapped slot and a superset in time left; the logging screen reloads all history to work out pace on every tick (fine for one person; look here if ticking ever feels slow).
+- **Tripped up:** a shell line with `cat > file` and no input hung for two minutes; write scripts with the file tool. GitHub dropped the connection once mid-merge; the retry worked.
+
+## 2026-11-28 (late, handoff): W-22 slice 1 merged, slice 2 in progress
+
+- **Slice 1 merged (#68):** the prediction model in `src/db/timing.ts` (`paceFrom`, `slotMs`, `predictWorkout`, `timeLeftMs`) and `--predict` in the report script. Review: accept after two fixes (past supersets learned as one block; `--predict` read activities 60x too long); re-check Accept.
+- **Slice 2 in progress** on `feature/w22-workout-predictions` (pushed, commit f467595, not merged): `src/db/predictions.ts` (loads your pace from the database, superset grouping from plan slots; leaves out workouts in progress today and ones without a start time) with 4 tests; the workout screen shows "Predicted about N min", "Usually took about N min" and each exercise's time; Home's card and Library rows use the prediction. `npm run check`: 352 pass. **Not yet checked in the browser, not reviewed.**
+- **Left:** slice 2's browser check and review; slice 3 (program day and cycle totals); slice 4 ("about N min left" under the timer); slice 5 (screenshots, final review, requirements R-17.7 to R-17.11, queue Awaiting owner, release on Taylor's OK). The accuracy re-check (`--predict`) waits until workouts repeat.
+- **Why handed off:** this conversation grew very large and was interrupted once; Taylor asked to continue in a fresh session.
+
+## 2026-11-28 (night): W-22 approved; slice 1 stopped at its accuracy check
+
+- Taylor approved the W-22 spec with all six defaults.
+- Slice 1 built on `feature/w22-prediction-model` (not merged): `paceFrom`, `slotMs`, `predictWorkout`, `timeLeftMs` in `src/db/timing.ts`; 13 known-answer tests, seen failing first; `npm run check` 347 pass; `--predict` added to the report script.
+- On Taylor's backup: Push +11% (forgotten tick), Pull +44%, over the spec's 25% stop line. Cause: Pull shares no exercises with Push, the only other timed workout, so it used the never-done estimate (2½ min per set against a real 1:18). Taylor's own average per set (2:17, from Push) still gives +32%. Details in the spec under "Slice 1 result".
+- Stopped and asked Taylor: build on and re-check once workouts repeat, or wait for more logged workouts first. Taylor: "Build, re-check later".
+
+## 2026-11-28 (end): W-22 spec drafted
+
+- Taylor asked for W-22 next. A separate session could not be started over Remote Control, so the spec was written here: docs/specs/W-22-duration-predictions.md, R-17.7 to R-17.11 (planned), six default answers.
+- Key fact from Taylor's backup: about half of each workout is time between exercises (about 4½ min per exercise on both Push and Pull), so a prediction counts set-up, each exercise, and the time between.
+- Nothing built; waiting for Taylor's approval.
+
+## 2026-11-28 (handoff): W-25 and two releases done; W-22 next
+
+- **State:** v0.9.1 (tab bar hotfix) and v0.10.0 (W-25) released and live; dev = main plus the release docs. `npm run check` on dev: 334 tests pass. No open pull requests, no leftover worktrees.
+- **Waiting on Taylor:** the W-25 acceptance script at tomorrow's workout; whether ticking a set should resume a paused timer; renames have no Cancel on the phone; an item to override derived times (not yet specced).
+- **Next:** Taylor asked for W-22 (duration predictions) to be specced in a fresh session; it builds on `src/db/timing.ts` and `src/db/averages.ts`.
+- **What tripped me up this session:**
+  - Appending to a CRLF file with a shell heredoc left mixed line endings, and the next exact-match edit failed. Edit through a Python script that normalises endings.
+  - A dev server run from a worktree under the scratchpad crashed: once on the short `TAYLOR~1` path (Vite's file watcher), once because `node_modules` was a junction. Serving the built app with `vite preview` worked. Working outside the project folder also caused many permission prompts that Taylor disliked: keep work inside the project.
+  - Chromium reports a box as left when it disappears, so it cannot reproduce the iPhone "tap Back mid-typing" case; such fixes can only be checked on the phone.
+- **Left alone (not mine):** the local branch `feature/foundation` and the remote branch `feature/w06-logging` from early work.
+
+## 2026-11-28 (later): v0.10.0 released
+
+- Taylor: "Yes, release". Release PR #64 (dev into main, merge commit 08843df); tag v0.10.0 pushed. The GitHub Pages deploy succeeded, and the live bundle contains "Stopped at the last set", "Held: no set for 15 min" and "last 5 workouts".
+- Not verified on the iPhone: the W-25 acceptance script is Taylor's.
+
 ## 2026-11-28: W-25 finished (slices 4 and 5), v0.9.1 released
 
 - **v0.9.1 released** on Taylor's OK: the tab bar hotfix (#59 merged into main, tag v0.9.1, deploy succeeded; the live stylesheet has the new layout). main synced into dev (#61).

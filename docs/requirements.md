@@ -55,6 +55,7 @@ written only by Taylor.
 | KF-15 | Do supersets and circuits in plans, workouts and warm-ups | should | 3 | planned |
 | KF-16 | Get around the app easily, with a sleek look and a home screen that shows my day and my numbers | should | 4 | planned |
 | KF-17 | Know how long workouts and exercises take, with a timer while I train | should | 4 | planned |
+| KF-18 | Log a general calisthenics or kettlebell session by its duration, with ready-made warm-ups | should | 5 | planned |
 
 ---
 
@@ -249,8 +250,26 @@ Added 2026-11-25 from Taylor's answer on minutes exercised. Spec W-25 approved b
 | R-17.4 Exercise history shows an average time; workouts show about N min, from the last 5 times | should | Test, Demonstration | W-25 | verified | #60; src/db/averages.test.ts; history-average-*, home-about-min-*, library-about-min-*.jpg; final W-25 review (acceptance-reviewer, 2026-11-27): Met |
 | R-17.5 Minutes exercised uses the timed workout duration | should | Test | W-25 | verified | #60; home.test.ts (four old-rule tests rewritten, as R-17.5 replaces that rule); final W-25 review (acceptance-reviewer, 2026-11-27): Met |
 | R-17.6 Edit screens save as you change, except where a button is better (listed in the W-25 spec) | should | Demonstration | W-25 | built | #62 and the warm-up move fix in the W-25 finish PR; browser demonstration by the author (exercise edit, renames, superset, warm-up move); re-check: the warm-up fix met, but a change still in a box could be lost when the editor closes; guarded in cfcc580 (not re-reviewed; this browser cannot show the gap). Not seen on the iPhone |
+| R-17.7 Each exercise in a workout shows a predicted time from its own pace per set (last 5), with a starting estimate when never done | should | Test | W-22 | verified | #68, #70; src/db/prediction.test.ts, predictions.test.ts; final W-22 review (acceptance-reviewer, 2026-11-30): Met. Not seen on the iPhone. Accuracy re-check (`--predict`, 25% line) waits until workouts repeat (Taylor: "Build, re-check later") |
+| R-17.8 A workout's predicted time is set-up + its exercises + the time between exercises, from the last 5 workouts | should | Test | W-22 | verified | #68, #70; known answers in prediction.test.ts and predictions.test.ts (straight sets, superset, never done, no history); final W-22 review (acceptance-reviewer, 2026-11-30): Met. Not seen on the iPhone. Accuracy re-check (`--predict`, 25% line) waits until workouts repeat (Taylor: "Build, re-check later") |
+| R-17.9 The workout screen shows the prediction with each exercise's time; Home and Library show "about N min" from it; it follows edits at once | should | Test, Demonstration | W-22 | verified | #70; predictions.test.ts ("follows edits at once"); docs/evidence/w22/workout-predicted-*, library-predicted-light, home-predicted-dark.jpg; final W-22 review (acceptance-reviewer, 2026-11-30): Met. Not seen on the iPhone |
+| R-17.10 A program shows each day's predicted time and the total for one cycle | should | Test, Demonstration | W-22 | verified | #72; predictions.test.ts (program tests); docs/evidence/w22/program-week-*.jpg; final W-22 review (acceptance-reviewer, 2026-11-30): Met. Not seen on the iPhone |
+| R-17.11 During a workout, "about N min left" shows under the timer | should | Test, Demonstration | W-22 | verified | #73; predictions.test.ts (time-left tests); docs/evidence/w22/timer-left-*.jpg; final W-22 review (acceptance-reviewer, 2026-11-30): Met. Not seen on the iPhone |
+| R-17.12 A finished workout's time can be set by hand and cleared; while set it replaces the worked-out time in minutes exercised, averages and predictions | should | Test, Demonstration | W-26 | planned | |
+| R-17.13 An exercise's time in a finished workout can be set by hand and cleared; while set it replaces that exercise's time in its average and pace | should | Test | W-26 | planned | |
 
-Totals: 31 must, 49 should, 2 could, 1 later.
+## KF-18 Log a general calisthenics or kettlebell session by its duration, with ready-made warm-ups
+
+Added 2026-11-30 from Taylor's request. Spec W-27 drafted 2026-11-30, waiting for Taylor's approval.
+
+| Requirement | Priority | Method | Item | Status | Evidence |
+|---|---|---|---|---|---|
+| R-18.1 Built-in "Calisthenics" and "Kettlebell" activities log a duration (no distance), with effort and estimated calories, and count in minutes exercised | should | Test | W-27 | planned | |
+| R-18.2 Ready-made "Calisthenics (general)" and "Kettlebell (general)" workouts hold their activity with a target duration that can be changed | should | Test, Demonstration | W-27 | planned | |
+| R-18.3 Ready-made calisthenics and kettlebell warm-ups can be attached to any workout | should | Test, Demonstration | W-27 | planned | |
+| R-18.4 Existing data gets the new items on update without changes to Taylor's own items or duplicates; older backups still restore | should | Test | W-27 | planned | |
+
+Totals: 31 must, 60 should, 2 could, 1 later.
 
 ## Riskiest assumption
 
