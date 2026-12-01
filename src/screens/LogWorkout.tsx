@@ -305,8 +305,8 @@ function WorkoutTimer(props: {
   // No set ticked for 15 minutes: the timer holds there, as that is all that will be counted (answer 9).
   const lastTick = logs.reduce((m, l) => Math.max(m, l.loggedAt), 0);
   const held = !stopped && !paused && lastTick > 0 && at - lastTick - pausedMs(session.pauses, lastTick, at) >= MAX_GAP_MS;
-  const byHand = session.finishedAt !== null && session.timeOverrideMs != null;
-  const status = session.finishedAt !== null ? (byHand ? 'Finished · set by hand' : 'Finished') : stopped ? 'Stopped at the last set' : paused ? 'Paused' : held ? 'Held: no set for 15 min' : 'Workout time';
+  const byHand = stopped && session.timeOverrideMs != null;
+  const status = session.finishedAt !== null ? (byHand ? 'Finished · set by hand' : 'Finished') : byHand ? 'Stopped · set by hand' : stopped ? 'Stopped at the last set' : paused ? 'Paused' : held ? 'Held: no set for 15 min' : 'Workout time';
   // Time left from the sets not yet ticked, at your pace (W-22, R-17.11). Hidden once stopped or finished.
   const left = stopped || session.finishedAt !== null || entries.length === 0 ? null : sessionTimeLeft(session, entries, logs, exercises, pace, ms);
   return (

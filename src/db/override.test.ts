@@ -4,6 +4,7 @@ import { finishSession, logSet, setExerciseTime, setWorkoutTime, startOrResume }
 import { backupParts, exportData, readBackup, restoreBackup } from './backup';
 import { countedMs, exerciseTimes, paceFrom, timerMs, workoutMs, type TimedSession, type TimedSet } from './timing';
 import { exerciseAverageMs, workoutAverages } from './averages';
+import { weekWorkouts } from './home';
 import { exerciseId, freshDb, planId } from '../test/helpers';
 
 /**
@@ -100,6 +101,8 @@ describe('Saving and clearing on a finished workout', () => {
     expect(s.exerciseTimeOverrides).toEqual({ [bench]: 7 * MIN });
     expect((await workoutAverages(db, today)).get(push)).toBe(60 * MIN);
     expect(await exerciseAverageMs(db, bench, today)).toBe(7 * MIN);
+    const week = (await weekWorkouts(db, '2026-11-26')).find((w) => w.sessionId === id)!;
+    expect(week).toMatchObject({ minutes: 60, byHand: true });
 
     await setWorkoutTime(db, id, null);
     await setExerciseTime(db, id, bench, null);
@@ -108,6 +111,7 @@ describe('Saving and clearing on a finished workout', () => {
     expect(s.exerciseTimeOverrides ?? {}).toEqual({});
     expect((await workoutAverages(db, today)).get(push)).not.toBe(60 * MIN);
     expect(await exerciseAverageMs(db, bench, today)).not.toBe(7 * MIN);
+    expect((await weekWorkouts(db, '2026-11-26')).find((w) => w.sessionId === id)?.byHand ?? false).toBe(false);
   });
 
   it('a backup carries the overrides, and a backup without them still loads', async () => {
@@ -123,9 +127,12 @@ describe('Saving and clearing on a finished workout', () => {
     expect(s.exerciseTimeOverrides).toEqual({ [bench]: 7 * MIN });
 
     const old = file.replace(/,"timeOverrideMs":\d+/, '').replace(/,"exerciseTimeOverrides":\{[^}]*\}/, '');
-    expect(old).not.toContain('OverrideMs');
+    expect(old).not.toContain('timeOverrideMs');
+    expect(old).not.toContain('exerciseTimeOverrides');
     const third = await freshDb({ seed: false });
     await restoreBackup(third, readBackup(old, third.verno).backup);
-    expect((await third.sessions.get(id))!.timeOverrideMs).toBeUndefined();
+    const t = (await third.sessions.get(id))!;
+    expect(t.timeOverrideMs).toBeUndefined();
+    expect(t.exerciseTimeOverrides).toBeUndefined();
   });
 });
