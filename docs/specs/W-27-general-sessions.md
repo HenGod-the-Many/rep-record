@@ -1,7 +1,7 @@
 # W-27: General calisthenics and kettlebell workouts and warm-ups, by duration
 
-Status: draft (Taylor asked for it 2026-11-30)
-Cleared to run unattended: no, because Taylor has not approved the page or the default answers below
+Status: approved 2026-12-01 by Taylor in chat ("I approve the next two Ws"), with the default answers
+Cleared to run unattended: yes
 Satisfies: KF-18, R-18.1–R-18.4 (new, planned)
 
 ## Goal
@@ -80,7 +80,7 @@ twice.
    start it.
 4. Change "Calisthenics (general)" to 20 min: the next start shows 20.
 
-## Answers (defaults in bold; Taylor to approve or change)
+## Answers (defaults in bold; approved by Taylor 2026-12-01)
 
 1. How a general session is logged: **as an activity, one duration** (with
    optional effort and calories), the way a run is, but no distance.
