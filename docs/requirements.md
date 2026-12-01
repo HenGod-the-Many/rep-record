@@ -254,6 +254,8 @@ Added 2026-11-25 from Taylor's answer on minutes exercised. Spec W-25 approved b
 | R-17.9 The workout screen shows the prediction with each exercise's time; Home and Library show "about N min" from it; it follows edits at once | should | Test, Demonstration | W-22 | planned | |
 | R-17.10 A program shows each day's predicted time and the total for one cycle | should | Test, Demonstration | W-22 | planned | |
 | R-17.11 During a workout, "about N min left" shows under the timer | should | Test, Demonstration | W-22 | planned | |
+| R-17.12 A finished workout's time can be set by hand and cleared; while set it replaces the worked-out time in minutes exercised, averages and predictions | should | Test, Demonstration | W-26 | planned | |
+| R-17.13 An exercise's time in a finished workout can be set by hand and cleared; while set it replaces that exercise's time in its average and pace | should | Test | W-26 | planned | |
 
 Totals: 31 must, 54 should, 2 could, 1 later.
 
