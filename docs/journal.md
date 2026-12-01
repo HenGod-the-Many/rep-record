@@ -2,6 +2,20 @@
 
 Newest first.
 
+## 2026-11-30: W-22 finished (slices 2 to 5); timer fix; W-26 and W-27 specs drafted
+
+- **W-22 slice 2 (#70):** predictions on the workout screen, Home and Library. Browser: Pull "Predicted about 80 min" with no history; 4 → 3 sets on Lat pulldown gave 80 → 77 min at once; after one past Pull workout, "Predicted about 60 min · Usually took about 60 min". Review: Accept; its suggestion (a database-level superset test) added, seen failing with the grouping removed.
+- **Slice 3 (#72):** program screen, each day and "about 7 h 18 min a week"; a workout's own time shows when a day has two or more. Review: Accept.
+- **Slice 4 (#73):** "about N min left" under the timer; the workout being logged is left out of its own pace. Browser: 55 → 54 min left after a tick (1¼ min a set). Review: Accept.
+- **Slice 5:** screenshots in both modes (`docs/evidence/w22/`). Final whole-W-22 review: Accept, no must-fix; R-17.7 to R-17.11 verified. Queue: W-22 Awaiting owner. `npm run check`: 361 pass. The accuracy re-check still waits for repeated workouts.
+- **Taylor's answers (2026-11-29, "1. Yes 2. That's okay 3. That's okay, spec it"):**
+  1. Ticking a set while paused now resumes the timer (#71, fix; test seen failing first; review Accept). Editing a logged set does not.
+  2. Renames have no Cancel on the phone: accepted as is. Nothing built.
+  3. Overriding derived times: specced as W-26 (#74), Not ready until Taylor approves.
+- **New request (Taylor, 2026-11-30):** general calisthenics and kettlebell workouts and warm-ups logged by duration. Specced as W-27 (#75), five default answers, Not ready until Taylor approves.
+- **Suggestions left alone:** the workout screen, Home and Library say "about 60 min" while the program screen says "about 1 h" (two formatters); a test each for a swapped slot and a superset in time left; the logging screen reloads all history to work out pace on every tick (fine for one person; look here if ticking ever feels slow).
+- **Tripped up:** a shell line with `cat > file` and no input hung for two minutes; write scripts with the file tool. GitHub dropped the connection once mid-merge; the retry worked.
+
 ## 2026-11-28 (late, handoff): W-22 slice 1 merged, slice 2 in progress
 
 - **Slice 1 merged (#68):** the prediction model in `src/db/timing.ts` (`paceFrom`, `slotMs`, `predictWorkout`, `timeLeftMs`) and `--predict` in the report script. Review: accept after two fixes (past supersets learned as one block; `--predict` read activities 60x too long); re-check Accept.

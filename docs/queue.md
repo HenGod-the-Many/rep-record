@@ -41,7 +41,7 @@ block, and the Awaiting owner list. Requirement status lives in
 | 18 | W-19 | Supersets and circuits in plans, workouts and warm-ups | KF-15, R-15.1–R-15.4 | [W-19](specs/W-19-supersets-circuits.md) | W-17 | no | Awaiting owner | Added 2026-11-24; release 3; spec approved by Taylor 2026-11-24 with defaults; decision 0007; built 2026-11-24 |
 | 19 | W-20 | UI redesign: Home / Calendar / Library / Progress, "Program" for split, restyle and rework flows, light and dark | KF-16, R-16.1–R-16.7 | [W-20](specs/W-20-ui-redesign.md) | none | no | Awaiting owner | Added 2026-11-25. Spec approved by Taylor 2026-11-25 with all six defaults; built in eight slices (PRs #44–#51), each reviewed; released as v0.9.0 2026-11-25 (#54, tag v0.9.0) |
 | 20 | W-21 | Progression predictions: when to add weight, the next weight, predicted 1-rep max | not yet | not yet | W-08 | yes | Not ready | Pocketed by Taylor 2026-11-25 for later. W-08 already estimates a 1-rep max per set; this adds a forecast from the trend |
-| 21 | W-22 | Duration predictions for a program, a workout and single exercises, from logged times | KF-17, R-17.7–R-17.11 | [W-22](specs/W-22-duration-predictions.md) | W-25 | no | In progress | Pocketed by Taylor 2026-11-25 for later. Spec drafted 2026-11-28 on Taylor's request; approved by Taylor 2026-11-28 with all six defaults. Slice 1's accuracy check missed (+44%, too little data); Taylor: "Build, re-check later" |
+| 21 | W-22 | Duration predictions for a program, a workout and single exercises, from logged times | KF-17, R-17.7–R-17.11 | [W-22](specs/W-22-duration-predictions.md) | W-25 | no | Awaiting owner | Pocketed by Taylor 2026-11-25 for later. Spec drafted 2026-11-28 on Taylor's request; approved by Taylor 2026-11-28 with all six defaults. Slice 1's accuracy check missed (+44%, too little data); Taylor: "Build, re-check later". Built in four PRs (#68, #70, #72, #73), each reviewed; final review Accept 2026-11-30 |
 | 22 | W-23 | Strength vs cardio balance, week over week and overall | not yet | not yet | W-15 | yes | Not ready | Pocketed by Taylor 2026-11-25 for later. Activities (W-15) are already stored apart from lifts |
 | 23b | W-25 | Workout timer: start/stop, auto-stop at the last set, time per exercise (supersets by tick times), averages; save as you change on the remaining edit screens | KF-17, R-17.1–R-17.6 | [W-25](specs/W-25-workout-timer.md) | W-20 | no | Awaiting owner | Asked by Taylor 2026-11-25 (minutes answer and saving answer); spec approved by Taylor 2026-11-25. Base for W-22 predictions. Blocked 2026-11-27 after slice 1 (#56): the spec says to check the timing model on the workouts already logged before building screens, and they are only on the phone. Backup received 2026-11-27; per-set times looked right; Taylor chose a 15-minute limit between ticks (answer 9) |
 | 23c | W-26 | Override a workout's or exercise's derived time by hand | KF-17, R-17.12–R-17.13 | [W-26](specs/W-26-time-override.md) | W-25 | no | Not ready | Asked by Taylor 2026-11-29 ("That's okay, spec it"). Spec drafted 2026-11-30 with five default answers; waiting for Taylor's approval |
@@ -51,6 +51,18 @@ block, and the Awaiting owner list. Requirement status lives in
 ## Awaiting owner
 
 Newest first.
+
+### W-22: duration predictions
+
+- Delivered in: pull requests to `dev`: #68 prediction model and `--predict`, #70 workout screen, Home and Library, #72 program screen, #73 time left under the timer. Not released yet: waits for Taylor's OK.
+- Result:
+  - **Workout screen:** "Predicted about N min", each exercise's time, and "Usually took about N min" once done. Changes at once when sets or exercises change.
+  - **Home and Library:** "about N min" is now the prediction (answer 4).
+  - **Program screen:** each day's time and "Predicted about 7 h 18 min a week".
+  - **While logging:** "about N min left" under the timer, dropping as sets are ticked.
+- Evidence: `npm run check` 361 tests; screenshots in `docs/evidence/w22/`; acceptance-reviewer on every slice and a final whole-W-22 review (Accept, no must-fix). R-17.7 to R-17.11 verified.
+- Not verified: anything on the iPhone; accuracy on Taylor's data (slice 1 missed Pull by 44% with one other workout to learn from; Taylor chose to re-check once workouts repeat).
+- To accept: the acceptance script in `docs/specs/W-22-duration-predictions.md`; later, `node scripts/timing-report.mjs <backup> --predict` on a newer backup.
 
 ### W-25: workout timer, exercise timing, save as you change
 
