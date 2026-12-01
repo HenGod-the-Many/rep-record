@@ -1,4 +1,5 @@
-import type { Exercise, PlanExercise, Session, SetLog, WorkoutDB } from './db';
+import type { Exercise, PlanExercise, Session, SetLog, SplitDay, WorkoutDB } from './db';
+import { getSplitDays } from './schedule';
 import { getEntries } from './plans';
 import { planBlocks } from './groups';
 import { paceFrom, predictWorkout, type Pace, type PlannedSlot } from './timing';
@@ -73,4 +74,44 @@ export async function planPredictions(db: WorkoutDB, today: string): Promise<Map
     if (total > 0) out.set(planId, total);
   }
   return out;
+}
+
+export interface ProgramPrediction {
+  /** Predicted time per program day (split day id); rest days and days of deleted workouts are left out. */
+  perDay: Map<string, number>;
+  /** One cycle's total. */
+  totalMs: number;
+}
+
+/** A program's prediction: each day is the sum of its workouts' predictions, and a cycle is the sum of its days (R-17.10). */
+export function predictProgram(days: Pick<SplitDay, 'id' | 'workouts'>[], perPlan: Map<string, number>): ProgramPrediction {
+  const perDay = new Map<string, number>();
+  let totalMs = 0;
+  for (const d of days) {
+    const ms = d.workouts.reduce((a, w) => a + (perPlan.get(w.planId) ?? 0), 0);
+    if (ms > 0) perDay.set(d.id, ms);
+    totalMs += ms;
+  }
+  return { perDay, totalMs };
+}
+
+/** "about 42 min" under an hour, "about 4 h 40 min" (or "about 2 h") from an hour up. */
+export function aboutDuration(ms: number): string {
+  const min = Math.max(1, Math.round(ms / 60_000));
+  if (min < 60) return `about ${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `about ${h} h ${m} min` : `about ${h} h`;
+}
+
+/** How a cycle reads: "a week" for 7 days, "every 2 weeks", "every 10 days". */
+export function cycleWords(cycleDays: number): string {
+  if (cycleDays === 7) return 'a week';
+  if (cycleDays % 7 === 0) return `every ${cycleDays / 7} weeks`;
+  return cycleDays === 1 ? 'a day' : `every ${cycleDays} days`;
+}
+
+/** One program's prediction: each day and one cycle, from the same workout predictions as Home and the Library. */
+export async function predictSplit(db: WorkoutDB, splitId: string, today: string): Promise<ProgramPrediction> {
+  return predictProgram(await getSplitDays(db, splitId), await planPredictions(db, today));
 }
