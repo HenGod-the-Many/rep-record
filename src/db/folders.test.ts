@@ -132,7 +132,8 @@ describe('saved data and backups', () => {
     const db = new WorkoutDB(name);
     await db.open();
     expect(await listFolders(db)).toEqual([]);
-    expect((await plansInFolder(db, null)).map((p) => p.id)).toEqual(['p1']);
+    // The version 8 upgrade (W-27) also adds the two general workouts, outside any folder too.
+    expect((await plansInFolder(db, null)).map((p) => p.id).sort()).toEqual(['p1', 'plan-general-calisthenics', 'plan-general-kettlebell']);
   });
 
   it('folders survive a backup and restore', async () => {

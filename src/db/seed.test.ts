@@ -53,8 +53,11 @@ describe('seed data (R-01.1, R-02.2, R-03.2)', () => {
 
   it('five plans match the brief: exercises, order, sets, ranges and alternates', async () => {
     const db = await freshDb();
-    const plans = await db.plans.toArray();
-    expect(plans.map((p) => p.name).sort()).toEqual(Object.keys(BRIEF).sort());
+    const all = await db.plans.toArray();
+    // Plus the two general workouts from W-27, checked in general.test.ts.
+    const general = ['Calisthenics (general)', 'Kettlebell (general)'];
+    expect(all.map((p) => p.name).sort()).toEqual([...Object.keys(BRIEF), ...general].sort());
+    const plans = all.filter((p) => !general.includes(p.name));
     const nameOf = new Map((await db.exercises.toArray()).map((e) => [e.id, e.name]));
     for (const plan of plans) {
       const entries = await getEntries(db, plan.id);
