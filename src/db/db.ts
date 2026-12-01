@@ -153,6 +153,10 @@ export interface Session {
   slotOrder?: string[];
   /** Times the workout timer was paused (W-25). `to` is null while paused. Missing = never paused. */
   pauses?: Pause[];
+  /** The workout's time set by hand, in ms (W-26). Replaces the worked-out time where a workout's time is used. Missing = worked out. */
+  timeOverrideMs?: number;
+  /** Exercise times set by hand in this workout, exercise id -> ms (W-26). Missing = worked out. */
+  exerciseTimeOverrides?: Record<string, number>;
 }
 
 /** One pause of the workout timer (W-25), as epoch milliseconds. */
