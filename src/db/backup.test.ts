@@ -108,7 +108,7 @@ describe('backup round trip', () => {
   it('summarises the file before restoring', async () => {
     const db = await withData();
     const { summary } = readBackup(text(await exportData(db, new Date('2026-11-20T10:00:00Z'))), db.verno);
-    expect(summary).toEqual({ exportedAt: '2026-11-20T10:00:00.000Z', dataVersion: db.verno, exercises: 45, workouts: 2, sets: 2 }); // 37 from the brief + 8 built-in activities
+    expect(summary).toEqual({ exportedAt: '2026-11-20T10:00:00.000Z', dataVersion: db.verno, exercises: 47, workouts: 2, sets: 2 }); // 37 from the brief + 10 built-in activities
   });
 });
 

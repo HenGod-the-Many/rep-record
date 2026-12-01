@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-01 (evening): W-27 built
+
+- **W-27 built and reviewed.** Two activities (Calisthenics, Kettlebell), two general workouts with a 30-minute target, two warm-ups; added by first-start setup and by a version 8 upgrade, skipping anything with the same name or id.
+- **Stopped once:** 8 older tests assumed a new install has no warm-ups and only the brief's plans and eight activities, and the spec said existing tests pass unchanged. Taylor said "Yes, update them". Each now expects the new items as well; none was loosened otherwise (reviewer checked each).
+- **Browser:** the dev data from W-26 upgraded from version 7 to 8; both workouts and warm-ups appear; Kettlebell (general) started, ticked at 30 min, finished: Home minutes 15 → 45. The stopped timer read 0:03 (clock time), the W-25 rule for all typed-in activities.
+- **Review:** Accept, no must-fix. `npm run check`: 380 pass.
+
 ## 2026-12-01 (later): tags, hotfix v0.11.1, W-26 built
 
 - **v0.11.0 tagged** on Taylor's request (this session could push tags). **Hotfix v0.11.1 (#81)** merged into main on Taylor's "Yes", tagged, deployed (Pages run succeeded), synced back to dev (#83). Taylor still saw the tab bar floating, but that was before v0.11.1 deployed: needs a recheck on the phone.

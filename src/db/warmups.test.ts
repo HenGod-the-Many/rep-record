@@ -24,6 +24,9 @@ import { exerciseId, freshDb, planId } from '../test/helpers';
 
 const reps = (name: string, n: number) => ({ name, reps: n, seconds: null });
 const secs = (name: string, n: number) => ({ name, reps: null, seconds: n });
+// A new install has these two warm-ups (W-27).
+const BUILT_IN = ['Calisthenics warm-up', 'Kettlebell warm-up'];
+const mine = async (db: WorkoutDB, id: string) => (await listWarmups(db)).find((w) => w.id === id);
 
 async function pushWithWarmup(db: WorkoutDB) {
   const w = await createWarmup(db, 'Upper warm-up');
@@ -45,7 +48,7 @@ describe('building routines (R-14.1)', () => {
     await updateMove(db, w, 0, reps('Leg swings', 12));
     await removeMove(db, w, 2);
     await renameWarmup(db, w, 'Leg day prep');
-    const [got] = await listWarmups(db);
+    const got = await mine(db, w);
     expect(got).toEqual({ id: w, name: 'Leg day prep', moves: [reps('Leg swings', 12), reps('Bodyweight squats', 15)] });
   });
 
@@ -65,7 +68,7 @@ describe('building routines (R-14.1)', () => {
     await createWarmup(db, 'Upper');
     await createWarmup(db, 'arm day');
     await createWarmup(db, 'Legs');
-    expect((await listWarmups(db)).map((w) => w.name)).toEqual(['arm day', 'Legs', 'Upper']);
+    expect((await listWarmups(db)).map((w) => w.name)).toEqual(['arm day', ...BUILT_IN, 'Legs', 'Upper']);
   });
 
   it('reordering past either end does nothing', async () => {
@@ -75,7 +78,7 @@ describe('building routines (R-14.1)', () => {
     await addMove(db, w, reps('b', 1));
     await reorderMove(db, w, 0, -1);
     await reorderMove(db, w, 1, 1);
-    expect((await listWarmups(db))[0].moves.map((m) => m.name)).toEqual(['a', 'b']);
+    expect((await mine(db, w))?.moves.map((m) => m.name)).toEqual(['a', 'b']);
   });
 
   it('shows amounts as reps or minutes and seconds', () => {
@@ -95,7 +98,7 @@ describe('attaching to plans (R-14.2)', () => {
     expect(await plansUsingWarmup(db, w)).toEqual(['Pull', 'Push']);
     await deleteWarmup(db, w);
     expect((await db.plans.get(push))?.warmupId).toBeNull();
-    expect(await listWarmups(db)).toEqual([]);
+    expect((await listWarmups(db)).map((x) => x.name)).toEqual(BUILT_IN);
   });
 
   it('duplicate, a one-date edit, save as a new plan, and update everywhere all keep the warm-up', async () => {

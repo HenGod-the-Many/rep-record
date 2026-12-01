@@ -33,11 +33,11 @@ async function rideWorkout(db: WorkoutDB, date: string, minutes: number, mi: num
 }
 
 describe('activities are exercises (R-13.1)', () => {
-  it('a new install has the eight built-in activities with distance and MET values', async () => {
+  it('a new install has the ten built-in activities with distance and MET values', async () => {
     const db = await freshDb();
     const acts = (await db.exercises.toArray()).filter((e) => e.kind === 'activity');
     expect(acts.map((a) => [a.name, a.hasDistance, a.met]).sort()).toEqual(
-      [['Bike', true, 7.5], ['Elliptical', false, 5], ['Hike', true, 6], ['Row', true, 7], ['Run', true, 9.8], ['Stair climber', false, 9], ['Swim', true, 7], ['Walk', true, 3.5]].sort(),
+      [['Bike', true, 7.5], ['Calisthenics', false, 8], ['Elliptical', false, 5], ['Kettlebell', false, 9.8], ['Hike', true, 6], ['Row', true, 7], ['Run', true, 9.8], ['Stair climber', false, 9], ['Swim', true, 7], ['Walk', true, 3.5]].sort(),
     );
   });
 
