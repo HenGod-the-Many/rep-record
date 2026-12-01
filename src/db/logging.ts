@@ -406,7 +406,8 @@ export interface Prefill {
 /**
  * Pre-fill rows from the most recent earlier session in which this exercise
  * was logged, in any plan (keyed on exerciseId). Row n uses set n; if last
- * time had fewer sets, the extra rows use its last set. Empty list = first time.
+ * time had fewer sets, the extra rows use its last set. A set taken to failure
+ * keeps its weight but not its reps (see below). Empty list = first time.
  */
 export async function prefillFor(db: WorkoutDB, sessionId: string, exerciseId: string, rows: number): Promise<Prefill[]> {
   const current = await db.sessions.get(sessionId);
@@ -435,10 +436,24 @@ export async function prefillFor(db: WorkoutDB, sessionId: string, exerciseId: s
     bySlot.set(k, [...(bySlot.get(k) ?? []), l]);
   }
   const lastSets = [...bySlot.values()].reduce((a, b) => (b.length > a.length ? b : a)).sort((a, b) => a.setNumber - b.setNumber);
+  // A set taken to failure shows what was reached, not what to aim for: it
+  // pre-fills the reps (or seconds) of the nearest earlier set that wasn't a
+  // failure, or nothing (the screen then uses the plan's target).
+  const aim = (i: number) => {
+    for (let j = i - 1; j >= 0; j--) if (!lastSets[j].toFailure) return lastSets[j];
+    return null;
+  };
   const out: Prefill[] = [];
   for (let i = 0; i < rows; i++) {
-    const l = lastSets[Math.min(i, lastSets.length - 1)];
-    out.push({ weightLb: l.parts[0]?.weightLb ?? null, reps: totalReps(l.parts) || null, seconds: l.parts[0]?.seconds ?? null, last: l });
+    const at = Math.min(i, lastSets.length - 1);
+    const l = lastSets[at];
+    const counts = l.toFailure ? aim(at) : l;
+    out.push({
+      weightLb: l.parts[0]?.weightLb ?? null,
+      reps: counts ? totalReps(counts.parts) || null : null,
+      seconds: counts ? (counts.parts[0]?.seconds ?? null) : null,
+      last: l,
+    });
   }
   return out;
 }
