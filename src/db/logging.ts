@@ -304,7 +304,8 @@ export async function logSet(db: WorkoutDB, input: LogInput): Promise<string> {
   return db.transaction('rw', [db.setLogs, db.exercises, db.sessions], async () => {
     const ex = await db.exercises.get(input.exerciseId);
     if (!ex) throw new ValidationError('That exercise no longer exists.');
-    if (!(await db.sessions.get(input.sessionId))) throw new ValidationError('That workout no longer exists.');
+    const session = await db.sessions.get(input.sessionId);
+    if (!session) throw new ValidationError('That workout no longer exists.');
     checkParts(input.parts, ex.kind);
     checkDifficulty(input.difficulty ?? null);
     const existing = (await setsFor(db, input.sessionId, input.exerciseId, input.planExerciseId)).find(
@@ -319,6 +320,13 @@ export async function logSet(db: WorkoutDB, input: LogInput): Promise<string> {
       });
       return existing.id;
     }
+    // A new tick resumes a paused timer, so the set counts (Taylor, 2026-11-29).
+    const now = Date.now();
+    if (isPaused(session)) {
+      const pauses = session.pauses!.slice();
+      pauses[pauses.length - 1] = { ...pauses[pauses.length - 1], to: Math.max(now, pauses[pauses.length - 1].from) };
+      await db.sessions.update(session.id, { pauses });
+    }
     const id = newId();
     await db.setLogs.add({
       id,
@@ -330,7 +338,7 @@ export async function logSet(db: WorkoutDB, input: LogInput): Promise<string> {
       difficulty: input.difficulty ?? null,
       toFailure: input.toFailure ?? false,
       note: '',
-      loggedAt: Date.now(),
+      loggedAt: now,
     });
     return id;
   });

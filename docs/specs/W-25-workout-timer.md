@@ -21,7 +21,7 @@ So timing works for past workouts too, not only new ones.
 
 - *R-17.1 Timer on screen.* Tapping Start workout starts a timer, shown at the
   top of the logging screen (minutes and seconds, running). The user can pause
-  and resume it; paused time is not counted. — test, demonstration
+  and resume it; paused time is not counted. Ticking a set while paused resumes it (Taylor, 2026-11-29). — test, demonstration
 - *R-17.2 Timer stops by itself.* When the last target set of the last
   exercise is ticked, the timer stops and the workout's end time is that tick.
   If another set is then logged (an extra set, or an exercise added mid-workout),
