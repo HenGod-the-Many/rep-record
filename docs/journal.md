@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-01: three fixes from Taylor's phone; v0.11.0 released
+
+- **Pre-fill after a failed set (#76):** a set taken to failure pre-filled the reps reached at failure next time. Now it keeps its weight, and its reps come from the last set before it that didn't fail, or the plan's top rep (seconds for timed). The "last:" line is unchanged. Test changed and one added; `npm run check` passes.
+- **Settings gear (#78):** the teeth were drawn about 1 unit right of the hole; redrawn on the centre (12, 12).
+- **Tab bar gap (#78):** in the home-screen app with the see-through status bar, iPhone makes 100% / 100dvh short by the status bar, so the tab bar floated above a gap (Taylor's screenshot). `.app` is now `position: fixed; inset: 0`; the page still never scrolls, so the v0.9.1 fix holds. **Only checkable on the iPhone: Taylor to confirm.**
+- **v0.11.0 released** on Taylor's OK ("Yes approved"): #79 merged into main, deploy succeeded. Includes W-22 and the timer resume fix (#71). **The `v0.11.0` tag is not on GitHub yet:** this session's git proxy refused tag pushes. Tag commit fd41a66 from a session that can push tags.
+- Merged `fix/` branches could not be deleted from this session (proxy refused).
+
 ## 2026-11-30: W-22 finished (slices 2 to 5); timer fix; W-26 and W-27 specs drafted
 
 - **W-22 slice 2 (#70):** predictions on the workout screen, Home and Library. Browser: Pull "Predicted about 80 min" with no history; 4 → 3 sets on Lat pulldown gave 80 → 77 min at once; after one past Pull workout, "Predicted about 60 min · Usually took about 60 min". Review: Accept; its suggestion (a database-level superset test) added, seen failing with the grouping removed.
