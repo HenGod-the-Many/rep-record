@@ -259,7 +259,8 @@ describe('pre-fill', () => {
 
     const { sessionId } = await pushSession(db);
     const rows = await prefillFor(db, sessionId, bench, 4);
-    expect(rows.map((r) => [r.weightLb, r.reps])).toEqual([[135, 8], [145, 6], [145, 6], [145, 6]]);
+    // Set 2 failed at 6: its weight carries over, its reps don't (aim for set 1's 8).
+    expect(rows.map((r) => [r.weightLb, r.reps])).toEqual([[135, 8], [145, 8], [145, 8], [145, 8]]);
     expect(rows[1].last).toMatchObject({ difficulty: 8, toFailure: true });
   });
 
@@ -284,6 +285,24 @@ describe('pre-fill', () => {
     await logSet(db, { sessionId: old, exerciseId: bench, planExerciseId: null, setNumber: 1, parts: [W(135, 5), W(115, 3)] });
     const today = await startOrResume(db, { date: '2026-11-19', planId: push, time: 'morning' });
     expect((await prefillFor(db, today, bench, 1))[0]).toMatchObject({ weightLb: 135, reps: 8 });
+  });
+});
+
+describe('pre-fill after a failure', () => {
+  it('a failed first set leaves reps empty (the screen aims for the target); later sets are unaffected', async () => {
+    const db = await freshDb();
+    const bench = await exerciseId(db, 'Bench press');
+    const push = await planId(db, 'Push');
+    const old = await startOrResume(db, { date: '2026-11-12', planId: push, time: 'morning' });
+    const base = { sessionId: old, exerciseId: bench, planExerciseId: null };
+    await logSet(db, { ...base, setNumber: 1, parts: [W(155, 4)], toFailure: true });
+    await logSet(db, { ...base, setNumber: 2, parts: [W(135, 10)] });
+    await logSet(db, { ...base, setNumber: 3, parts: [W(135, 7)], toFailure: true });
+    const today = await startOrResume(db, { date: '2026-11-19', planId: push, time: 'morning' });
+    const rows = await prefillFor(db, today, bench, 3);
+    expect(rows.map((r) => [r.weightLb, r.reps])).toEqual([[155, null], [135, 10], [135, 10]]);
+    // The "last:" line still shows what really happened.
+    expect(rows[2].last).toMatchObject({ toFailure: true, parts: [W(135, 7)] });
   });
 });
 

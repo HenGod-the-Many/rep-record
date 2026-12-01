@@ -502,7 +502,14 @@ function ExerciseCard(props: {
     const d = drafts.current.get(draftKey(n));
     if (d) return [d];
     const p: Prefill | undefined = prefill?.[n - 1];
-    if (p) return [{ weightLb: p.weightLb, reps: p.reps, seconds: p.seconds }];
+    if (p) {
+      // After a failure last time there may be nothing to copy: aim for the plan's target
+      // (for timed exercises repMax is seconds).
+      const failed = p.last.toFailure && kind !== 'activity';
+      const reps = p.reps ?? (failed && kind !== 'timed' ? entry.repMax : null);
+      const seconds = p.seconds ?? (failed && kind === 'timed' ? entry.repMax : null);
+      return [{ weightLb: p.weightLb, reps, seconds }];
+    }
     if (n > 1) {
       const above = partsOf(n - 1);
       return [{ ...above[0], reps: above[0].reps === null ? null : totalReps(above) }];
