@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { builtInRows, type MetricKind } from './metricsData';
 import { BUILT_IN_ACTIVITIES } from './activityData';
+import { addGeneralSessions } from './generalData';
 
 /** How an exercise is measured. */
 export type ExerciseKind = 'weight' | 'bodyweight' | 'timed' | 'activity';
@@ -153,6 +154,10 @@ export interface Session {
   slotOrder?: string[];
   /** Times the workout timer was paused (W-25). `to` is null while paused. Missing = never paused. */
   pauses?: Pause[];
+  /** The workout's time set by hand, in ms (W-26). Replaces the worked-out time where a workout's time is used. Missing = worked out. */
+  timeOverrideMs?: number;
+  /** Exercise times set by hand in this workout, exercise id -> ms (W-26). Missing = worked out. */
+  exerciseTimeOverrides?: Record<string, number>;
 }
 
 /** One pause of the workout timer (W-25), as epoch milliseconds. */
@@ -367,6 +372,27 @@ export class WorkoutDB extends Dexie {
     if (upTo < 7) return;
     // v7: plan folders (W-18). Plan.folderId is optional, so existing plans start outside any folder.
     this.version(7).stores({ folders: 'id, order' });
+    if (upTo < 8) return;
+    // v8: general calisthenics and kettlebell workouts and warm-ups (W-27). Added once here
+    // for existing data (with their activities) and by ensureSeeded for a new install;
+    // anything already there with the same name is left alone.
+    this.version(8)
+      .stores({})
+      .upgrade(async (tx) => {
+        const t = tx.table('exercises');
+        const all = (await t.toArray()) as Exercise[];
+        const ids = new Set(all.map((e) => e.id));
+        const names = new Set(all.map((e) => e.name.trim().toLowerCase()));
+        for (const a of BUILT_IN_ACTIVITIES) {
+          if (!ids.has(a.id) && !names.has(a.name.toLowerCase())) await t.add({ ...a, archived: false });
+        }
+        await addGeneralSessions({
+          exercises: t,
+          plans: tx.table('plans'),
+          planExercises: tx.table('planExercises'),
+          warmups: tx.table('warmups'),
+        });
+      });
   }
 }
 

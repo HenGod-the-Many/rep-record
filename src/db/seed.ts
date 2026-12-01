@@ -2,6 +2,7 @@ import type { WorkoutDB } from './db';
 import { newId } from './ids';
 import { builtInRows } from './metricsData';
 import { BUILT_IN_ACTIVITIES } from './activityData';
+import { addGeneralSessions } from './generalData';
 import { SEED_EXERCISES, SEED_PLANS, SEED_SPLIT } from './seedData';
 
 const SEEDED_KEY = 'seeded';
@@ -37,7 +38,7 @@ export async function ensureSeeded(db: WorkoutDB): Promise<boolean> {
   await ensureBuiltInActivities(db);
   return db.transaction(
     'rw',
-    [db.settings, db.exercises, db.plans, db.planExercises, db.splits, db.splitDays],
+    [db.settings, db.exercises, db.plans, db.planExercises, db.splits, db.splitDays, db.warmups],
     async () => {
       if (await db.settings.get(SEEDED_KEY)) return false;
 
@@ -87,6 +88,9 @@ export async function ensureSeeded(db: WorkoutDB): Promise<boolean> {
           workouts: planId === null ? [] : [{ planId, time: DEFAULT_TIME }],
         });
       }
+
+      // W-27: the general workouts and warm-ups (existing data gets them in the version-8 upgrade).
+      await addGeneralSessions(db);
 
       await db.settings.put({ key: SEEDED_KEY, value: true });
       await db.settings.put({ key: 'unit', value: 'lb' });

@@ -66,6 +66,40 @@ export async function finishSession(db: WorkoutDB, sessionId: string): Promise<v
   });
 }
 
+/* ---------- times set by hand (W-26) ---------- */
+
+async function finishedSession(db: WorkoutDB, sessionId: string): Promise<Session> {
+  const s = await db.sessions.get(sessionId);
+  if (!s) throw new Error('No such workout');
+  if (s.finishedAt === null) throw new Error('A time can be set by hand only on a finished workout');
+  return s;
+}
+
+/** Set a finished workout's time by hand, in ms; null clears it and the worked-out time comes back. */
+export async function setWorkoutTime(db: WorkoutDB, sessionId: string, ms: number | null): Promise<void> {
+  await db.transaction('rw', db.sessions, async () => {
+    const s = await finishedSession(db, sessionId);
+    const next: Session = { ...s };
+    if (ms === null) delete next.timeOverrideMs;
+    else next.timeOverrideMs = Math.max(0, Math.round(ms));
+    await db.sessions.put(next);
+  });
+}
+
+/** Set one exercise's time in a finished workout by hand, in ms; null clears it. */
+export async function setExerciseTime(db: WorkoutDB, sessionId: string, exerciseId: string, ms: number | null): Promise<void> {
+  await db.transaction('rw', db.sessions, async () => {
+    const s = await finishedSession(db, sessionId);
+    const overrides = { ...(s.exerciseTimeOverrides ?? {}) };
+    if (ms === null) delete overrides[exerciseId];
+    else overrides[exerciseId] = Math.max(0, Math.round(ms));
+    const next: Session = { ...s };
+    if (Object.keys(overrides).length) next.exerciseTimeOverrides = overrides;
+    else delete next.exerciseTimeOverrides;
+    await db.sessions.put(next);
+  });
+}
+
 /* ---------- workout timer (W-25) ---------- */
 
 /** The timer is paused: the last pause has not been resumed. */

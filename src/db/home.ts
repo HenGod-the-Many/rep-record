@@ -99,6 +99,8 @@ export interface WeekWorkout {
   minutes: number;
   /** False for a workout that was never finished (it still counts its timed duration). */
   finished: boolean;
+  /** The workout's time was set by hand (W-26). */
+  byHand: boolean;
 }
 
 /**
@@ -118,6 +120,7 @@ export async function weekWorkouts(db: WorkoutDB, today: string): Promise<WeekWo
       name: s.planName,
       minutes: Math.round((counted.get(s.id) ?? 0) / 60_000),
       finished: s.finishedAt !== null,
+      byHand: s.timeOverrideMs != null,
     }));
 }
 

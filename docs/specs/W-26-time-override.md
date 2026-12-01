@@ -1,7 +1,7 @@
 # W-26: Override a workout's or exercise's time
 
-Status: draft (Taylor asked for it 2026-11-29: "That's okay, spec it")
-Cleared to run unattended: no, because Taylor has not approved the page or the default answers below
+Status: approved 2026-12-01 by Taylor in chat ("I approve the next two Ws"), with the default answers
+Cleared to run unattended: yes
 Satisfies: KF-17, R-17.12–R-17.13 (new, planned)
 
 ## Goal
@@ -74,7 +74,7 @@ listing every caller; if a screen works time out on its own, stop and ask.
 4. Set one exercise's time by hand; its history's "Average time" changes.
 5. Clear both: the worked-out times come back.
 
-## Answers (defaults in bold; Taylor to approve or change)
+## Answers (defaults in bold; approved by Taylor 2026-12-01)
 
 1. Where to edit: **on the finished workout's own screen** (the timer area shows
    "Edit time"), and **on each exercise card in that workout**.
@@ -85,7 +85,3 @@ listing every caller; if a screen works time out on its own, stop and ask.
    time by hand**, and then counts like any other.
 5. Mark: **"set by hand"** next to the time.
 
-## Assumptions to confirm
-
-- The defaults above.
-- "Finished" means after Finish; a reopened workout keeps its override until cleared.

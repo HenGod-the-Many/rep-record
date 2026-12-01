@@ -2,6 +2,29 @@
 
 Newest first.
 
+## 2026-12-01 (evening): W-27 built
+
+- **W-27 built and reviewed.** Two activities (Calisthenics, Kettlebell), two general workouts with a 30-minute target, two warm-ups; added by first-start setup and by a version 8 upgrade, skipping anything with the same name or id.
+- **Stopped once:** 8 older tests assumed a new install has no warm-ups and only the brief's plans and eight activities, and the spec said existing tests pass unchanged. Taylor said "Yes, update them". Each now expects the new items as well; none was loosened otherwise (reviewer checked each).
+- **Browser:** the dev data from W-26 upgraded from version 7 to 8; both workouts and warm-ups appear; Kettlebell (general) started, ticked at 30 min, finished: Home minutes 15 → 45. The stopped timer read 0:03 (clock time), the W-25 rule for all typed-in activities.
+- **Review:** Accept, no must-fix. `npm run check`: 380 pass.
+
+## 2026-12-01 (later): tags, hotfix v0.11.1, W-26 built
+
+- **v0.11.0 tagged** on Taylor's request (this session could push tags). **Hotfix v0.11.1 (#81)** merged into main on Taylor's "Yes", tagged, deployed (Pages run succeeded), synced back to dev (#83). Taylor still saw the tab bar floating, but that was before v0.11.1 deployed: needs a recheck on the phone.
+- **W-26 and W-27 approved** by Taylor ("I approve the next two Ws"), with all default answers.
+- **W-26 built:** times set by hand stored on the workout (`timeOverrideMs`, `exerciseTimeOverrides`; no database upgrade) and read in `countedMs`, `exerciseTimes`, the stopped timer and `paceFrom`. Edit time on a finished workout's timer and on each exercise card; "set by hand" marks. Tests first (9 of 10 failed before the code). Browser: 75 min → "Usually took" 37 → 45 min, Clear back to 37 and 59:30; Lat pulldown 8:30 → Average time about 7 min.
+- **Review:** Accept after one fix: the Progress week list showed a time set by hand without the mark. Fixed (test seen failing with the flag off); reopened stopped timer now says "Stopped · set by hand"; backup test checks both fields. Re-check: Accept. `npm run check`: 373 pass.
+- **Choice made without asking:** a workout time set by hand goes into the learned time between exercises, not the set-up (set-up was never taken from the total in W-22).
+
+## 2026-12-01: three fixes from Taylor's phone; v0.11.0 released
+
+- **Pre-fill after a failed set (#76):** a set taken to failure pre-filled the reps reached at failure next time. Now it keeps its weight, and its reps come from the last set before it that didn't fail, or the plan's top rep (seconds for timed). The "last:" line is unchanged. Test changed and one added; `npm run check` passes.
+- **Settings gear (#78):** the teeth were drawn about 1 unit right of the hole; redrawn on the centre (12, 12).
+- **Tab bar gap (#78):** in the home-screen app with the see-through status bar, iPhone makes 100% / 100dvh short by the status bar, so the tab bar floated above a gap (Taylor's screenshot). `.app` is now `position: fixed; inset: 0`; the page still never scrolls, so the v0.9.1 fix holds. **Only checkable on the iPhone: Taylor to confirm.**
+- **v0.11.0 released** on Taylor's OK ("Yes approved"): #79 merged into main, deploy succeeded. Includes W-22 and the timer resume fix (#71). **The `v0.11.0` tag is not on GitHub yet:** this session's git proxy refused tag pushes. Tag commit fd41a66 from a session that can push tags.
+- Merged `fix/` branches could not be deleted from this session (proxy refused).
+
 ## 2026-11-30: W-22 finished (slices 2 to 5); timer fix; W-26 and W-27 specs drafted
 
 - **W-22 slice 2 (#70):** predictions on the workout screen, Home and Library. Browser: Pull "Predicted about 80 min" with no history; 4 → 3 sets on Lat pulldown gave 80 → 77 min at once; after one past Pull workout, "Predicted about 60 min · Usually took about 60 min". Review: Accept; its suggestion (a database-level superset test) added, seen failing with the grouping removed.

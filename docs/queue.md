@@ -44,13 +44,31 @@ block, and the Awaiting owner list. Requirement status lives in
 | 21 | W-22 | Duration predictions for a program, a workout and single exercises, from logged times | KF-17, R-17.7–R-17.11 | [W-22](specs/W-22-duration-predictions.md) | W-25 | no | Awaiting owner | Pocketed by Taylor 2026-11-25 for later. Spec drafted 2026-11-28 on Taylor's request; approved by Taylor 2026-11-28 with all six defaults. Slice 1's accuracy check missed (+44%, too little data); Taylor: "Build, re-check later". Built in four PRs (#68, #70, #72, #73), each reviewed; final review Accept 2026-11-30 |
 | 22 | W-23 | Strength vs cardio balance, week over week and overall | not yet | not yet | W-15 | yes | Not ready | Pocketed by Taylor 2026-11-25 for later. Activities (W-15) are already stored apart from lifts |
 | 23b | W-25 | Workout timer: start/stop, auto-stop at the last set, time per exercise (supersets by tick times), averages; save as you change on the remaining edit screens | KF-17, R-17.1–R-17.6 | [W-25](specs/W-25-workout-timer.md) | W-20 | no | Awaiting owner | Asked by Taylor 2026-11-25 (minutes answer and saving answer); spec approved by Taylor 2026-11-25. Base for W-22 predictions. Blocked 2026-11-27 after slice 1 (#56): the spec says to check the timing model on the workouts already logged before building screens, and they are only on the phone. Backup received 2026-11-27; per-set times looked right; Taylor chose a 15-minute limit between ticks (answer 9) |
-| 23c | W-26 | Override a workout's or exercise's derived time by hand | KF-17, R-17.12–R-17.13 | [W-26](specs/W-26-time-override.md) | W-25 | no | Not ready | Asked by Taylor 2026-11-29 ("That's okay, spec it"). Spec drafted 2026-11-30 with five default answers; waiting for Taylor's approval |
-| 23d | W-27 | General calisthenics and kettlebell workouts and warm-ups, logged by duration | KF-18, R-18.1–R-18.4 | [W-27](specs/W-27-general-sessions.md) | W-15, W-16 | no | Not ready | Asked by Taylor 2026-11-30. Spec drafted 2026-11-30 with five default answers; waiting for Taylor's approval |
+| 23c | W-26 | Override a workout's or exercise's derived time by hand | KF-17, R-17.12–R-17.13 | [W-26](specs/W-26-time-override.md) | W-25 | yes | Awaiting owner | Asked by Taylor 2026-11-29 ("That's okay, spec it"). Spec approved by Taylor 2026-12-01 with the five default answers. Built and reviewed 2026-12-01 (Accept after one fix) |
+| 23d | W-27 | General calisthenics and kettlebell workouts and warm-ups, logged by duration | KF-18, R-18.1–R-18.4 | [W-27](specs/W-27-general-sessions.md) | W-15, W-16 | yes | Awaiting owner | Asked by Taylor 2026-11-30. Spec approved by Taylor 2026-12-01 with the five default answers. Taylor OK'd updating 8 older tests to expect the new items ("Yes, update them"). Built and reviewed 2026-12-01 (Accept, no must-fix) |
 | 23 | W-24 | Recommendations: weak spots and improvements from the logs, short user surveys and other inputs | not yet | not yet | W-21, W-23 | no | Not ready | Pocketed by Taylor 2026-11-25 for later. Rules-based first; no backend, so no cloud AI unless Taylor decides otherwise |
 
 ## Awaiting owner
 
 Newest first.
+
+### W-27: general calisthenics and kettlebell sessions
+
+- Delivered in: one pull request to `dev` (feature/w27-general-sessions). Not released yet: waits for Taylor's OK.
+- Result: two new activities, "Calisthenics" and "Kettlebell" (a duration, no distance, MET 8.0 and 9.8). Two ready-made workouts, "Calisthenics (general)" and "Kettlebell (general)", each one 30-minute entry. Two warm-ups, "Calisthenics warm-up" (7 moves) and "Kettlebell warm-up" (6 moves). A new install gets them at first start; existing data gets them once through the version 8 upgrade. Anything with the same name is left alone, and a deleted one does not come back.
+- Evidence: `npm run check` 380 tests (7 new in `src/db/general.test.ts`; 8 older tests updated on Taylor's OK to expect the new items); screenshots in `docs/evidence/w27/` (taken after a real version 7 to 8 upgrade in the browser); acceptance-reviewer: Accept, no must-fix. R-18.1 to R-18.4 verified.
+- Choices to know: if you already have a non-activity exercise named exactly "Kettlebell" or "Calisthenics", the matching general workout is skipped. Typed-in minutes count in minutes exercised; the workout timer shows clock time, as for every activity since W-25.
+- Not verified: anything on the iPhone, including the upgrade on your real data; acceptance steps 3 and 4 were not shown on screen.
+- To accept: the acceptance script in `docs/specs/W-27-general-sessions.md`.
+
+### W-26: override a workout's or exercise's time
+
+- Delivered in: one pull request to `dev` (feature/w26-time-override). Not released yet: waits for Taylor's OK.
+- Result: a finished workout's timer has **Edit time** (whole minutes); each exercise card in a finished workout shows "Time m:ss" with **Edit time** (minutes and seconds). A time set by hand says "set by hand" on the timer, the card and the Progress week list, and replaces the worked-out time in minutes exercised, "Usually took", the exercise's "Average time" and the predictions. **Clear** brings the worked-out time back.
+- Evidence: `npm run check` 373 tests (10 new in `src/db/override.test.ts`); screenshots in `docs/evidence/w26/`; acceptance-reviewer: Accept after one fix (the Progress week list lacked the mark), re-check Accept. R-17.12 and R-17.13 verified.
+- Choices to know: a workout time set by hand changes the learned time between exercises, not the set-up, so it changes nothing in predictions for a one-exercise workout. A reopened workout keeps its time set by hand ("Stopped · set by hand") until cleared after Finish.
+- Not verified: anything on the iPhone.
+- To accept: the acceptance script in `docs/specs/W-26-time-override.md`.
 
 ### W-22: duration predictions
 
