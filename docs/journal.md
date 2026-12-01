@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 2026-12-01 (evening): v0.12.0 released
+
+- On Taylor's "Yes release it": release PR #86 (dev into main, merge commit), tag v0.12.0 pushed, Pages deploy run 46725119940 succeeded. The live bundle contains "Kettlebell (general)" and "set by hand".
+- Contains W-26, W-27 and Stair climber. Not seen on the iPhone yet.
+
 ## 2026-12-01 (evening): W-27 built
 
 - **W-27 built and reviewed.** Two activities (Calisthenics, Kettlebell), two general workouts with a 30-minute target, two warm-ups; added by first-start setup and by a version 8 upgrade, skipping anything with the same name or id.
