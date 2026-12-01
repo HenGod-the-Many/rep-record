@@ -55,6 +55,7 @@ written only by Taylor.
 | KF-15 | Do supersets and circuits in plans, workouts and warm-ups | should | 3 | planned |
 | KF-16 | Get around the app easily, with a sleek look and a home screen that shows my day and my numbers | should | 4 | planned |
 | KF-17 | Know how long workouts and exercises take, with a timer while I train | should | 4 | planned |
+| KF-18 | Log a general calisthenics or kettlebell session by its duration, with ready-made warm-ups | should | 5 | planned |
 
 ---
 
@@ -257,7 +258,18 @@ Added 2026-11-25 from Taylor's answer on minutes exercised. Spec W-25 approved b
 | R-17.12 A finished workout's time can be set by hand and cleared; while set it replaces the worked-out time in minutes exercised, averages and predictions | should | Test, Demonstration | W-26 | planned | |
 | R-17.13 An exercise's time in a finished workout can be set by hand and cleared; while set it replaces that exercise's time in its average and pace | should | Test | W-26 | planned | |
 
-Totals: 31 must, 54 should, 2 could, 1 later.
+## KF-18 Log a general calisthenics or kettlebell session by its duration, with ready-made warm-ups
+
+Added 2026-11-30 from Taylor's request. Spec W-27 drafted 2026-11-30, waiting for Taylor's approval.
+
+| Requirement | Priority | Method | Item | Status | Evidence |
+|---|---|---|---|---|---|
+| R-18.1 Built-in "Calisthenics" and "Kettlebell" activities log a duration (no distance), with effort and estimated calories, and count in minutes exercised | should | Test | W-27 | planned | |
+| R-18.2 Ready-made "Calisthenics (general)" and "Kettlebell (general)" workouts hold their activity with a target duration that can be changed | should | Test, Demonstration | W-27 | planned | |
+| R-18.3 Ready-made calisthenics and kettlebell warm-ups can be attached to any workout | should | Test, Demonstration | W-27 | planned | |
+| R-18.4 Existing data gets the new items on update without changes to Taylor's own items or duplicates; older backups still restore | should | Test | W-27 | planned | |
+
+Totals: 31 must, 60 should, 2 could, 1 later.
 
 ## Riskiest assumption
 
