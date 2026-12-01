@@ -12,6 +12,7 @@ import {
   paceOrSpeed,
 } from './activities';
 import { WorkoutDB } from './db';
+import { ensureSeeded } from './seed';
 import { createExercise, setArchived } from './exercises';
 import { addEntry, getEntries, setActivityTarget, createPlan } from './plans';
 import { startOrResume, swapChoices } from './logging';
@@ -32,12 +33,19 @@ async function rideWorkout(db: WorkoutDB, date: string, minutes: number, mi: num
 }
 
 describe('activities are exercises (R-13.1)', () => {
-  it('a new install has the seven built-in activities with distance and MET values', async () => {
+  it('a new install has the eight built-in activities with distance and MET values', async () => {
     const db = await freshDb();
     const acts = (await db.exercises.toArray()).filter((e) => e.kind === 'activity');
     expect(acts.map((a) => [a.name, a.hasDistance, a.met]).sort()).toEqual(
-      [['Bike', true, 7.5], ['Elliptical', false, 5], ['Hike', true, 6], ['Row', true, 7], ['Run', true, 9.8], ['Swim', true, 7], ['Walk', true, 3.5]].sort(),
+      [['Bike', true, 7.5], ['Elliptical', false, 5], ['Hike', true, 6], ['Row', true, 7], ['Run', true, 9.8], ['Stair climber', false, 9], ['Swim', true, 7], ['Walk', true, 3.5]].sort(),
     );
+  });
+
+  it('an app already set up gets Stair climber at its next start', async () => {
+    const db = await freshDb();
+    await db.exercises.delete('activity-stair-climber'); // as before it was added
+    await ensureSeeded(db);
+    expect(await db.exercises.get('activity-stair-climber')).toMatchObject({ name: 'Stair climber', kind: 'activity', hasDistance: false, archived: false });
   });
 
   it('existing data gets them through the upgrade, but an exercise already called "Run" is left alone', async () => {
