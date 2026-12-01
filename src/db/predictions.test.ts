@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { WorkoutDB } from './db';
 import { getEntries, updateTargets } from './plans';
 import { logSet, startOrResume } from './logging';
-import { loadPace, planPredictions, predictPlan } from './predictions';
+import { aboutDuration, cycleWords, loadPace, planPredictions, predictPlan, predictProgram, predictSplit } from './predictions';
+import { createSplit, getSplitDays, setSplitDayWorkouts } from './schedule';
 import { makeGroup } from './groups';
 import { exerciseId, freshDb, planId } from '../test/helpers';
 
@@ -103,5 +104,46 @@ describe('Predicting a workout from the database (R-17.7 to R-17.9)', () => {
     const sets = [...p.perEntry.values()].reduce((x, y) => x + y, 0);
     // The superset counts as one block, so there is one change fewer than exercises - 1.
     expect(p.totalMs).toBeCloseTo(pace.setupMs + sets + 210 * S * (entries.length - 2), 6);
+  });
+});
+
+describe('Predicting a program (R-17.10)', () => {
+  it("adds each day's workouts, and the days of one cycle", () => {
+    const perPlan = new Map([['push', 60 * MIN], ['pull', 50 * MIN], ['run', 30 * MIN]]);
+    const days = [
+      { id: 'd1', workouts: [{ planId: 'push', time: 'morning' }] },
+      { id: 'd2', workouts: [] },
+      { id: 'd3', workouts: [{ planId: 'pull', time: 'morning' }, { planId: 'run', time: 'evening' }] },
+      { id: 'd4', workouts: [{ planId: 'gone', time: 'morning' }] },
+    ];
+    const p = predictProgram(days, perPlan);
+    expect(p.perDay.get('d1')).toBe(60 * MIN);
+    expect(p.perDay.has('d2')).toBe(false); // rest day
+    expect(p.perDay.get('d3')).toBe(80 * MIN);
+    expect(p.perDay.has('d4')).toBe(false); // deleted workout
+    expect(p.totalMs).toBe(140 * MIN);
+  });
+
+  it('a program from the database uses the same predictions as the workouts', async () => {
+    const db = await freshDb();
+    const push = await planId(db, 'Push');
+    const split = await createSplit(db, 'PPL', 7);
+    const days = await getSplitDays(db, split);
+    await setSplitDayWorkouts(db, days[0].id, [{ planId: push, time: 'morning' }]);
+    await setSplitDayWorkouts(db, days[2].id, [{ planId: push, time: 'evening' }]);
+    const one = (await predictPlan(db, push, TODAY)).totalMs;
+    const p = await predictSplit(db, split, TODAY);
+    expect(p.perDay.get(days[0].id)).toBe(one);
+    expect(p.totalMs).toBe(2 * one);
+  });
+
+  it('reads as hours and minutes from an hour up, and names the cycle', () => {
+    expect(aboutDuration(42 * MIN)).toBe('about 42 min');
+    expect(aboutDuration(60 * MIN)).toBe('about 1 h');
+    expect(aboutDuration(280 * MIN)).toBe('about 4 h 40 min');
+    expect(aboutDuration(20 * S)).toBe('about 1 min');
+    expect(cycleWords(7)).toBe('a week');
+    expect(cycleWords(14)).toBe('every 2 weeks');
+    expect(cycleWords(10)).toBe('every 10 days');
   });
 });

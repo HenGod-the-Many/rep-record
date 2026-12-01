@@ -23,6 +23,7 @@ import { MoreMenu } from '../ui/components';
 import { Icon } from '../ui/icons';
 import { LibraryTop } from './Library';
 import { PlanSelect, TimeSelect, UndoBar } from './pickers';
+import { aboutDuration, cycleWords, planPredictions, predictProgram } from '../db/predictions';
 
 type Unit = 'days' | 'weeks';
 const toDays = (n: number, unit: Unit) => (unit === 'weeks' ? n * 7 : n);
@@ -87,9 +88,9 @@ export function SplitList() {
 export function SplitEdit({ splitId }: { splitId: string }) {
   const data = useLiveQuery(async () => {
     const split = await db.splits.get(splitId);
-    if (!split) return { split: null, days: [], schedules: [], names: new Map<string, string>() };
-    const [days, schedules, plans] = await Promise.all([getSplitDays(db, splitId), listSchedules(db, splitId), db.plans.toArray()]);
-    return { split, days, schedules, names: new Map(plans.map((p) => [p.id, p.name])) };
+    if (!split) return { split: null, days: [], schedules: [], names: new Map<string, string>(), perPlan: new Map<string, number>() };
+    const [days, schedules, plans, perPlan] = await Promise.all([getSplitDays(db, splitId), listSchedules(db, splitId), db.plans.toArray(), planPredictions(db, todayLocal())]);
+    return { split, days, schedules, names: new Map(plans.map((p) => [p.id, p.name])), perPlan };
   }, [splitId]);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [cycle, setCycle] = useState<string | null>(null);
@@ -111,7 +112,9 @@ export function SplitEdit({ splitId }: { splitId: string }) {
       </div>
     );
   }
-  const { split, days, schedules, names } = data;
+  const { split, days, schedules, names, perPlan } = data;
+  // Predicted time per day and per cycle (W-22, R-17.10).
+  const predicted = predictProgram(days, perPlan);
 
   const saveCycle = async () => {
     if (cycle === null) return;
@@ -164,6 +167,11 @@ It is on your calendar (${ranges.join('; ')}). Those planned days will be remove
       <ErrorText message={error} />
 
       <h2 className="group-title">Cycle: {split.cycleDays} days</h2>
+      {predicted.totalMs > 0 && (
+        <p className="prediction-line">
+          <strong>Predicted {aboutDuration(predicted.totalMs)} {cycleWords(split.cycleDays)}</strong>
+        </p>
+      )}
       {cycle === null ? (
         <button className="btn-secondary block" onClick={() => { setCycle(String(split.cycleDays)); setCycleUnit('days'); }}>Change cycle length</button>
       ) : (
@@ -179,12 +187,19 @@ It is on your calendar (${ranges.join('; ')}). Those planned days will be remove
       <ul className="list">
         {days.map((d) => (
           <li key={d.id} className="card">
-            <div className="card-title">Day {d.dayIndex + 1}</div>
+            <div className="card-title">
+              Day {d.dayIndex + 1}
+              {predicted.perDay.has(d.id) && <span className="muted"> · {aboutDuration(predicted.perDay.get(d.id)!)}</span>}
+            </div>
             {d.workouts.length === 0 && <p className="muted small-print">Rest</p>}
             {d.workouts.map((w, i) => (
               <div className="workout-line" key={i}>
                 <span>
-                  <strong>{names.get(w.planId) ?? 'Deleted workout'}</strong> <span className="muted">· {timeLabel(w.time)}</span>
+                  <strong>{names.get(w.planId) ?? 'Deleted workout'}</strong>{' '}
+                  <span className="muted">
+                    · {timeLabel(w.time)}
+                    {d.workouts.length > 1 && perPlan.has(w.planId) && ` · ${aboutDuration(perPlan.get(w.planId)!)}`}
+                  </span>
                 </span>
                 <span className="workout-actions">
                   <TimeSelect
