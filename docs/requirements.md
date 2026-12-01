@@ -264,10 +264,10 @@ Added 2026-11-30 from Taylor's request. Spec W-27 drafted 2026-11-30, waiting fo
 
 | Requirement | Priority | Method | Item | Status | Evidence |
 |---|---|---|---|---|---|
-| R-18.1 Built-in "Calisthenics" and "Kettlebell" activities log a duration (no distance), with effort and estimated calories, and count in minutes exercised | should | Test | W-27 | planned | |
-| R-18.2 Ready-made "Calisthenics (general)" and "Kettlebell (general)" workouts hold their activity with a target duration that can be changed | should | Test, Demonstration | W-27 | planned | |
-| R-18.3 Ready-made calisthenics and kettlebell warm-ups can be attached to any workout | should | Test, Demonstration | W-27 | planned | |
-| R-18.4 Existing data gets the new items on update without changes to Taylor's own items or duplicates; older backups still restore | should | Test | W-27 | planned | |
+| R-18.1 Built-in "Calisthenics" and "Kettlebell" activities log a duration (no distance), with effort and estimated calories, and count in minutes exercised | should | Test | W-27 | verified | W-27 PR; src/db/general.test.ts; docs/evidence/w27/home-minutes-45.png; acceptance-reviewer 2026-12-01: Met. Not seen on the iPhone |
+| R-18.2 Ready-made "Calisthenics (general)" and "Kettlebell (general)" workouts hold their activity with a target duration that can be changed | should | Test, Demonstration | W-27 | verified | W-27 PR; src/db/general.test.ts; docs/evidence/w27/library-workouts.jpg, calisthenics-workout.jpg, kettlebell-started.jpg; acceptance-reviewer 2026-12-01: Met. Not seen on the iPhone |
+| R-18.3 Ready-made calisthenics and kettlebell warm-ups can be attached to any workout | should | Test, Demonstration | W-27 | verified | W-27 PR; src/db/general.test.ts; docs/evidence/w27/library-warmups.jpg, kettlebell-warmup-moves.jpg; acceptance-reviewer 2026-12-01: Met. Not seen on the iPhone |
+| R-18.4 Existing data gets the new items on update without changes to Taylor's own items or duplicates; older backups still restore | should | Test | W-27 | verified | W-27 PR; src/db/general.test.ts (v7 upgrade, no duplicates, v7 backup); acceptance-reviewer 2026-12-01: Met. Not seen on the iPhone |
 
 Totals: 31 must, 60 should, 2 could, 1 later.
 

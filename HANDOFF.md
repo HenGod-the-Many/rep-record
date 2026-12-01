@@ -20,4 +20,4 @@ Written: 2026-11-30 at the end of W-22
 - None queued: W-26 and W-27 wait for Taylor's approval; W-22's accuracy re-check waits for a newer backup with repeated workouts
 
 ## Completion
-94 requirements: 76 verified, 10 built, 8 planned, 0 accepted
+94 requirements: 80 verified, 10 built, 4 planned, 0 accepted

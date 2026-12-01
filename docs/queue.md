@@ -45,12 +45,21 @@ block, and the Awaiting owner list. Requirement status lives in
 | 22 | W-23 | Strength vs cardio balance, week over week and overall | not yet | not yet | W-15 | yes | Not ready | Pocketed by Taylor 2026-11-25 for later. Activities (W-15) are already stored apart from lifts |
 | 23b | W-25 | Workout timer: start/stop, auto-stop at the last set, time per exercise (supersets by tick times), averages; save as you change on the remaining edit screens | KF-17, R-17.1–R-17.6 | [W-25](specs/W-25-workout-timer.md) | W-20 | no | Awaiting owner | Asked by Taylor 2026-11-25 (minutes answer and saving answer); spec approved by Taylor 2026-11-25. Base for W-22 predictions. Blocked 2026-11-27 after slice 1 (#56): the spec says to check the timing model on the workouts already logged before building screens, and they are only on the phone. Backup received 2026-11-27; per-set times looked right; Taylor chose a 15-minute limit between ticks (answer 9) |
 | 23c | W-26 | Override a workout's or exercise's derived time by hand | KF-17, R-17.12–R-17.13 | [W-26](specs/W-26-time-override.md) | W-25 | yes | Awaiting owner | Asked by Taylor 2026-11-29 ("That's okay, spec it"). Spec approved by Taylor 2026-12-01 with the five default answers. Built and reviewed 2026-12-01 (Accept after one fix) |
-| 23d | W-27 | General calisthenics and kettlebell workouts and warm-ups, logged by duration | KF-18, R-18.1–R-18.4 | [W-27](specs/W-27-general-sessions.md) | W-15, W-16 | yes | Blocked | Asked by Taylor 2026-11-30. Spec approved by Taylor 2026-12-01 with the five default answers. Built on feature/w27-general-sessions (7 new tests pass) but 8 existing tests assume a new install has no warm-ups and only the brief's plans and 8 activities; the spec says existing tests pass unchanged. Waiting for Taylor: may those tests be updated to expect the new items? |
+| 23d | W-27 | General calisthenics and kettlebell workouts and warm-ups, logged by duration | KF-18, R-18.1–R-18.4 | [W-27](specs/W-27-general-sessions.md) | W-15, W-16 | yes | Awaiting owner | Asked by Taylor 2026-11-30. Spec approved by Taylor 2026-12-01 with the five default answers. Taylor OK'd updating 8 older tests to expect the new items ("Yes, update them"). Built and reviewed 2026-12-01 (Accept, no must-fix) |
 | 23 | W-24 | Recommendations: weak spots and improvements from the logs, short user surveys and other inputs | not yet | not yet | W-21, W-23 | no | Not ready | Pocketed by Taylor 2026-11-25 for later. Rules-based first; no backend, so no cloud AI unless Taylor decides otherwise |
 
 ## Awaiting owner
 
 Newest first.
+
+### W-27: general calisthenics and kettlebell sessions
+
+- Delivered in: one pull request to `dev` (feature/w27-general-sessions). Not released yet: waits for Taylor's OK.
+- Result: two new activities, "Calisthenics" and "Kettlebell" (a duration, no distance, MET 8.0 and 9.8). Two ready-made workouts, "Calisthenics (general)" and "Kettlebell (general)", each one 30-minute entry. Two warm-ups, "Calisthenics warm-up" (7 moves) and "Kettlebell warm-up" (6 moves). A new install gets them at first start; existing data gets them once through the version 8 upgrade. Anything with the same name is left alone, and a deleted one does not come back.
+- Evidence: `npm run check` 380 tests (7 new in `src/db/general.test.ts`; 8 older tests updated on Taylor's OK to expect the new items); screenshots in `docs/evidence/w27/` (taken after a real version 7 to 8 upgrade in the browser); acceptance-reviewer: Accept, no must-fix. R-18.1 to R-18.4 verified.
+- Choices to know: if you already have a non-activity exercise named exactly "Kettlebell" or "Calisthenics", the matching general workout is skipped. Typed-in minutes count in minutes exercised; the workout timer shows clock time, as for every activity since W-25.
+- Not verified: anything on the iPhone, including the upgrade on your real data; acceptance steps 3 and 4 were not shown on screen.
+- To accept: the acceptance script in `docs/specs/W-27-general-sessions.md`.
 
 ### W-26: override a workout's or exercise's time
 
