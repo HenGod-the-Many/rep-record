@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { WorkoutDB } from './db';
 import { getEntries, updateTargets } from './plans';
 import { logSet, startOrResume } from './logging';
-import { aboutDuration, cycleWords, loadPace, planPredictions, predictPlan, predictProgram, predictSplit } from './predictions';
+import { aboutDuration, cycleWords, loadPace, planPredictions, predictPlan, predictProgram, predictSplit, sessionTimeLeft } from './predictions';
 import { createSplit, getSplitDays, setSplitDayWorkouts } from './schedule';
 import { makeGroup } from './groups';
 import { exerciseId, freshDb, planId } from '../test/helpers';
@@ -145,5 +145,65 @@ describe('Predicting a program (R-17.10)', () => {
     expect(cycleWords(7)).toBe('a week');
     expect(cycleWords(14)).toBe('every 2 weeks');
     expect(cycleWords(10)).toBe('every 10 days');
+  });
+});
+
+describe('Time left while logging (R-17.11)', () => {
+  async function setUp() {
+    const db = await freshDb();
+    await workout(db, '2026-11-20', [['Bench press', 330], ['Bench press', 450], ['Bench press', 570], ['Cable row', 810], ['Cable row', 930]]);
+    const push = await planId(db, 'Push');
+    const entries = await getEntries(db, push);
+    const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]));
+    const id = await startOrResume(db, { date: TODAY, planId: push, time: 'morning' });
+    const pace = await loadPace(db, TODAY, id);
+    const total = (await predictPlan(db, push, TODAY)).totalMs;
+    const left = async (elapsedMs: number) =>
+      sessionTimeLeft((await db.sessions.get(id))!, entries, await db.setLogs.where('sessionId').equals(id).toArray(), exercises, pace, elapsedMs);
+    const tick = async (entry: (typeof entries)[number], n: number) =>
+      logSet(db, { sessionId: id, exerciseId: entry.exerciseId, planExerciseId: entry.id, setNumber: n, parts: [{ weightLb: 100, reps: 10, seconds: null }] });
+    return { db, id, entries, pace, total, left, tick };
+  }
+
+  it('at Start it is the whole prediction, and the set-up shrinks as time passes before the first tick', async () => {
+    const { pace, total, left } = await setUp();
+    expect(await left(0)).toBeCloseTo(total, 6);
+    expect(await left(2 * MIN)).toBeCloseTo(total - 2 * MIN, 6);
+    expect(await left(pace.setupMs + 10 * MIN)).toBeCloseTo(total - pace.setupMs, 6);
+  });
+
+  it('drops by one set of time with each tick, and by the change of exercise once the next one starts', async () => {
+    const { db, entries, pace, total, left, tick } = await setUp();
+    const first = entries[0];
+    await tick(first, 1);
+    const afterOne = await left(0);
+    await tick(first, 2);
+    const afterTwo = await left(0);
+    // Set-up is behind you after the first tick; each set takes the same share of the exercise.
+    expect(afterOne - afterTwo).toBeGreaterThan(0);
+    for (let n = 3; n <= first.targetSets; n++) await tick(first, n);
+    const firstDone = await left(0);
+    expect(afterTwo - firstDone).toBeCloseTo((afterOne - afterTwo) * (first.targetSets - 2), 6);
+    // Every set of the first exercise done: what is left is the rest of the workout less its set-up.
+    const firstMs = afterOne - afterTwo;
+    expect(firstDone).toBeCloseTo(total - pace.setupMs - firstMs * first.targetSets, 6);
+    // Starting the second exercise removes one change of exercise.
+    await tick(entries[1], 1);
+    const second = (await predictPlan(db, entries[0].planId, TODAY)).perEntry.get(entries[1].id)!;
+    expect(firstDone - (await left(0))).toBeCloseTo(pace.betweenMs + second / entries[1].targetSets, 6);
+  });
+
+  it('nothing is left once every target set is ticked', async () => {
+    const { entries, left, tick } = await setUp();
+    for (const e of entries) for (let n = 1; n <= e.targetSets; n++) await tick(e, n);
+    expect(await left(0)).toBe(0);
+  });
+
+  it('the workout being logged is left out of the pace, even on an earlier date', async () => {
+    const db = await freshDb();
+    const id = await workout(db, '2026-11-25', [['Bench press', 30], ['Bench press', 40]], { finished: false });
+    const bench = await exerciseId(db, 'Bench press');
+    expect((await loadPace(db, TODAY)).perSetMs.has(bench)).toBe(true);
+    expect((await loadPace(db, TODAY, id)).perSetMs.has(bench)).toBe(false);
   });
 });

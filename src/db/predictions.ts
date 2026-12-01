@@ -2,7 +2,8 @@ import type { Exercise, PlanExercise, Session, SetLog, SplitDay, WorkoutDB } fro
 import { getSplitDays } from './schedule';
 import { getEntries } from './plans';
 import { planBlocks } from './groups';
-import { paceFrom, predictWorkout, type Pace, type PlannedSlot } from './timing';
+import { activeExerciseId, orderedEntries, workoutUnits } from './logging';
+import { paceFrom, predictWorkout, timeLeftMs, type Pace, type PlannedSlot } from './timing';
 
 /**
  * Duration predictions from the database (W-22, R-17.7 to R-17.10). The rules
@@ -12,15 +13,18 @@ import { paceFrom, predictWorkout, type Pace, type PlannedSlot } from './timing'
 
 const newestFirst = (a: Session, b: Session) => (a.date === b.date ? b.startedAt - a.startedAt : a.date < b.date ? 1 : -1);
 
-/** Your pace from past workouts. A superset or circuit (plan slots sharing a group) is learned as one block. */
-export async function loadPace(db: WorkoutDB, today: string): Promise<Pace> {
+/**
+ * Your pace from past workouts. A superset or circuit (plan slots sharing a group) is learned as one block.
+ * `exclude` leaves out one workout, such as the one being logged.
+ */
+export async function loadPace(db: WorkoutDB, today: string, exclude?: string): Promise<Pace> {
   const [sessions, logs, exercises, slots] = await Promise.all([db.sessions.toArray(), db.setLogs.toArray(), db.exercises.toArray(), db.planExercises.toArray()]);
   const kinds = new Map(exercises.map((e) => [e.id, e.kind]));
   const groupOf = new Map(slots.map((s) => [s.id, s.groupKey ?? null]));
   const bySession = new Map<string, SetLog[]>();
   for (const l of logs) bySession.set(l.sessionId, [...(bySession.get(l.sessionId) ?? []), l]);
   const history = sessions
-    .filter((s) => s.startedAt > 0 && !(s.finishedAt === null && s.date === today))
+    .filter((s) => s.startedAt > 0 && s.id !== exclude && !(s.finishedAt === null && s.date === today))
     .sort(newestFirst)
     .map((session) => {
       const sets = (bySession.get(session.id) ?? []).sort((a, b) => a.loggedAt - b.loggedAt);
@@ -114,4 +118,25 @@ export function cycleWords(cycleDays: number): string {
 /** One program's prediction: each day and one cycle, from the same workout predictions as Home and the Library. */
 export async function predictSplit(db: WorkoutDB, splitId: string, today: string): Promise<ProgramPrediction> {
   return predictProgram(await getSplitDays(db, splitId), await planPredictions(db, today));
+}
+
+/**
+ * Time left in a workout being logged (R-17.11): the target sets not yet ticked,
+ * in this workout's order and with its swaps, at your pace. `elapsedMs` is the
+ * timer's time, so the set-up still to come shrinks before the first tick.
+ */
+export function sessionTimeLeft(session: Session, entries: PlanExercise[], logs: SetLog[], exercises: Map<string, Exercise>, pace: Pace, elapsedMs: number): number {
+  const blocks = workoutUnits(orderedEntries(session, entries))
+    .map((members) =>
+      members.flatMap((e) => {
+        const exId = activeExerciseId(session, e);
+        const ex = exercises.get(exId);
+        if (!ex) return [];
+        const own = logs.filter((l) => l.planExerciseId === e.id && l.exerciseId === exId);
+        const done = ex.kind === 'activity' ? (own.length ? e.targetSets : 0) : new Set(own.map((l) => l.setNumber)).size;
+        return [{ slot: { exerciseId: exId, kind: ex.kind, sets: e.targetSets, repMin: e.repMin, repMax: e.repMax }, done }];
+      }),
+    )
+    .filter((b) => b.length);
+  return timeLeftMs(blocks, pace, { ticked: logs.length > 0, elapsedMs });
 }
