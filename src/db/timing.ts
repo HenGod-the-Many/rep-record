@@ -16,6 +16,8 @@ import type { ExerciseKind, Pause, Session, SetLog } from './db';
  * - A workout runs from Start to its last tick (no ticks: to Finish), pauses
  *   taken out; a stretch between two ticks counts at most 15 minutes;
  *   at most 4 hours. Logged activities are never cut.
+ * - A time set by hand (W-26) is read on top: the workout's replaces its counted
+ *   time, an exercise's replaces that exercise's time. The worked-out time is kept.
  */
 
 export const SECONDS_PER_REP = 3;
@@ -28,7 +30,8 @@ export const MAX_WORKOUT_MS = 4 * 60 * 60 * 1000;
 /** Averages are over this many most recent times (answer 5). */
 export const AVERAGE_OF = 5;
 
-export type TimedSession = Pick<Session, 'startedAt' | 'finishedAt'> & { pauses?: Pause[] };
+export type TimedSession = Pick<Session, 'startedAt' | 'finishedAt'> &
+  Partial<Pick<Session, 'pauses' | 'timeOverrideMs' | 'exerciseTimeOverrides'>>;
 export type TimedSet = Pick<SetLog, 'id' | 'exerciseId' | 'parts' | 'loggedAt'>;
 export type KindOf = (exerciseId: string) => ExerciseKind;
 
@@ -83,11 +86,12 @@ export function setTimes(session: TimedSession, sets: TimedSet[], kindOf: KindOf
   return out;
 }
 
-/** Time per exercise in this workout, by exercise id. */
+/** Time per exercise in this workout, by exercise id. A time set by hand replaces the worked-out one (W-26). */
 export function exerciseTimes(session: TimedSession, sets: TimedSet[], kindOf: KindOf, blockOf?: Map<string, string>): Map<string, number> {
   const perSet = setTimes(session, sets, kindOf, blockOf);
   const out = new Map<string, number>();
   for (const s of sets) out.set(s.exerciseId, (out.get(s.exerciseId) ?? 0) + (perSet.get(s.id) ?? 0));
+  for (const [ex, ms] of Object.entries(session.exerciseTimeOverrides ?? {})) if (out.has(ex)) out.set(ex, ms);
   return out;
 }
 
@@ -134,9 +138,11 @@ export function activityMs(sets: TimedSet[], kindOf: KindOf): number {
  * What the workout adds to minutes exercised (R-17.5): its timed duration. An
  * activity logged in it is inside that time (the longer of the two counts, for an
  * activity typed in longer than the clock ran). An activity-only workout that was
- * never finished counts its logged activity time.
+ * never finished counts its logged activity time. A time set by hand replaces all
+ * of this (W-26).
  */
 export function countedMs(session: TimedSession, sets: TimedSet[], kindOf: KindOf): number {
+  if (session.timeOverrideMs != null) return session.timeOverrideMs;
   const activity = activityMs(sets, kindOf);
   const activityOnly = sets.length > 0 && sets.every((s) => kindOf(s.exerciseId) === 'activity');
   if (activityOnly && session.finishedAt === null) return activity;
@@ -155,10 +161,10 @@ export function averageMs(newestFirst: number[]): number | null {
  * set ticked, or the workout finished): the workout's time, which ends at its
  * last tick. Running: up to the last tick as counted, then on to `now` with
  * pauses taken out, no more than 15 minutes past the last tick, so the timer
- * never shows more than will be counted.
+ * never shows more than will be counted. Stopped with a time set by hand: that time (W-26).
  */
 export function timerMs(session: TimedSession, sets: TimedSet[], now: number, stopped: boolean, kindOf: KindOf = () => 'weight'): number {
-  if (stopped) return workoutMs(session, sets, kindOf);
+  if (stopped) return session.timeOverrideMs ?? workoutMs(session, sets, kindOf);
   const ordered = byTick(sets);
   if (!ordered.length) return elapsedMs(session, now, startOf(session, ordered, kindOf));
   const last = ordered[ordered.length - 1].loggedAt;
@@ -220,7 +226,9 @@ export function paceFrom(newestFirst: { session: TimedSession; sets: TimedSet[];
     const exercises = new Set([...perEx.keys()].map((ex) => blockOf?.get(ex) ?? ex)).size;
     if (exercises >= 2 && betweens.length < AVERAGE_OF) {
       const setsMs = [...perSet.values()].reduce((a, b) => a + b, 0);
-      betweens.push(Math.max(0, workoutMs(session, sets, kindOf) - setup - setsMs) / (exercises - 1));
+      // A workout time set by hand (W-26) goes into the time between exercises; the set-up stays as ticked.
+      const total = session.timeOverrideMs ?? workoutMs(session, sets, kindOf);
+      betweens.push(Math.max(0, total - setup - setsMs) / (exercises - 1));
     }
   }
   const perSetMs = new Map<string, number>();

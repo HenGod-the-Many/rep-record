@@ -20,6 +20,8 @@ import {
   reopenSession,
   slotDone,
   setDifficulty,
+  setExerciseTime,
+  setWorkoutTime,
   setToFailure,
   setTotalReps,
   swapChoices,
@@ -39,7 +41,8 @@ import { Icon } from '../ui/icons';
 import { foldedByDefault, foldSummary } from '../db/fold';
 import { groupLabel } from '../db/groups';
 import type { GroupKind } from '../db/db';
-import { MAX_GAP_MS, pausedMs, timerMs, type Pace } from '../db/timing';
+import { exerciseTimes, MAX_GAP_MS, pausedMs, timerMs, type Pace } from '../db/timing';
+import { TimeEdit } from './TimeEdit';
 import { aboutDuration, loadPace, sessionTimeLeft } from '../db/predictions';
 
 const EMPTY: SetPart = { weightLb: null, reps: null, seconds: null };
@@ -150,7 +153,7 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
             );
           }
           return (
-            <GroupCard key={id} session={session} members={u.members} kind={kind} rounds={rounds} logs={logs} exercises={exercises} unit={unit} controls={groupControls} />
+            <GroupCard key={id} session={session} members={u.members} kind={kind} rounds={rounds} logs={logs} exercises={exercises} unit={unit} controls={groupControls} exTimes={exTimes} />
           );
         }
         const { entry, exId, ex, own, done } = u.members[0];
@@ -195,9 +198,12 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
             exercises={exercises}
             unit={unit}
             controls={controls}
+            timeMs={exTimes?.get(exId)}
           />
         );
   };
+  // Each exercise's time, shown with Edit time once the workout is finished (W-26).
+  const exTimes = session.finishedAt !== null ? exerciseTimes(session, logs, (id) => exercises.get(id)?.kind ?? 'weight') : null;
   // The exercise being worked on now: the first one not yet done.
   const currentIndex = units.findIndex((u) => !(u.group ? u.done : u.members[0].done));
   // The timer stops by itself once every target set is ticked (R-17.2), or at Finish.
@@ -299,7 +305,8 @@ function WorkoutTimer(props: {
   // No set ticked for 15 minutes: the timer holds there, as that is all that will be counted (answer 9).
   const lastTick = logs.reduce((m, l) => Math.max(m, l.loggedAt), 0);
   const held = !stopped && !paused && lastTick > 0 && at - lastTick - pausedMs(session.pauses, lastTick, at) >= MAX_GAP_MS;
-  const status = session.finishedAt !== null ? 'Finished' : stopped ? 'Stopped at the last set' : paused ? 'Paused' : held ? 'Held: no set for 15 min' : 'Workout time';
+  const byHand = stopped && session.timeOverrideMs != null;
+  const status = session.finishedAt !== null ? (byHand ? 'Finished · set by hand' : 'Finished') : byHand ? 'Stopped · set by hand' : stopped ? 'Stopped at the last set' : paused ? 'Paused' : held ? 'Held: no set for 15 min' : 'Workout time';
   // Time left from the sets not yet ticked, at your pace (W-22, R-17.11). Hidden once stopped or finished.
   const left = stopped || session.finishedAt !== null || entries.length === 0 ? null : sessionTimeLeft(session, entries, logs, exercises, pace, ms);
   return (
@@ -317,6 +324,15 @@ function WorkoutTimer(props: {
         >
           <Icon name={paused ? 'play' : 'pause'} size={18} /> {paused ? 'Resume' : 'Pause'}
         </button>
+      )}
+      {session.finishedAt !== null && (
+        <TimeEdit
+          label="Workout time"
+          hideMark
+          ms={ms}
+          byHand={byHand}
+          onSave={(v) => attempt(() => setWorkoutTime(db, session.id, v), props.onError)}
+        />
       )}
     </div>
   );
@@ -341,6 +357,7 @@ function GroupCard(props: {
   exercises: Map<string, Exercise>;
   unit: Unit;
   controls: SlotControls;
+  exTimes: Map<string, number> | null;
 }) {
   const { session, members, kind, rounds, logs, unit, controls } = props;
   const [picked, setPicked] = useState<number | null>(null);
@@ -424,6 +441,7 @@ function GroupCard(props: {
             label={`A${i + 1}`}
             onRated={(n) => onRated(n, m.entry.id)}
             ratingOpen={latest === null || latest === m.entry.id}
+            timeMs={props.exTimes?.get(m.exId)}
           />
         ),
       )}
@@ -460,6 +478,8 @@ function ExerciseCard(props: {
   onRated?: (setNumber: number) => void;
   /** In a group only the latest-logged exercise keeps its rating picker open, so the next set stays in view. */
   ratingOpen?: boolean;
+  /** This exercise's time in a finished workout (W-26); undefined while the workout is open or nothing is logged. */
+  timeMs?: number;
 }) {
   const { session, entry, exercise, logs, unit, controls, onlySet } = props;
   const compact = onlySet !== undefined;
@@ -859,6 +879,16 @@ function ExerciseCard(props: {
           + Set
         </button>
       </div>}
+      {props.timeMs !== undefined && (
+        <TimeEdit
+          label={`${exercise.name} time`}
+          ms={props.timeMs}
+          byHand={session.exerciseTimeOverrides?.[exercise.id] !== undefined}
+          withSeconds
+          showTime
+          onSave={(ms) => run(() => setExerciseTime(db, session.id, exercise.id, ms))}
+        />
+      )}
       <ErrorText message={error} />
     </section>
   );

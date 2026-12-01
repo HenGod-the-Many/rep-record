@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-01 (later): tags, hotfix v0.11.1, W-26 built
+
+- **v0.11.0 tagged** on Taylor's request (this session could push tags). **Hotfix v0.11.1 (#81)** merged into main on Taylor's "Yes", tagged, deployed (Pages run succeeded), synced back to dev (#83). Taylor still saw the tab bar floating, but that was before v0.11.1 deployed: needs a recheck on the phone.
+- **W-26 and W-27 approved** by Taylor ("I approve the next two Ws"), with all default answers.
+- **W-26 built:** times set by hand stored on the workout (`timeOverrideMs`, `exerciseTimeOverrides`; no database upgrade) and read in `countedMs`, `exerciseTimes`, the stopped timer and `paceFrom`. Edit time on a finished workout's timer and on each exercise card; "set by hand" marks. Tests first (9 of 10 failed before the code). Browser: 75 min → "Usually took" 37 → 45 min, Clear back to 37 and 59:30; Lat pulldown 8:30 → Average time about 7 min.
+- **Review:** Accept after one fix: the Progress week list showed a time set by hand without the mark. Fixed (test seen failing with the flag off); reopened stopped timer now says "Stopped · set by hand"; backup test checks both fields. Re-check: Accept. `npm run check`: 373 pass.
+- **Choice made without asking:** a workout time set by hand goes into the learned time between exercises, not the set-up (set-up was never taken from the total in W-22).
+
 ## 2026-12-01: three fixes from Taylor's phone; v0.11.0 released
 
 - **Pre-fill after a failed set (#76):** a set taken to failure pre-filled the reps reached at failure next time. Now it keeps its weight, and its reps come from the last set before it that didn't fail, or the plan's top rep (seconds for timed). The "last:" line is unchanged. Test changed and one added; `npm run check` passes.

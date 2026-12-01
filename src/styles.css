@@ -332,6 +332,16 @@ input:not([type='checkbox']) {
 .timer-clock { font-family: var(--font-display); font-weight: 700; font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .workout-timer.paused .timer-clock { color: var(--muted); }
 .timer-left { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+/* Times set by hand (W-26) */
+.time-edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 8px; }
+.workout-timer { flex-wrap: wrap; }
+.workout-timer .time-edit { margin-top: 0; }
+.workout-timer .time-edit.editing { flex-basis: 100%; }
+.time-edit-value { font-variant-numeric: tabular-nums; }
+.time-edit .by-hand { color: var(--muted); font-size: 0.85rem; }
+.time-edit button { min-height: 44px; }
+.time-field { display: flex; align-items: center; gap: 4px; }
+.time-field input { width: 4.5em; min-height: 44px; font-size: 1rem; }
 .timer-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; flex: none; }
 .done-line { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .done-mark { flex: 1; color: var(--good); font-weight: 700; }
