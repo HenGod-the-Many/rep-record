@@ -6,6 +6,7 @@ import { getUnit, setUnit } from '../db/units';
 import { Header } from './common';
 import { BackupSection } from './Backup';
 import { BodyMetricsSection } from './Body';
+import { ScreenCheck } from './ScreenCheck';
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from '../theme';
 
 const THEMES: { value: ThemeChoice; label: string }[] = [
@@ -53,6 +54,7 @@ export function Settings() {
       </label>
       <BodyMetricsSection />
       <BackupSection />
+      <ScreenCheck />
     </div>
   );
 }

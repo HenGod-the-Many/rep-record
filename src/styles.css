@@ -619,3 +619,7 @@ input:not([type='checkbox']), .select { border-width: 1.5px; }
 .step-value input { height: max(48px, 2.9rem); min-height: max(48px, 2.9rem); padding-bottom: 0.85rem; }
 /* Selected segment = ink fill (design system: one accent fill per screen, the main action). */
 .segmented button.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* Screen measurements (hotfix v0.12.1): remove with ScreenCheck once the tab bar is fixed. */
+.screen-check { margin-top: 16px; }
+.screen-check pre { white-space: pre-wrap; word-break: break-word; font-size: 0.8rem; line-height: 1.4; margin: 8px 0 12px; }
