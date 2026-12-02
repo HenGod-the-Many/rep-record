@@ -26,22 +26,32 @@ export async function findSession(db: WorkoutDB, input: StartInput): Promise<Ses
   return same.find((s) => !planned.has(s.time));
 }
 
+/**
+ * A workout started but not finished, with nothing ticked and no warm-up yet,
+ * takes the warm-up attached since Start (hotfix v0.12.1). Run whenever the
+ * workout is opened. Returns true if it added one.
+ */
+export async function topUpWarmup(db: WorkoutDB, sessionId: string): Promise<boolean> {
+  return db.transaction('rw', [db.sessions, db.plans, db.warmups, db.setLogs], async () => {
+    const s = await db.sessions.get(sessionId);
+    if (!s || s.finishedAt !== null || (s.warmupMoves ?? []).length) return false;
+    if ((await db.setLogs.where('sessionId').equals(s.id).count()) > 0) return false;
+    const plan = s.planId ? await db.plans.get(s.planId) : undefined;
+    const wid = plan ? await warmupIdFor(db, plan) : null;
+    const warmup = wid ? await db.warmups.get(wid) : undefined;
+    if (!warmup?.moves.length) return false;
+    await db.sessions.update(s.id, { warmupMoves: warmup.moves.map((m) => ({ ...m })), warmupChecked: [], warmupRounds: warmup.rounds ?? 1 });
+    return true;
+  });
+}
+
 /** Start a workout, or resume it if it was already started that day. Returns the session id. */
 export async function startOrResume(db: WorkoutDB, input: StartInput): Promise<string> {
   return db.transaction('rw', [db.sessions, db.plans, db.warmups, db.setLogs], async () => {
     const existing = await findSession(db, input);
     if (existing) {
       if (existing.time !== input.time) await db.sessions.update(existing.id, { time: input.time });
-      // Started but nothing ticked and no warm-up yet: a warm-up attached since
-      // Start comes in now (hotfix v0.12.1).
-      if (existing.finishedAt === null && !(existing.warmupMoves ?? []).length && (await db.setLogs.where('sessionId').equals(existing.id).count()) === 0) {
-        const plan = existing.planId ? await db.plans.get(existing.planId) : undefined;
-        const wid = plan ? await warmupIdFor(db, plan) : null;
-        const warmup = wid ? await db.warmups.get(wid) : undefined;
-        if (warmup?.moves.length) {
-          await db.sessions.update(existing.id, { warmupMoves: warmup.moves.map((m) => ({ ...m })), warmupChecked: [], warmupRounds: warmup.rounds ?? 1 });
-        }
-      }
+      await topUpWarmup(db, existing.id);
       return existing.id;
     }
     const plan = await db.plans.get(input.planId);

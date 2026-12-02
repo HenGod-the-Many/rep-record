@@ -26,6 +26,7 @@ import {
   setTotalReps,
   swapChoices,
   swapForSession,
+  topUpWarmup,
   totalReps,
   updateSetParts,
   type Prefill,
@@ -73,6 +74,10 @@ function cardDraftsFor(key: string) {
 
 /** The logging screen: one card per exercise in the plan, sets saved the moment they are logged. */
 export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; back?: string }) {
+  // Opening a started workout brings in a warm-up attached since Start (hotfix v0.12.1).
+  useEffect(() => {
+    topUpWarmup(db, sessionId).catch(() => undefined);
+  }, [sessionId]);
   const data = useLiveQuery(async () => {
     const session = await db.sessions.get(sessionId);
     if (!session) return null;

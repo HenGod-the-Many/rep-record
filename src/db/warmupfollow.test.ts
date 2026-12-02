@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addMove, createWarmup, setPlanWarmup, warmupIdFor } from './warmups';
-import { logSet, startOrResume } from './logging';
+import { logSet, startOrResume, topUpWarmup } from './logging';
 import { addWorkoutToDate } from './schedule';
 import { makeDateCopy, saveCopyAsNewPlan, updatePlanEverywhere } from './reschedule';
 import { getEntries } from './plans';
@@ -87,6 +87,17 @@ describe('a workout already started', () => {
     await setPlanWarmup(db, pull, await warmup(db, 'Back'));
     expect(await startOrResume(db, { date: '2026-12-01', planId: pull, time: 'morning' })).toBe(s);
     expect(await moves(db, s)).toEqual(['Back move']);
+  });
+
+  it('opening the workout screen (Resume) brings it in too', async () => {
+    // Resume buttons open /log/<id> directly; the screen calls topUpWarmup on open.
+    const db = await freshDb();
+    const pull = await planId(db, 'Pull');
+    const s = await startOrResume(db, { date: '2026-12-01', planId: pull, time: 'morning' });
+    await setPlanWarmup(db, pull, await warmup(db, 'Back'));
+    expect(await topUpWarmup(db, s)).toBe(true);
+    expect(await moves(db, s)).toEqual(['Back move']);
+    expect(await topUpWarmup(db, s)).toBe(false); // once only
   });
 
   it('with a set ticked, or a warm-up already there, is left as it is', async () => {
