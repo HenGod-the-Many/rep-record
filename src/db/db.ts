@@ -33,6 +33,11 @@ export interface Plan {
   sourcePlanId?: string | null;
   /** The warm-up routine shown before this plan's workout (W-16), if any. */
   warmupId?: string | null;
+  /**
+   * For a one-date copy: true once a warm-up (or None) was picked for that date.
+   * Until then the copy follows its plan's warm-up (hotfix v0.12.1).
+   */
+  warmupChosen?: boolean;
   /** The folder this plan is in (W-18); missing or null = not in a folder. */
   folderId?: string | null;
 }

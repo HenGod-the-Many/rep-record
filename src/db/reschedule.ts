@@ -3,6 +3,7 @@ import { addDays, daysBetween, weekDates } from './dates';
 import { ValidationError } from './errors';
 import { newId } from './ids';
 import { getEntries } from './plans';
+import { warmupIdFor } from './warmups';
 import { getWeekStart, loadCalendar, resolveFrom, scheduleFor, setDateWorkouts } from './schedule';
 
 /** One day's workouts, moved as a block. */
@@ -273,9 +274,9 @@ export async function updatePlanEverywhere(db: WorkoutDB, copyId: string): Promi
         o.workouts = o.workouts.map((w) => (w.planId === copyId ? { ...w, planId: sourceId } : w));
       });
     await db.sessions.where('planId').equals(copyId).modify({ planId: sourceId });
-    // The date's warm-up choice becomes the plan's. A copy made before warm-ups
-    // existed has no choice recorded, so the plan keeps its own.
-    if (copy.warmupId !== undefined) await db.plans.update(sourceId, { warmupId: copy.warmupId });
+    // A warm-up picked for the date becomes the plan's. Otherwise the date was
+    // following the plan, so the plan keeps its own (hotfix v0.12.1).
+    if (copy.warmupChosen && copy.warmupId !== undefined) await db.plans.update(sourceId, { warmupId: copy.warmupId });
     await db.plans.delete(copyId);
   });
 }
@@ -288,7 +289,9 @@ export async function saveCopyAsNewPlan(db: WorkoutDB, copyId: string, name: str
   if (!copy?.hidden) throw new ValidationError('This workout is not a one-date copy.');
   // The new plan goes in the same folder as the plan it was edited from (W-18).
   const source = copy.sourcePlanId ? await db.plans.get(copy.sourcePlanId) : undefined;
-  await db.plans.update(copyId, { name: n, hidden: false, sourcePlanId: null, folderId: source?.folderId ?? null });
+  // It keeps the warm-up the date was showing, now as its own (hotfix v0.12.1).
+  const warmupId = await warmupIdFor(db, copy);
+  await db.plans.update(copyId, { name: n, hidden: false, sourcePlanId: null, folderId: source?.folderId ?? null, warmupId, warmupChosen: undefined });
 }
 
 /**
