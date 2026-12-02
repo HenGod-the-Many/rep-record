@@ -1,6 +1,7 @@
 import type { Exercise, ExerciseKind, PlanExercise, Session, SetLog, SetPart, WorkoutDB } from './db';
 import { ValidationError } from './errors';
 import { newId } from './ids';
+import { warmupIdFor } from './warmups';
 
 /* ---------- sessions ---------- */
 
@@ -27,16 +28,27 @@ export async function findSession(db: WorkoutDB, input: StartInput): Promise<Ses
 
 /** Start a workout, or resume it if it was already started that day. Returns the session id. */
 export async function startOrResume(db: WorkoutDB, input: StartInput): Promise<string> {
-  return db.transaction('rw', [db.sessions, db.plans, db.warmups], async () => {
+  return db.transaction('rw', [db.sessions, db.plans, db.warmups, db.setLogs], async () => {
     const existing = await findSession(db, input);
     if (existing) {
       if (existing.time !== input.time) await db.sessions.update(existing.id, { time: input.time });
+      // Started but nothing ticked and no warm-up yet: a warm-up attached since
+      // Start comes in now (hotfix v0.12.1).
+      if (existing.finishedAt === null && !(existing.warmupMoves ?? []).length && (await db.setLogs.where('sessionId').equals(existing.id).count()) === 0) {
+        const plan = existing.planId ? await db.plans.get(existing.planId) : undefined;
+        const wid = plan ? await warmupIdFor(db, plan) : null;
+        const warmup = wid ? await db.warmups.get(wid) : undefined;
+        if (warmup?.moves.length) {
+          await db.sessions.update(existing.id, { warmupMoves: warmup.moves.map((m) => ({ ...m })), warmupChecked: [], warmupRounds: warmup.rounds ?? 1 });
+        }
+      }
       return existing.id;
     }
     const plan = await db.plans.get(input.planId);
     if (!plan) throw new ValidationError('That workout no longer exists.');
     const id = newId();
-    const warmup = plan.warmupId ? await db.warmups.get(plan.warmupId) : undefined;
+    const wid = await warmupIdFor(db, plan);
+    const warmup = wid ? await db.warmups.get(wid) : undefined;
     await db.sessions.add({
       id,
       date: input.date,

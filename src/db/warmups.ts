@@ -1,4 +1,4 @@
-import type { Warmup, WarmupMove, WorkoutDB } from './db';
+import type { Plan, Warmup, WarmupMove, WorkoutDB } from './db';
 import { ValidationError } from './errors';
 import { newId } from './ids';
 
@@ -97,8 +97,23 @@ export async function setPlanWarmup(db: WorkoutDB, planId: string, warmupId: str
   await db.transaction('rw', db.plans, db.warmups, async () => {
     if (!(await db.plans.get(planId))) throw new ValidationError('That workout no longer exists.');
     if (warmupId && !(await db.warmups.get(warmupId))) throw new ValidationError('That warm-up no longer exists.');
-    await db.plans.update(planId, { warmupId });
+    const plan = await db.plans.get(planId);
+    // On a one-date copy the pick is that date's own; it stops following the plan.
+    await db.plans.update(planId, plan?.hidden ? { warmupId, warmupChosen: true } : { warmupId });
   });
+}
+
+/**
+ * The warm-up a workout starts with. A one-date copy follows the plan it came
+ * from, so a warm-up attached to that plan later still arrives, unless a warm-up
+ * (or None) was picked for that date (hotfix v0.12.1).
+ */
+export async function warmupIdFor(db: WorkoutDB, plan: Plan): Promise<string | null> {
+  if (plan.hidden && plan.sourcePlanId && !plan.warmupChosen) {
+    const source = await db.plans.get(plan.sourcePlanId);
+    if (source) return source.warmupId ?? null;
+  }
+  return plan.warmupId ?? null;
 }
 
 /** How many times through the moves (W-19): a whole number from 1 to 10. */
