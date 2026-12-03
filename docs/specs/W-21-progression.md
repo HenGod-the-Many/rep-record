@@ -1,8 +1,8 @@
 # W-21: Progression predictions
 
-Status: approved by Taylor 2026-12-02 (delegated, defaults): Taylor said "For now approve the next specs"; the six default answers below stand until Taylor changes them
+Status: approved by Taylor 2026-12-02 (delegated, defaults): Taylor said "For now approve the next specs"; the default answers below stand until Taylor changes them. Amended 2026-12-02 with Taylor's requirement that it works continuously on the phone (R-06.8, answers 7 and 8)
 Cleared to run unattended: yes (every line below can be shown by a test or a screenshot; the answers are defaults Taylor can overrule)
-Satisfies: KF-06, R-06.5–R-06.7 (new)
+Satisfies: KF-06, R-06.5–R-06.8 (new)
 
 ## Goal
 
@@ -12,6 +12,12 @@ you are ready to add weight, what the next weight is, and where your estimated
 1-rep max is heading. W-08 already estimates a 1-rep max per set (Epley, 1 to 12
 reps); this adds the rule for adding weight and a forecast from the trend. It is
 advice only: nothing pre-filled, logged or stored changes.
+
+Taylor, 2026-12-02: "I would prefer the feature to predict increased sets and
+max single weight lifts etc to be something that works continuously from my
+phone. From the app." So it runs in the app, by itself, with nothing to do on
+the PC. "Increased sets" is when to add a set or weight and the next weight;
+"max single weight lifts" is the predicted 1-rep max.
 
 ## Done when
 
@@ -24,10 +30,14 @@ advice only: nothing pre-filled, logged or stored changes.
   Otherwise it is **not yet**, and says which reps to beat. — test (known
   answers: ready; one set short; failure mark; a 10; warm-up sets at a lighter
   weight ignored; a drop set counted by its first part; no history)
-- *R-06.6 Next weight.* Ready: next weight = working weight + one step,
-  5 lb or 2.5 kg by the unit setting (the existing `WEIGHT_STEP`), rounded to
+- *R-06.6 Next weight.* Ready: next weight = the next 5 lb or 2.5 kg
+  step above the working weight, by the unit setting (the existing `WEIGHT_STEP`,
+  same rule as the ± button: 135 → 140 lb, 139 → 140 lb, 61.23 → 62.5 kg), on
   that step in the display unit (answer 2). Not yet: stay at the working weight.
-  — test (lb and kg known answers; stored pounds never change)
+  When one step would add more than 10% to the working weight (light
+  dumbbells: 15 → 20 lb is a third more) and fewer than 5 sets reached the top,
+  ready means **add a set** at the same weight instead (answer 7). — test (lb and
+  kg known answers; the add-a-set case; stored pounds never change)
 - *R-06.7 Predicted 1-rep max.* From each workout's best estimated 1-rep max in
   the last 8 weeks, a straight-line trend (least squares by date) gives
   "Estimated 1-rep max now about N; in 4 weeks about M (+X a week)" (answer 3).
@@ -37,12 +47,21 @@ advice only: nothing pre-filled, logged or stored changes.
 - *Where it shows (answer 4).* The exercise's History screen gets a "Next time"
   panel above the records: the ready / not yet line, the next weight and the
   forecast. On the logging screen, each weight exercise's card gets one line
-  under its name: "Ready: try 140 lb" or "Next: 135 lb × 8 on every set". The
+  under its name: "Today: try 140 lb" or "Today: 135 lb × 8 on every set",
+  from last time; once today's target sets are logged it changes by itself to
+  the verdict for next time from today's sets (answer 8). The
   History panel uses the range of the plan slot the exercise was last logged in;
   with no slot it shows only the forecast. — test, demonstration (screenshots
   at 390 wide, light and dark)
 - Weight exercises only (answer 5). Bodyweight, timed and activities show
   nothing new.
+- *R-06.8 On the phone, by itself.* Everything above is worked out inside the
+  app from the data on the phone: no step on the PC, no export or script, no
+  backend, no network. It updates by itself after every logged set and every
+  workout, and works offline. — test (the card's line changes after the last
+  target set is logged; a finished workout joins the forecast with no other
+  step), inspection (`src/db/progression.ts` reads only the local database and
+  makes no network call), demonstration (browser: tick sets, the line changes)
 - `npm run check` passes; every existing test passes unchanged.
 
 ## Out of scope
@@ -86,8 +105,10 @@ a fault.
    its History says "Ready" and shows the next weight (5 lb more).
 2. Open one where you fell short: it says "Next: <weight> × <top reps> on every
    set".
-3. Start a workout: each weight exercise's card has the same line under its name.
-4. After about 3 workouts over 2 weeks of an exercise, its History shows the
+3. Start a workout: each weight exercise's card has a "Today:" line under its
+   name. Log the target sets: the line changes by itself to next time's advice.
+4. Do step 3 in airplane mode: it still works.
+5. After about 3 workouts over 2 weeks of an exercise, its History shows the
    estimated 1-rep max now and in 4 weeks. Does the direction match how it feels?
 
 ## Answers (defaults; approved by Taylor 2026-12-02 by delegation; Taylor can overrule)
@@ -101,3 +122,7 @@ a fault.
    pre-fill is not changed.
 5. **Weight exercises only** for now.
 6. Not ready shows **the reps to beat** ("135 lb × 8 on every set; last time 8, 7, 6").
+7. Add a set instead of weight **when one step is more than 10% of the working
+   weight, up to 5 sets**; at 5 sets, add weight.
+8. The logging card **shows today's aim from last time, then switches to next
+   time's advice once today's target sets are logged.**
