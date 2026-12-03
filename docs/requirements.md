@@ -137,8 +137,9 @@ written only by Taylor.
 | R-06.3 Estimated 1-rep max uses the Epley formula, only from sets of 1–12 reps | should | Test | W-08 | verified | Epley test 225×5=262.5, 13 reps excluded |
 | R-06.4 A chart shows weight and estimated 1-rep max over time | should | Demonstration | W-08 | verified | chart points test; screenshot w08/01 |
 | R-06.5 For a weight exercise, the app says whether you are ready to add weight: every target set at the last workout's working weight reached the top of the rep range, none to failure, none rated 10 | should | Test | W-21 | planned | |
-| R-06.6 The next weight is the working weight plus one step (5 lb or 2.5 kg) when ready, else the same weight with the reps to beat | should | Test | W-21 | planned | |
+| R-06.6 The next weight is the working weight plus one step (5 lb or 2.5 kg) when ready, else the same weight with the reps to beat; when a step is over 10% of the weight, ready means add a set (up to 5) | should | Test | W-21 | planned | |
 | R-06.7 A forecast of the estimated 1-rep max 4 weeks ahead, from the trend of the last 8 weeks (needs 3 workouts over 14 days), shown on History with the next-weight line also on the logging card | should | Test, Demonstration | W-21 | planned | |
+| R-06.8 The predictions run inside the app on the phone, update by themselves after every logged set or workout, and work offline: no step on the PC, no export or script, no backend (Taylor, 2026-12-02) | should | Test, Inspection, Demonstration | W-21 | planned | |
 
 ## KF-07 Keep a journal per workout and per day
 
@@ -272,7 +273,7 @@ Added 2026-11-30 from Taylor's request. Spec W-27 drafted 2026-11-30, waiting fo
 | R-18.3 Ready-made calisthenics and kettlebell warm-ups can be attached to any workout | should | Test, Demonstration | W-27 | verified | W-27 PR; src/db/general.test.ts; docs/evidence/w27/library-warmups.jpg, kettlebell-warmup-moves.jpg; acceptance-reviewer 2026-12-01: Met. Not seen on the iPhone |
 | R-18.4 Existing data gets the new items on update without changes to Taylor's own items or duplicates; older backups still restore | should | Test | W-27 | verified | W-27 PR; src/db/general.test.ts (v7 upgrade, no duplicates, v7 backup); acceptance-reviewer 2026-12-01: Met. Not seen on the iPhone |
 
-Totals: 31 must, 63 should, 2 could, 1 later.
+Totals: 31 must, 64 should, 2 could, 1 later.
 
 ## Riskiest assumption
 
