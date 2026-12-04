@@ -19,8 +19,12 @@ export interface Advice {
   date: string;
   /** The heaviest first-part weight of that workout's sets. */
   workingLb: number;
-  /** Ready: one step up (5 lb or 2.5 kg, on that step's grid). Not yet: the working weight. */
+  /** What to add when ready: weight, or a set when one step is more than 10% of the weight (answer 7). */
+  action: 'weight' | 'set';
+  /** Ready to add weight: one step up (5 lb or 2.5 kg, on that step's grid). Otherwise the working weight. */
   nextLb: number;
+  /** Sets to aim for next: one more when adding a set, else the slot's target (or as many as were done at the working weight). */
+  nextSets: number;
   /** Reps (first part) of each set at the working weight, in set order. */
   reps: number[];
   repMax: number;
@@ -28,6 +32,10 @@ export interface Advice {
 }
 
 const EPS = 1e-6;
+/** Answer 7: add a set instead of weight when one step adds more than this share of the weight… */
+export const ADD_SET_ABOVE = 0.1;
+/** …until this many sets reached the top; then add weight. */
+export const MAX_SETS = 5;
 const weightOf = (l: SetLog) => l.parts[0]?.weightLb ?? null;
 const repsOf = (l: SetLog) => l.parts[0]?.reps ?? 0;
 
@@ -45,29 +53,37 @@ export function adviseFrom(history: HistorySession[], range: Range | null, unit:
   const workingLb = Math.max(...last.sets.map((l) => weightOf(l) ?? 0));
   const atWorking = [...last.sets].sort((a, b) => a.setNumber - b.setNumber).filter((l) => Math.abs((weightOf(l) ?? 0) - workingLb) < EPS);
   const reps = atWorking.map(repsOf);
-  const ready =
-    reps.filter((r) => r >= range.repMax).length >= range.targetSets && atWorking.every((l) => !l.toFailure && l.difficulty !== 10);
+  const atTop = reps.filter((r) => r >= range.repMax).length;
+  const ready = atTop >= range.targetSets && atWorking.every((l) => !l.toFailure && l.difficulty !== 10);
+  const stepped = stepWeight(workingLb, 1, unit);
+  const addSet = ready && stepped - workingLb > ADD_SET_ABOVE * workingLb + EPS && atTop < MAX_SETS;
   return {
     status: ready ? 'ready' : 'notYet',
     date: last.session.date,
     workingLb,
-    nextLb: ready ? stepWeight(workingLb, 1, unit) : workingLb,
+    action: addSet ? 'set' : 'weight',
+    nextLb: ready && !addSet ? stepped : workingLb,
+    nextSets: addSet ? atTop + 1 : ready ? range.targetSets : Math.max(range.targetSets, atWorking.length),
     reps,
     repMax: range.repMax,
     targetSets: range.targetSets,
   };
 }
 
-/** One line for the logging card: "Ready: try 140 lb" or "Next: 135 lb × 10 on every set". */
-export function adviceLine(a: Advice, unit: Unit): string {
+export type When = 'Today' | 'Next time';
+
+/** One line for the logging card: "Today: try 140 lb", "Today: add a set: 4 × 10 at 20 lb" or "Next time: 135 lb × 10 on every set". */
+export function adviceLine(a: Advice, unit: Unit, when: When): string {
   const wt = `${displayNumber(a.nextLb, unit)} ${unit}`;
-  return a.status === 'ready' ? `Ready: try ${wt}` : `Next: ${wt} × ${a.repMax} on every set`;
+  if (a.status !== 'ready') return `${when}: ${wt} × ${a.repMax} on every set`;
+  return a.action === 'set' ? `${when}: add a set: ${a.nextSets} × ${a.repMax} at ${wt}` : `${when}: try ${wt}`;
 }
 
 /** The History panel's line, with last time's reps. */
 export function adviceDetail(a: Advice, unit: Unit): string {
   const last = a.reps.join(', ');
   const working = `${displayNumber(a.workingLb, unit)} ${unit}`;
+  if (a.status === 'ready' && a.action === 'set') return `Ready to add a set: ${last} at ${working} last time. Next: ${a.nextSets} × ${a.repMax} at ${working}.`;
   return a.status === 'ready'
     ? `Ready to add weight: ${last} at ${working} last time. Next: ${displayNumber(a.nextLb, unit)} ${unit}.`
     : `Not yet: ${working} × ${a.repMax} on every set, then add weight. Last time ${last}.`;
@@ -157,4 +173,28 @@ export async function progressionFor(
     range = slotId ? ((await db.planExercises.get(slotId)) ?? null) : null;
   }
   return { advice: adviseFrom(history, range, opts.unit), forecast: forecastE1rm(history, opts.today) };
+}
+
+/**
+ * The logging card's line (answer 8): today's aim from the last workout until
+ * today's target sets of this exercise are logged, then, by itself, next time's
+ * advice from today's sets. Null for anything but a weight exercise.
+ */
+export async function cardAdviceFor(
+  db: WorkoutDB,
+  sessionId: string,
+  exerciseId: string,
+  range: Range,
+  today: string,
+  unit: Unit,
+): Promise<{ when: When; advice: Advice } | null> {
+  const [exercise, session] = await Promise.all([db.exercises.get(exerciseId), db.sessions.get(sessionId)]);
+  if (exercise?.kind !== 'weight' || !session) return null;
+  const todaySets = (await db.setLogs.where('sessionId').equals(sessionId).toArray()).filter((l) => l.exerciseId === exerciseId);
+  if (todaySets.length >= range.targetSets) {
+    const advice = adviseFrom([{ session, sets: todaySets }], range, unit);
+    if (advice) return { when: 'Next time', advice };
+  }
+  const { advice } = await progressionFor(db, exerciseId, { today, unit, excludeSessionId: sessionId, range });
+  return advice ? { when: 'Today', advice } : null;
 }

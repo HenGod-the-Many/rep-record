@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adviceDetail, adviceLine, adviseFrom, forecastE1rm, forecastLine, progressionFor } from './progression';
+import { adviceDetail, adviceLine, adviseFrom, cardAdviceFor, forecastE1rm, forecastLine, progressionFor } from './progression';
 import type { HistorySession } from './history';
 import { finishSession, logSet, startOrResume } from './logging';
 import { getEntries } from './plans';
@@ -97,12 +97,47 @@ describe('next weight (R-06.6)', () => {
 
   it('words it for the card and the History panel', () => {
     const r = adviseFrom([ready(135)], range, 'lb')!;
-    expect(adviceLine(r, 'lb')).toBe('Ready: try 140 lb');
+    expect(adviceLine(r, 'lb', 'Today')).toBe('Today: try 140 lb');
+    expect(adviceLine(r, 'lb', 'Next time')).toBe('Next time: try 140 lb');
     expect(adviceDetail(r, 'lb')).toBe('Ready to add weight: 10, 10, 10 at 135 lb last time. Next: 140 lb.');
     const s = adviseFrom([workout('2026-11-20', [set([w(135, 8)]), set([w(135, 7)]), set([w(135, 6)])])], range, 'lb')!;
-    expect(adviceLine(s, 'lb')).toBe('Next: 135 lb × 10 on every set');
+    expect(adviceLine(s, 'lb', 'Today')).toBe('Today: 135 lb × 10 on every set');
     expect(adviceDetail(s, 'lb')).toBe('Not yet: 135 lb × 10 on every set, then add weight. Last time 8, 7, 6.');
-    expect(adviceLine(adviseFrom([ready(135)], range, 'kg')!, 'kg')).toBe('Ready: try 62.5 kg');
+    expect(adviceLine(adviseFrom([ready(135)], range, 'kg')!, 'kg', 'Today')).toBe('Today: try 62.5 kg');
+  });
+});
+
+/* ---------- R-06.6 add a set (answer 7) ---------- */
+
+describe('add a set when one step is more than 10% (R-06.6, answer 7)', () => {
+  const top = (lb: number, sets: number) => workout('2026-11-20', Array.from({ length: sets }, () => set([w(lb, 10)])));
+
+  it('adds a set at the same weight when 5 lb is over 10% of the weight', () => {
+    const a = adviseFrom([top(20, 3)], range, 'lb')!; // 20 → 25 is +25%
+    expect(a.status).toBe('ready');
+    expect(a.action).toBe('set');
+    expect(a.nextLb).toBe(20);
+    expect(a.nextSets).toBe(4);
+    expect(adviceLine(a, 'lb', 'Today')).toBe('Today: add a set: 4 × 10 at 20 lb');
+    expect(adviceDetail(a, 'lb')).toBe('Ready to add a set: 10, 10, 10 at 20 lb last time. Next: 4 × 10 at 20 lb.');
+  });
+
+  it('adds weight once 5 sets reached the top', () => {
+    const a = adviseFrom([top(20, 5)], range, 'lb')!;
+    expect(a.action).toBe('weight');
+    expect(a.nextLb).toBe(25);
+  });
+
+  it('adds weight when the step is 10% or less (50 → 55 lb is exactly 10%)', () => {
+    expect(adviseFrom([top(50, 3)], range, 'lb')!.action).toBe('weight');
+    expect(adviseFrom([top(45, 3)], range, 'lb')!.action).toBe('set'); // 45 → 50 is 11%
+  });
+
+  it('a not-yet keeps the sets', () => {
+    const a = adviseFrom([workout('2026-11-20', [set([w(20, 10)]), set([w(20, 9)]), set([w(20, 8)])])], range, 'lb')!;
+    expect(a.status).toBe('notYet');
+    expect(a.action).toBe('weight');
+    expect(a.nextSets).toBe(3);
   });
 });
 
@@ -186,6 +221,60 @@ describe('progressionFor (database)', () => {
     expect(p.advice?.status).toBe('notYet');
     expect(p.advice?.workingLb).toBe(135);
     expect(p.advice?.repMax).toBe(slot.repMax);
+  });
+
+  it('the card shows today’s aim from last time, then next time’s advice once today’s target sets are logged (R-06.8, answer 8)', async () => {
+    const db = await freshDb();
+    const bench = await exerciseId(db, 'Bench press');
+    const push = await planId(db, 'Push');
+    const slot = (await getEntries(db, push)).find((e) => e.exerciseId === bench)!;
+    const first = await startOrResume(db, { date: '2026-11-20', planId: push, time: 'morning' });
+    for (let i = 1; i <= slot.targetSets; i++) await logSet(db, { sessionId: first, exerciseId: bench, planExerciseId: slot.id, setNumber: i, parts: [w(135, slot.repMin)] });
+    await finishSession(db, first);
+    const now = await startOrResume(db, { date: '2026-11-27', planId: push, time: 'morning' });
+
+    const before = await cardAdviceFor(db, now, bench, slot, '2026-11-27', 'lb');
+    expect(before?.when).toBe('Today');
+    expect(before?.advice.status).toBe('notYet');
+    expect(before?.advice.workingLb).toBe(135);
+
+    // Fewer than the target sets logged today: still today's aim.
+    for (let i = 1; i < slot.targetSets; i++) await logSet(db, { sessionId: now, exerciseId: bench, planExerciseId: slot.id, setNumber: i, parts: [w(135, slot.repMax)] });
+    expect((await cardAdviceFor(db, now, bench, slot, '2026-11-27', 'lb'))?.when).toBe('Today');
+
+    // The last target set: it changes by itself to next time's advice, from today's sets.
+    await logSet(db, { sessionId: now, exerciseId: bench, planExerciseId: slot.id, setNumber: slot.targetSets, parts: [w(135, slot.repMax)] });
+    const after = await cardAdviceFor(db, now, bench, slot, '2026-11-27', 'lb');
+    expect(after?.when).toBe('Next time');
+    expect(after?.advice.status).toBe('ready');
+    expect(after?.advice.nextLb).toBe(140);
+  });
+
+  it('a finished workout joins the forecast with no other step (R-06.8)', async () => {
+    const db = await freshDb();
+    const bench = await exerciseId(db, 'Bench press');
+    const push = await planId(db, 'Push');
+    for (const [date, lb] of [['2026-11-06', 200], ['2026-11-13', 205]] as const) {
+      const s = await startOrResume(db, { date, planId: push, time: 'morning' });
+      await logSet(db, { sessionId: s, exerciseId: bench, planExerciseId: null, setNumber: 1, parts: [w(lb, 1)] });
+      await finishSession(db, s);
+    }
+    expect((await progressionFor(db, bench, { today: '2026-11-20', unit: 'lb' })).forecast).toBeNull();
+    const third = await startOrResume(db, { date: '2026-11-20', planId: push, time: 'morning' });
+    await logSet(db, { sessionId: third, exerciseId: bench, planExerciseId: null, setNumber: 1, parts: [w(210, 1)] });
+    expect((await progressionFor(db, bench, { today: '2026-11-20', unit: 'lb' })).forecast).toBeNull(); // still in progress today
+    await finishSession(db, third);
+    const f = (await progressionFor(db, bench, { today: '2026-11-20', unit: 'lb' })).forecast!;
+    expect(f.workouts).toBe(3);
+    expect(f.nowLb).toBeCloseTo(210, 6);
+  });
+
+  it('gives nothing on the card for a non-weight exercise', async () => {
+    const db = await freshDb();
+    const push = await planId(db, 'Push');
+    const s = await startOrResume(db, { date: '2026-11-27', planId: push, time: 'morning' });
+    const plank = (await db.exercises.filter((e) => e.kind === 'timed').first())!;
+    expect(await cardAdviceFor(db, s, plank.id, { targetSets: 3, repMin: 30, repMax: 60 }, '2026-11-27', 'lb')).toBeNull();
   });
 
   it('gives only the forecast when the sets were not logged in a plan slot, and nothing for non-weight exercises', async () => {
