@@ -177,8 +177,8 @@ export async function progressionFor(
 
 /**
  * The logging card's line (answer 8): today's aim from the last workout until
- * today's target sets of this exercise are logged, then, by itself, next time's
- * advice from today's sets. Null for anything but a weight exercise.
+ * today's target sets of this exercise are logged at today's heaviest weight (one
+ * more after "add a set"), then, by itself, next time's advice from today's sets. Null for anything but a weight exercise.
  */
 export async function cardAdviceFor(
   db: WorkoutDB,
@@ -190,11 +190,15 @@ export async function cardAdviceFor(
 ): Promise<{ when: When; advice: Advice } | null> {
   const [exercise, session] = await Promise.all([db.exercises.get(exerciseId), db.sessions.get(sessionId)]);
   if (exercise?.kind !== 'weight' || !session) return null;
+  const { advice: aim } = await progressionFor(db, exerciseId, { today, unit, excludeSessionId: sessionId, range });
+  // Switch once today's aim is done: as many sets at today's heaviest weight as the aim
+  // (one more after "add a set"), so lighter warm-up sets never switch it early.
   const todaySets = (await db.setLogs.where('sessionId').equals(sessionId).toArray()).filter((l) => l.exerciseId === exerciseId);
-  if (todaySets.length >= range.targetSets) {
+  const heaviest = Math.max(0, ...todaySets.map((l) => weightOf(l) ?? 0));
+  const atHeaviest = todaySets.filter((l) => heaviest > 0 && Math.abs((weightOf(l) ?? 0) - heaviest) < EPS).length;
+  if (atHeaviest >= (aim?.nextSets ?? range.targetSets)) {
     const advice = adviseFrom([{ session, sets: todaySets }], range, unit);
     if (advice) return { when: 'Next time', advice };
   }
-  const { advice } = await progressionFor(db, exerciseId, { today, unit, excludeSessionId: sessionId, range });
-  return advice ? { when: 'Today', advice } : null;
+  return aim ? { when: 'Today', advice: aim } : null;
 }

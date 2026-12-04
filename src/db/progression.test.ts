@@ -250,6 +250,30 @@ describe('progressionFor (database)', () => {
     expect(after?.advice.nextLb).toBe(140);
   });
 
+  it('the card does not switch early for lighter warm-up sets, and waits for an added set', async () => {
+    const db = await freshDb();
+    const bench = await exerciseId(db, 'Bench press');
+    const push = await planId(db, 'Push');
+    const slot = { targetSets: 3, repMin: 8, repMax: 10 };
+    const first = await startOrResume(db, { date: '2026-11-20', planId: push, time: 'morning' });
+    for (let i = 1; i <= 3; i++) await logSet(db, { sessionId: first, exerciseId: bench, planExerciseId: null, setNumber: i, parts: [w(20, 10)] });
+    await finishSession(db, first);
+    const now = await startOrResume(db, { date: '2026-11-27', planId: push, time: 'morning' });
+    const aim = await cardAdviceFor(db, now, bench, slot, '2026-11-27', 'lb');
+    expect(aim?.advice.action).toBe('set');
+    expect(aim?.advice.nextSets).toBe(4);
+
+    // A light warm-up set and three working sets: three at the working weight, but the aim is four.
+    await logSet(db, { sessionId: now, exerciseId: bench, planExerciseId: null, setNumber: 1, parts: [w(10, 10)] });
+    for (let i = 2; i <= 4; i++) await logSet(db, { sessionId: now, exerciseId: bench, planExerciseId: null, setNumber: i, parts: [w(20, 10)] });
+    expect((await cardAdviceFor(db, now, bench, slot, '2026-11-27', 'lb'))?.when).toBe('Today');
+
+    await logSet(db, { sessionId: now, exerciseId: bench, planExerciseId: null, setNumber: 5, parts: [w(20, 10)] });
+    const after = await cardAdviceFor(db, now, bench, slot, '2026-11-27', 'lb');
+    expect(after?.when).toBe('Next time');
+    expect(after?.advice.nextSets).toBe(5);
+  });
+
   it('a finished workout joins the forecast with no other step (R-06.8)', async () => {
     const db = await freshDb();
     const bench = await exerciseId(db, 'Bench press');
