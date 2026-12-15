@@ -219,12 +219,11 @@ export function adviseFrom(history: HistorySession[], range: Range | null, unit:
     effortCap: rule.effortCap,
   };
   if (streak >= rule.sessions) return { ...base, kind: 'weight', nextLb: up, targetReps: range.repMax };
-  // A big jump: the top of the range at the cap says "add reps" (answer 3).
-  if (big && qualifies(latest, range.repMax, rule.effortCap).ok) {
-    return { ...base, kind: 'reps', nextLb: latest.workingLb, targetReps: target };
-  }
+  // Qualified, but the level needs more sessions in a row.
+  if (first.ok) return { ...base, kind: 'hold', reason: 'waiting', nextLb: latest.workingLb, targetReps: target };
   // Stall (R-06.12): the last `stallAfter` sessions at this weight, none with more reps than the oldest of them.
-  if (!first.ok && run.length >= rule.stallAfter) {
+  // Checked before "add reps", so light dumbbells that stop gaining reps also get a reset.
+  if (run.length >= rule.stallAfter) {
     const window = run.slice(0, rule.stallAfter);
     const total = (j: Judged) => j.sets.reduce((n, l) => n + repsOf(l), 0);
     const oldest = total(window[window.length - 1]);
@@ -232,7 +231,11 @@ export function adviseFrom(history: HistorySession[], range: Range | null, unit:
       return { ...base, kind: 'reset', nextLb: resetWeight(latest.workingLb, tuning.jump, unit), targetReps: range.repMax, stalledFor: rule.stallAfter };
     }
   }
-  return { ...base, kind: 'hold', reason: first.ok ? 'waiting' : first.reason, nextLb: latest.workingLb, targetReps: target };
+  // A big jump: the top of the range at the cap says "add reps" (answer 3).
+  if (big && qualifies(latest, range.repMax, rule.effortCap).ok) {
+    return { ...base, kind: 'reps', nextLb: latest.workingLb, targetReps: target };
+  }
+  return { ...base, kind: 'hold', reason: first.reason, nextLb: latest.workingLb, targetReps: target };
 }
 
 /** Advice worth showing on a card (R-06.9): everything but a hold. */

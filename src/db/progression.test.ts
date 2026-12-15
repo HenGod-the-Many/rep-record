@@ -240,6 +240,22 @@ describe('stall and reset (R-06.12)', () => {
     expect(adviseFrom(h, range, 'lb')!.kind).toBe('hold');
   });
 
+  it('light dumbbells stuck below the extra reps get a reset too, not "add reps" forever', () => {
+    const r = { targetSets: 3, repMin: 12, repMax: 15 };
+    const h = ['2026-12-20', '2026-12-17', '2026-12-14'].map((d) => straight(d, 15, [15, 15, 15]));
+    expect(adviseFrom(h.slice(0, 2), r, 'lb')!.kind).toBe('reps');
+    const a = adviseFrom(h, r, 'lb')!;
+    expect(a.kind).toBe('reset');
+    expect(a.nextLb).toBe(10);
+  });
+
+  it('Conservative with a big jump: a first session at the extra reps waits for the second', () => {
+    const r = { targetSets: 3, repMin: 12, repMax: 15 };
+    const a = adviseFrom([straight('2026-12-20', 15, [17, 17, 17]), straight('2026-12-17', 15, [15, 15, 15])], r, 'lb', tune('conservative'))!;
+    expect(a.kind).toBe('hold');
+    expect(a.reason).toBe('waiting');
+  });
+
   it('the level sets how long: Aggressive 2 sessions, Conservative 4', () => {
     expect(adviseFrom(stuck(2), range, 'lb', tune('aggressive'))!.kind).toBe('reset');
     expect(adviseFrom(stuck(3), range, 'lb', tune('conservative'))!.kind).toBe('hold');
