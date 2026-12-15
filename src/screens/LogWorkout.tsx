@@ -156,7 +156,7 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
                 <span className="folded-text">
                   {`${groupLabel(kind)} · ${rounds} rounds · ${u.members.map((m) => m.ex.name).join(', ')}`}
                   {u.members.map((m) => (
-                    <FoldedAdvice key={m.exId} sessionId={session.id} exercise={m.ex} entry={m.entry} unit={unit} named />
+                    <FoldedAdvice key={m.exId} sessionId={session.id} date={session.date} exercise={m.ex} entry={m.entry} unit={unit} named />
                   ))}
                 </span>
                 <span className="fold-mark" aria-hidden="true">▾</span>
@@ -174,7 +174,7 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
               <span className="done-tick" aria-hidden="true"><Icon name="check" size={14} strong /></span>
               <span className="folded-text">
                 {foldSummary(ex.name, ex.kind, own, unit)}
-                <FoldedAdvice sessionId={session.id} exercise={ex} entry={entry} unit={unit} />
+                <FoldedAdvice sessionId={session.id} date={session.date} exercise={ex} entry={entry} unit={unit} />
               </span>
               <span className="fold-mark" aria-hidden="true">▾</span>
             </button>
@@ -475,16 +475,16 @@ type Mode =
 const MODE_LABEL = { weight: 'Weight change', failed: 'Failed' } as const;
 
 /** W-21: a folded (finished) weight exercise, or each weight member of a folded group (named), still shows next time's advice under its summary. */
-function FoldedAdvice({ sessionId, exercise, entry, unit, named }: { sessionId: string; exercise: Exercise; entry: PlanExercise; unit: Unit; named?: boolean }) {
+function FoldedAdvice({ sessionId, date, exercise, entry, unit, named }: { sessionId: string; date: string; exercise: Exercise; entry: PlanExercise; unit: Unit; named?: boolean }) {
   const kind = exercise.kind;
   const progress = useLiveQuery(
-    () => (kind === 'weight' ? cardAdviceFor(db, sessionId, exercise.id, entry, todayLocal(), unit) : null),
-    [sessionId, exercise.id, entry.targetSets, entry.repMin, entry.repMax, kind, unit],
+    () => (kind === 'weight' ? cardAdviceFor(db, sessionId, exercise.id, entry, date, unit) : null),
+    [sessionId, date, exercise.id, entry.targetSets, entry.repMin, entry.repMax, kind, unit],
   );
   if (!progress) return null;
   return (
     <span className={`progress-hint folded-advice${progress.advice.status === 'ready' ? ' ready' : ''}`}>
-      {named ? `${exercise.name}: ` : ""}
+      {named ? `${exercise.name}: ` : ''}
       {adviceLine(progress.advice, unit, progress.when)}
     </span>
   );
@@ -519,8 +519,8 @@ function ExerciseCard(props: {
   // W-21: today's aim from last time, then next time's advice once today's aim is logged.
   // A live query, so it updates by itself after every tick (R-06.8).
   const progress = useLiveQuery(
-    () => (kind === 'weight' ? cardAdviceFor(db, session.id, exercise.id, entry, todayLocal(), unit) : null),
-    [session.id, exercise.id, entry.targetSets, entry.repMin, entry.repMax, kind, unit],
+    () => (kind === 'weight' ? cardAdviceFor(db, session.id, exercise.id, entry, session.date, unit) : null),
+    [session.id, session.date, exercise.id, entry.targetSets, entry.repMin, entry.repMax, kind, unit],
   );
   const progressText = progress ? adviceLine(progress.advice, unit, progress.when) : null;
   const kept = cardDraftsFor(`${session.id}:${entry.id}:${exercise.id}`);
