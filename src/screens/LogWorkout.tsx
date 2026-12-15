@@ -605,7 +605,7 @@ function ExerciseCard(props: {
    * W-28 answer 5: "Use 140 lb" puts today's advised weight (add weight or reset)
    * on this exercise's rows not logged yet. Shown only while it would change something.
    */
-  const advisedLb = shown && shown.when === 'Today' && (shown.advice.kind === 'weight' || shown.advice.kind === 'reset') ? shown.advice.nextLb : null;
+  const advisedLb = shown && shown.when === 'Today' && (shown.advice.kind === 'weight' || shown.advice.kind === 'reset') ? (shown.advice.useLb ?? shown.advice.nextLb) : null;
   const openRows = Array.from({ length: rows }, (_, i) => i + 1).filter((n) => !byNumber.has(n));
   const useLb = advisedLb !== null && openRows.some((n) => partsOf(n)[0].weightLb !== advisedLb) ? advisedLb : null;
   const applyAdvice = () => {

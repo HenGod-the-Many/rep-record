@@ -221,6 +221,17 @@ describe('how much (R-06.11)', () => {
     expect(adviseFrom([ready(15, 15, 5)], r, 'lb')!.kind).toBe('reps');
   });
 
+  it('below the top of the range with a big jump ahead, History aims for the top first (found on Taylor’s backup)', () => {
+    const r = { targetSets: 3, repMin: 15, repMax: 20 };
+    const a = adviseFrom([straight('2026-12-01', 35, [15, 15, 15])], r, 'lb')!; // face pulls: 5 lb is 14% of 35
+    expect(a.kind).toBe('hold');
+    expect(a.reason).toBe('reps');
+    expect(a.targetReps).toBe(20);
+    expect(adviceDetail(a, 'lb')).toBe('On track: 35 lb, last time 15, 15, 15. Aim for 20 on every set.');
+    const failed = adviseFrom([straight('2026-12-01', 35, [20, 20, 20], 10)], r, 'lb')!;
+    expect(failed.reason).toBe('effort');
+  });
+
   it('a jump of exactly 10% is not big; just over is (5 lb on 50 vs 45 lb)', () => {
     expect(adviseFrom([ready(50)], range, 'lb')!.kind).toBe('weight');
     expect(adviseFrom([ready(45)], range, 'lb')!.kind).toBe('reps');
@@ -272,6 +283,22 @@ describe('stall and reset (R-06.12)', () => {
     expect(a.nextLb).toBeCloseTo(90 * LB_PER_KG, 6);
     expect(a.resetLowLb).toBeCloseTo(85 * LB_PER_KG, 6);
     expect(adviceLine(a, 'kg', 'Today')).toBe('Today: reset to 85–90 kg and build back');
+  });
+
+  it('Use fills the nearest multiple of the smallest jump within or below the range (Taylor, 2026-12-14)', () => {
+    const at = (lb: number, tuning = defaultTuning('lb')) =>
+      adviseFrom(['2026-12-20', '2026-12-17', '2026-12-14'].map((d) => straight(d, lb, [10, 9, 8])), range, 'lb', tuning)!;
+    const sixty = at(60);
+    expect(adviceLine(sixty, 'lb', 'Today')).toBe('Today: reset to 50–52.5 lb and build back');
+    expect(sixty.useLb).toBe(50);
+    expect(at(135).useLb).toBe(120); // already a multiple of 5
+    expect(at(15).useLb).toBe(10); // range is 12.5; 10 is the nearest multiple of 5 below
+    expect(at(15, tune('standard', { jump: 2.5 })).useLb).toBe(12.5);
+    expect(at(2.5).kind).not.toBe('reset'); // nothing lighter fits: no reset
+  });
+
+  it('Use for add weight is the next weight', () => {
+    expect(adviseFrom([straight('2026-12-07', 135, [10, 10, 10])], range, 'lb')!.useLb).toBe(140);
   });
 
   it('the level sets how long: Aggressive 2 sessions, Conservative 4', () => {

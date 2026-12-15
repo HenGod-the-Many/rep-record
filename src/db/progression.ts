@@ -127,6 +127,12 @@ export interface Advice {
   stalledFor?: number;
   /** For a reset: the lightest weight of the suggested range (nextLb is the heaviest). */
   resetLowLb?: number;
+  /**
+   * The weight the Use button fills (Taylor, 2026-12-14): for a reset, the
+   * nearest multiple of the smallest jump to the target, within or below the
+   * range (60 lb gives 50-52.5 lb and Use 50 lb); for add weight, the next weight.
+   */
+  useLb?: number;
 }
 
 const EPS = 1e-6;
@@ -190,6 +196,12 @@ export function resetRange(workingLb: number, unit: Unit): { lowLb: number; high
   return { lowLb: fromDisplay(low, unit), highLb: fromDisplay(high, unit) };
 }
 
+/** The heaviest multiple of the jump at or below `lb` (the nearest one to it from below); `lb` itself when none is above zero. */
+function onJump(lb: number, jump: number, unit: Unit): number {
+  const v = Math.floor(toDisplay(lb, unit) / jump + EPS) * jump;
+  return v > 0 ? fromDisplay(v, unit) : lb;
+}
+
 /**
  * The advice from `history` (newest first). Null with no range, no weighted
  * set, or the level set to Off.
@@ -227,7 +239,7 @@ export function adviseFrom(history: HistorySession[], range: Range | null, unit:
     needed: rule.sessions,
     effortCap: rule.effortCap,
   };
-  if (streak >= rule.sessions) return { ...base, kind: 'weight', nextLb: up, targetReps: range.repMax };
+  if (streak >= rule.sessions) return { ...base, kind: 'weight', nextLb: up, useLb: up, targetReps: range.repMax };
   // Qualified, but the level needs more sessions in a row.
   if (first.ok) return { ...base, kind: 'hold', reason: 'waiting', nextLb: latest.workingLb, targetReps: target };
   // Stall (R-06.12): the last `stallAfter` sessions at this weight, none with more reps than the oldest of them.
@@ -238,14 +250,16 @@ export function adviseFrom(history: HistorySession[], range: Range | null, unit:
     const oldest = total(window[window.length - 1]);
     const r = resetRange(latest.workingLb, unit);
     if (r && window.slice(0, -1).every((j) => total(j) <= oldest)) {
-      return { ...base, kind: 'reset', nextLb: r.highLb, resetLowLb: r.lowLb, targetReps: range.repMax, stalledFor: rule.stallAfter };
+      return { ...base, kind: 'reset', nextLb: r.highLb, resetLowLb: r.lowLb, useLb: onJump(r.highLb, tuning.jump, unit), targetReps: range.repMax, stalledFor: rule.stallAfter };
     }
   }
   // A big jump: the top of the range at the cap says "add reps" (answer 3).
   if (big && qualifies(latest, range.repMax, rule.effortCap).ok) {
     return { ...base, kind: 'reps', nextLb: latest.workingLb, targetReps: target };
   }
-  return { ...base, kind: 'hold', reason: first.reason, nextLb: latest.workingLb, targetReps: target };
+  // Not yet at the top of the range: aim for the top first, even when a big jump will later ask for 2 more.
+  const reason = big ? qualifies(latest, range.repMax, rule.effortCap).reason : first.reason;
+  return { ...base, kind: 'hold', reason, nextLb: latest.workingLb, targetReps: range.repMax };
 }
 
 /** Advice worth showing on a card (R-06.9): everything but a hold. */

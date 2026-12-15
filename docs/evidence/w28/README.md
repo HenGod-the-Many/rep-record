@@ -9,6 +9,7 @@ Screenshots at 375 x 812 (iPhone size), taken 2026-12-14 on the dev server with 
 | settings-standard-light.jpg | Settings → Progression advice: Off / Conservative / **Standard** / Aggressive with what Standard means, and Smallest weight jump 5 lb / 2.5 lb | Setting |
 | history-on-track-light.jpg | Conservative. Bench press History: "On track: top of the range at 190 lb (1 of 2 sessions). One more like it, then add weight." and the forecast "Estimated 1-rep max about 241 lb; +3 lb a week" (no 4-weeks-ahead: only 3 sessions) | R-06.9, R-06.10, forecast |
 | card-reset-range-light.jpg | Aggressive (a stall after 2 sessions). Incline dumbbell press, stuck at 60 lb × 10, 9, 8 twice: "Today: reset to 50–52.5 lb and build back" in amber, with Use 52.5 lb (the top of the range). Added 2026-12-14 when the reset became a range | R-06.12 |
+| card-use-reset-50-light.jpg | After tapping Use on that reset: the three incline rows show 50 lb, the nearest multiple of 5 within or below 50–52.5 lb (Taylor, 2026-12-14) | Use button |
 | settings-off-dark.jpg | Off, in dark mode: "No advice. The 1-rep max forecast stays on History." | Setting |
 
 Seen in the browser but not captured:
@@ -19,4 +20,11 @@ Seen in the browser but not captured:
 
 Found and fixed while taking these: under Off, the setting's caption still said a reset is suggested after a stall. It now says that only for the three levels that give advice.
 
-Not checked with real data: the spec's riskiest assumption (telling working sets from warm-ups by weight alone, on Taylor's own backup). No backup file is on this PC.
+## The riskiest assumption, on Taylor's backup (2026-12-14)
+
+Taylor's backup of 14 Dec (not committed: it holds personal data) was loaded into a test database and every weight exercise run through the rule at Standard: 26 exercises, 46 sessions.
+
+- Warm-ups, top sets and back-offs were told apart correctly in 25 of 26. Examples: lat pulldown 100 then 3 × 120 judged on the three 120s; cable fly 35 then 2 × 30 judged on the 35 top set; bench 95 then 3 × 105 judged on the 105s.
+- One questionable: squat on 2 Dec, 3 × 10 at 135 then one 155 × 10 at effort 9. The last, heavier set was judged as a top set, so the advice is "Next: 165 lb". About 4% of exercises, under the spec's stop line of 1 in 10.
+- It also showed a wording bug, now fixed: with a big jump ahead (most cable exercises at a 5 lb jump), History said "Aim for 22" on face pulls at 15 reps in a 15-20 range. It now aims for the top of the range (20) first. Cards were not affected (they are quiet on a hold).
+- Plan data to look at: Kettlebell plank pull through is logged as weight × reps, but its plan slot's range is 45-60 (seconds), so History says "Aim for 60".
