@@ -372,6 +372,15 @@ input:not([type='checkbox']) {
 .chart { margin: 8px 0 0; }
 .chart-grid { stroke: var(--border); stroke-width: 1; }
 .chart-label { fill: var(--muted); font-size: 11px; }
+/* W-23 strength vs cardio balance */
+.balance-week { margin: 4px 0 8px; font-weight: 600; }
+.balance-chart { margin: 0; }
+.balance-bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; height: 120px; align-items: end; border-bottom: 1px solid var(--border); }
+.balance-col { height: 100%; display: flex; align-items: flex-end; }
+.balance-stack { width: 100%; display: flex; flex-direction: column; border-radius: 4px 4px 0 0; overflow: hidden; }
+.balance-strength { background: var(--accent); flex-basis: 0; }
+.balance-cardio { background: var(--chart-2); flex-basis: 0; }
+.balance-axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
 .chart-legend { display: flex; gap: 16px; color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
 .chart-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
 .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

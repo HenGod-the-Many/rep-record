@@ -280,10 +280,10 @@ Added 2026-12-14 with the W-23 spec (approved by Taylor 2026-12-02 by delegation
 
 | Requirement | Priority | Method | Item | Status | Evidence |
 |---|---|---|---|---|---|
-| R-19.1 Each workout's minutes split into cardio (activities except Calisthenics and Kettlebell) and strength (the rest); for any week they add up to minutes exercised | should | Test | W-23 | planned | |
-| R-19.2 Progress shows this week's strength and cardio minutes with cardio's share, and the last 8 weeks as stacked bars | should | Test, Demonstration | W-23 | planned | |
-| R-19.3 Progress shows overall strength and cardio totals since the first workout | should | Test | W-23 | planned | |
-| R-19.4 The balance is worked out on the phone and updates by itself after a workout is logged, finished or retimed | should | Test, Inspection | W-23 | planned | |
+| R-19.1 Each workout's minutes split into cardio (activities except Calisthenics and Kettlebell) and strength (the rest); for any week they add up to minutes exercised | should | Test | W-23 | built | src/db/balance.test.ts (13 known-answer tests); docs/evidence/w23/. Not seen on the iPhone |
+| R-19.2 Progress shows this week's strength and cardio minutes with cardio's share, and the last 8 weeks as stacked bars | should | Test, Demonstration | W-23 | built | src/db/balance.test.ts (13 known-answer tests); docs/evidence/w23/. Not seen on the iPhone |
+| R-19.3 Progress shows overall strength and cardio totals since the first workout | should | Test | W-23 | built | src/db/balance.test.ts (13 known-answer tests); docs/evidence/w23/. Not seen on the iPhone |
+| R-19.4 The balance is worked out on the phone and updates by itself after a workout is logged, finished or retimed | should | Test, Inspection | W-23 | built | src/db/balance.test.ts (13 known-answer tests); docs/evidence/w23/. Not seen on the iPhone |
 
 Totals: 31 must, 68 should, 2 could, 1 later.
 
