@@ -362,6 +362,12 @@ input:not([type='checkbox']) {
 .ex-actions { display: flex; gap: 6px; }
 .records { display: grid; gap: 10px; }
 .record { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: baseline; }
+/* W-21 progression advice */
+.progress-hint { font-size: 0.9rem; color: var(--muted); margin-top: 2px; }
+.progress-hint.ready { color: var(--good); font-weight: 600; }
+.next-time p { margin: 6px 0 0; }
+.exercise-card > .progress-hint { margin: 4px 0 0; }
+.folded-advice { display: block; }
 .record .small-print { grid-column: 2; text-align: right; }
 .chart { margin: 8px 0 0; }
 .chart-grid { stroke: var(--border); stroke-width: 1; }

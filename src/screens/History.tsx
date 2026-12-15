@@ -11,6 +11,7 @@ import { partsText } from './LogWorkout';
 import { caloriesFor, formatDistance, formatDuration, paceOrSpeed } from '../db/activities';
 import type { SetLog } from '../db/db';
 import { aboutMinutes, exerciseAverageMs } from '../db/averages';
+import { adviceDetail, forecastLine, progressionFor } from '../db/progression';
 
 /** Typed calories, or the estimate marked as such. Nothing when there is no bodyweight yet. */
 function ActivityCalories({ log, exerciseId, date }: { log: SetLog; exerciseId: string; date: string }) {
@@ -54,7 +55,10 @@ export function History({ exerciseId, back }: { exerciseId: string; back: string
   const data = useLiveQuery(async () => {
     const exercise = await db.exercises.get(exerciseId);
     if (!exercise) return null;
-    return { exercise, history: await exerciseHistory(db, exerciseId), unit: await getUnit(db), averageMs: await exerciseAverageMs(db, exerciseId, todayLocal()) };
+    const unit = await getUnit(db);
+    // W-21: advice and the 1-rep max forecast, worked out here from the phone's own data (R-06.8).
+    const progression = exercise.kind === 'weight' ? await progressionFor(db, exerciseId, { today: todayLocal(), unit }) : null;
+    return { exercise, history: await exerciseHistory(db, exerciseId), unit, averageMs: await exerciseAverageMs(db, exerciseId, todayLocal()), progression };
   }, [exerciseId]);
   const [all, setAll] = useState(false);
   const summary = useMemo(
@@ -71,7 +75,7 @@ export function History({ exerciseId, back }: { exerciseId: string; back: string
       </div>
     );
   }
-  const { exercise, history, unit, averageMs } = data;
+  const { exercise, history, unit, averageMs, progression } = data;
   const kind = exercise.kind;
   const { r, points } = summary!;
   const from = addDays(todayLocal(), -91);
@@ -85,6 +89,15 @@ export function History({ exerciseId, back }: { exerciseId: string; back: string
         <p className="banner">No sets logged yet.</p>
       ) : (
         <>
+          {progression && (
+            <section className="card next-time" aria-label="Next time">
+              <div className="card-title">Next time</div>
+              {progression.advice && (
+                <p className={`progress-hint${progression.advice.status === 'ready' ? ' ready' : ''}`}>{adviceDetail(progression.advice, unit)}</p>
+              )}
+              <p className="small-print muted">{forecastLine(progression.forecast, unit)}</p>
+            </section>
+          )}
           <section className="card records" aria-label="Records">
             {kind === 'weight' && (
               <>
