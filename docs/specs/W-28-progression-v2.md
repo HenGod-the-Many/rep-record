@@ -52,7 +52,9 @@ The W-21 rule (double progression) stays as the base. What changes:
   rounded down to 2.5 lb (1.25 kg), so you pick what your equipment allows,
   then build back (answer 4; changed from "about 10% lighter, rounded to a
   jump" at Taylor's request 2026-12-14: on a 15 lb lateral raise the old rule
-  said 10 lb, but a cable can do 12.5). This is the reset used by Starting Strength and
+  said 10 lb, but a cable can do 12.5). The Use button fills the nearest
+  multiple of the smallest jump to the target, within or below the range
+  (50-52.5 lb gives Use 50 lb; Taylor, 2026-12-14). This is the reset used by Starting Strength and
   5/3/1. — test (probe case B gives a reset after 3 sessions)
 - *One tap to use it (answer 5).* When the card says add weight or reset, a
   **Use 140 lb** button sets the weight on today's not-yet-logged rows of that
