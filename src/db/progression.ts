@@ -95,7 +95,7 @@ export async function setJump(db: WorkoutDB, unit: Unit, jump: number): Promise<
 
 /**
  * weight: add load. reps: top of the range reached, but the next jump is big,
- * so aim for extra reps first. reset: stalled, go about 10% lighter. hold: keep
+ * so aim for extra reps first. reset: stalled, go 10-15% lighter. hold: keep
  * going at this weight (nothing shown on the card, R-06.9).
  */
 export type AdviceKind = 'weight' | 'reps' | 'reset' | 'hold';

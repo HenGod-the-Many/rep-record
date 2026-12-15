@@ -109,7 +109,7 @@ that looks wrong, stop and ask.
 2. Hit the top of the range at effort 8 or lower: on Standard the card says
    "Next time: try 140 lb". Switch to Conservative: it waits for a second session.
 3. Tap **Use 140 lb**: today's unlogged rows show 140.
-4. Stay stuck for 3 sessions: the card suggests a reset about 10% lighter.
+4. Stay stuck for 3 sessions: the card suggests a reset to a range 10–15% lighter.
 5. Choose Off: no advice anywhere; the forecast remains on History.
 
 ## Answers (defaults, for Taylor to confirm or change)
