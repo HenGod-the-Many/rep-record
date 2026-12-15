@@ -56,6 +56,7 @@ written only by Taylor.
 | KF-16 | Get around the app easily, with a sleek look and a home screen that shows my day and my numbers | should | 4 | planned |
 | KF-17 | Know how long workouts and exercises take, with a timer while I train | should | 4 | planned |
 | KF-18 | Log a general calisthenics or kettlebell session by its duration, with ready-made warm-ups | should | 5 | planned |
+| KF-19 | See how my training splits between strength and cardio | should | 6 | planned |
 
 ---
 
@@ -273,7 +274,18 @@ Added 2026-11-30 from Taylor's request. Spec W-27 drafted 2026-11-30, waiting fo
 | R-18.3 Ready-made calisthenics and kettlebell warm-ups can be attached to any workout | should | Test, Demonstration | W-27 | verified | W-27 PR; src/db/general.test.ts; docs/evidence/w27/library-warmups.jpg, kettlebell-warmup-moves.jpg; acceptance-reviewer 2026-12-01: Met. Not seen on the iPhone |
 | R-18.4 Existing data gets the new items on update without changes to Taylor's own items or duplicates; older backups still restore | should | Test | W-27 | verified | W-27 PR; src/db/general.test.ts (v7 upgrade, no duplicates, v7 backup); acceptance-reviewer 2026-12-01: Met. Not seen on the iPhone |
 
-Totals: 31 must, 64 should, 2 could, 1 later.
+## KF-19 See how my training splits between strength and cardio
+
+Added 2026-12-14 with the W-23 spec (approved by Taylor 2026-12-02 by delegation, defaults).
+
+| Requirement | Priority | Method | Item | Status | Evidence |
+|---|---|---|---|---|---|
+| R-19.1 Each workout's minutes split into cardio (activities except Calisthenics and Kettlebell) and strength (the rest); for any week they add up to minutes exercised | should | Test | W-23 | planned | |
+| R-19.2 Progress shows this week's strength and cardio minutes with cardio's share, and the last 8 weeks as stacked bars | should | Test, Demonstration | W-23 | planned | |
+| R-19.3 Progress shows overall strength and cardio totals since the first workout | should | Test | W-23 | planned | |
+| R-19.4 The balance is worked out on the phone and updates by itself after a workout is logged, finished or retimed | should | Test, Inspection | W-23 | planned | |
+
+Totals: 31 must, 68 should, 2 could, 1 later.
 
 ## Riskiest assumption
 
