@@ -1,5 +1,6 @@
 import type { Session, WorkoutDB } from './db';
 import { addDays, weekDates } from './dates';
+import { BUILT_IN_ACTIVITIES } from './activityData';
 import { GENERAL_WORKOUTS } from './generalData';
 import { countedBySession } from './home';
 import { getWeekStart } from './schedule';
@@ -15,6 +16,20 @@ import { ownMs } from './timing';
 
 /** Activities that count as strength (answer 1): the W-27 general sessions, by their fixed ids. */
 export const STRENGTH_ACTIVITY_IDS: ReadonlySet<string> = new Set(GENERAL_WORKOUTS.map((g) => g.activityId));
+
+/**
+ * Their names too: W-27 uses an activity of yours named "Kettlebell" or
+ * "Calisthenics" in place of the built-in one, and that one has its own id.
+ */
+const nameKey = (name: string) => name.trim().toLowerCase();
+const STRENGTH_ACTIVITY_NAMES: ReadonlySet<string> = new Set(
+  BUILT_IN_ACTIVITIES.filter((a) => STRENGTH_ACTIVITY_IDS.has(a.id)).map((a) => nameKey(a.name)),
+);
+
+/** Whether an activity counts as strength rather than cardio (answer 1). */
+export function isStrengthActivity(e: { id: string; name: string }): boolean {
+  return STRENGTH_ACTIVITY_IDS.has(e.id) || STRENGTH_ACTIVITY_NAMES.has(nameKey(e.name));
+}
 
 /** How many weeks the week-over-week bars show (answer 2). */
 export const BALANCE_WEEKS = 8;
@@ -40,7 +55,7 @@ async function balanceOf(db: WorkoutDB, sessions: Session[]): Promise<Balance> {
   if (!sessions.length) return { strengthMin: 0, cardioMin: 0 };
   const counted = await countedBySession(db, sessions);
   const cardioIds = new Set(
-    (await db.exercises.toArray()).filter((e) => e.kind === 'activity' && !STRENGTH_ACTIVITY_IDS.has(e.id)).map((e) => e.id),
+    (await db.exercises.toArray()).filter((e) => e.kind === 'activity' && !isStrengthActivity(e)).map((e) => e.id),
   );
   const cardioBySession = new Map<string, number>();
   for (const l of await db.setLogs.where('sessionId').anyOf(sessions.map((s) => s.id)).toArray()) {

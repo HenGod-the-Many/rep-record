@@ -85,6 +85,14 @@ describe('strength and cardio minutes (R-19.1)', () => {
     expect(await balanceBetween(db, WEEK.from, WEEK.to)).toEqual({ strengthMin: 55, cardioMin: 0 });
   });
 
+  it('your own activity named Kettlebell, used by W-27 in place of the built-in one, also counts as strength', async () => {
+    const db = await freshDb();
+    await db.exercises.delete('activity-kettlebell'); // as when yours was there first and the built-in one was never added
+    const own = await createExercise(db, { name: 'kettlebell ', muscleGroup: 'Cardio', equipment: '', kind: 'activity', hasDistance: false });
+    await timed(db, '2026-11-17', [], { finish: null, activity: [30, 30, own] });
+    expect(await balanceBetween(db, WEEK.from, WEEK.to)).toEqual({ strengthMin: 30, cardioMin: 0 });
+  });
+
   it('a workout time set by hand (W-26) is the total, and caps its cardio', async () => {
     const db = await freshDb();
     await timed(db, '2026-11-16', [5, 20], { finish: 40, overrideMin: 60 }); // 60 strength
