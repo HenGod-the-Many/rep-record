@@ -45,7 +45,10 @@ import type { GroupKind } from '../db/db';
 import { exerciseTimes, MAX_GAP_MS, pausedMs, timerMs, type Pace } from '../db/timing';
 import { TimeEdit } from './TimeEdit';
 import { aboutDuration, loadPace, sessionTimeLeft } from '../db/predictions';
-import { adviceLine, cardAdviceFor } from '../db/progression';
+import { adviceLine, cardAdviceFor, isActionable, type Advice } from '../db/progression';
+
+/** W-28: green for add weight or add reps, amber for a reset. */
+const hintClass = (a: Advice) => (a.kind === 'reset' ? ' reset' : ' ready');
 
 const EMPTY: SetPart = { weightLb: null, reps: null, seconds: null };
 
@@ -481,9 +484,10 @@ function FoldedAdvice({ sessionId, date, exercise, entry, unit, named }: { sessi
     () => (kind === 'weight' ? cardAdviceFor(db, sessionId, exercise.id, entry, date, unit) : null),
     [sessionId, date, exercise.id, entry.targetSets, entry.repMin, entry.repMax, kind, unit],
   );
-  if (!progress) return null;
+  // R-06.9: only advice with something to do.
+  if (!progress || !isActionable(progress.advice)) return null;
   return (
-    <span className={`progress-hint folded-advice${progress.advice.status === 'ready' ? ' ready' : ''}`}>
+    <span className={`progress-hint folded-advice${hintClass(progress.advice)}`}>
       {named ? `${exercise.name}: ` : ''}
       {adviceLine(progress.advice, unit, progress.when)}
     </span>
@@ -522,7 +526,9 @@ function ExerciseCard(props: {
     () => (kind === 'weight' ? cardAdviceFor(db, session.id, exercise.id, entry, session.date, unit) : null),
     [session.id, session.date, exercise.id, entry.targetSets, entry.repMin, entry.repMax, kind, unit],
   );
-  const progressText = progress ? adviceLine(progress.advice, unit, progress.when) : null;
+  // R-06.9: the card speaks only when there is something to do.
+  const shown = progress && isActionable(progress.advice) ? progress : null;
+  const progressText = shown ? adviceLine(shown.advice, unit, shown.when) : null;
   const kept = cardDraftsFor(`${session.id}:${entry.id}:${exercise.id}`);
   const drafts = useRef(kept.drafts);
   const [, rerender] = useState(0);
@@ -595,6 +601,19 @@ function ExerciseCard(props: {
     return Promise.resolve(true);
   };
 
+  /**
+   * W-28 answer 5: "Use 140 lb" puts today's advised weight (add weight or reset)
+   * on this exercise's rows not logged yet. Shown only while it would change something.
+   */
+  const advisedLb = shown && shown.when === 'Today' && (shown.advice.kind === 'weight' || shown.advice.kind === 'reset') ? shown.advice.nextLb : null;
+  const openRows = Array.from({ length: rows }, (_, i) => i + 1).filter((n) => !byNumber.has(n));
+  const useLb = advisedLb !== null && openRows.some((n) => partsOf(n)[0].weightLb !== advisedLb) ? advisedLb : null;
+  const applyAdvice = () => {
+    if (useLb === null) return;
+    for (const n of openRows) drafts.current.set(draftKey(n), { ...partsOf(n)[0], weightLb: useLb });
+    rerender((x) => x + 1);
+  };
+
   const log = async (n: number, parts = partsOf(n), extraFields: { toFailure?: boolean } = {}) => {
     const ok = await run(() =>
       logSet(db, { sessionId: session.id, exerciseId: exercise.id, planExerciseId: entry.id, setNumber: n, parts, ...extraFields }),
@@ -650,7 +669,16 @@ function ExerciseCard(props: {
           </button>
         </div>
       </div>
-      {!compact && progressText && <p className={`progress-hint${progress?.advice.status === 'ready' ? ' ready' : ''}`}>{progressText}</p>}
+      {!compact && shown && progressText && (
+        <div className="progress-row">
+          <p className={`progress-hint${hintClass(shown.advice)}`}>{progressText}</p>
+          {useLb !== null && (
+            <button className="btn-secondary small-btn" onClick={applyAdvice}>
+              Use {displayNumber(useLb, unit)} {unit}
+            </button>
+          )}
+        </div>
+      )}
 
       {swapping && (
         <SwapPanel
@@ -675,7 +703,7 @@ function ExerciseCard(props: {
       )}
 
       {compact && progressText && (
-        <p className={`progress-hint small-print${progress?.advice.status === 'ready' ? ' ready' : ''}`}>
+        <p className={`progress-hint small-print${hintClass(shown!.advice)}`}>
           {exercise.name}: {progressText}
         </p>
       )}
