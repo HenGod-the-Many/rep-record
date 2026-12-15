@@ -51,8 +51,10 @@ export const JUMPS: Record<Unit, number[]> = { lb: [5, 2.5], kg: [2.5, 1.25] };
 export const BIG_JUMP = 0.1;
 /** Extra reps over the top of the range before a big jump (answer 3). */
 export const EXTRA_REPS = 2;
-/** A reset takes this share off (answer 4). */
-export const RESET_PCT = 0.1;
+/** A reset suggests a range this much lighter (answer 4, widened 2026-12-14): 10% to 15%. */
+export const RESET_LIGHTER = [0.1, 0.15] as const;
+/** The reset range is rounded down to these steps (in the display unit), the finest common gym increment, so cables and microplates fit. */
+export const RESET_STEP: Record<Unit, number> = { lb: 2.5, kg: 1.25 };
 
 /** Muscle groups counted as lower body for the larger increment. */
 const LOWER = new Set(['quads', 'hamstrings', 'glutes', 'calves', 'lower back', 'legs', 'adductors', 'abductors']);
@@ -93,7 +95,7 @@ export async function setJump(db: WorkoutDB, unit: Unit, jump: number): Promise<
 
 /**
  * weight: add load. reps: top of the range reached, but the next jump is big,
- * so aim for extra reps first. reset: stalled, go about 10% lighter. hold: keep
+ * so aim for extra reps first. reset: stalled, go 10-15% lighter. hold: keep
  * going at this weight (nothing shown on the card, R-06.9).
  */
 export type AdviceKind = 'weight' | 'reps' | 'reset' | 'hold';
@@ -123,6 +125,8 @@ export interface Advice {
   effortCap: number;
   /** For a reset: sessions at this weight without more reps. */
   stalledFor?: number;
+  /** For a reset: the lightest weight of the suggested range (nextLb is the heaviest). */
+  resetLowLb?: number;
 }
 
 const EPS = 1e-6;
@@ -160,9 +164,6 @@ function qualifies(j: Judged, reps: number, cap: number): { ok: boolean; reason?
   return { ok: true };
 }
 
-/** Rounds to the jump in the display unit, back to pounds. */
-const onGrid = (shown: number, jump: number, unit: Unit) => fromDisplay(Math.round(shown / jump) * jump, unit);
-
 /**
  * The next weight (R-06.11): the working weight plus the level's share, rounded
  * up to the jump, and always at least one jump more, so 139 lb never becomes a
@@ -174,11 +175,19 @@ export function nextWeight(workingLb: number, pct: number, jump: number, unit: U
   return fromDisplay(Math.max(up(shown * (1 + pct)), up(shown + jump)), unit);
 }
 
-/** The reset weight (R-06.12): about 10% lighter, to the nearest jump, and at least one jump lighter. */
-export function resetWeight(workingLb: number, jump: number, unit: Unit): number {
+/**
+ * The reset range (R-06.12, changed 2026-12-14 at Taylor's request): 10% to 15%
+ * lighter, each end rounded down to 2.5 lb (1.25 kg), so you pick what your
+ * equipment allows. The two ends can be the same weight. Null when nothing fits.
+ */
+export function resetRange(workingLb: number, unit: Unit): { lowLb: number; highLb: number } | null {
   const shown = toDisplay(workingLb, unit);
-  const down = Math.min(Math.round((shown * (1 - RESET_PCT)) / jump) * jump, (Math.ceil(shown / jump - EPS) - 1) * jump);
-  return Math.max(0, onGrid(down, jump, unit));
+  const step = RESET_STEP[unit];
+  const down = (x: number) => Math.floor(x / step + EPS) * step;
+  const high = down(shown * (1 - RESET_LIGHTER[0]));
+  const low = Math.min(high, Math.max(down(shown * (1 - RESET_LIGHTER[1])), step));
+  if (high <= 0) return null;
+  return { lowLb: fromDisplay(low, unit), highLb: fromDisplay(high, unit) };
 }
 
 /**
@@ -227,8 +236,9 @@ export function adviseFrom(history: HistorySession[], range: Range | null, unit:
     const window = run.slice(0, rule.stallAfter);
     const total = (j: Judged) => j.sets.reduce((n, l) => n + repsOf(l), 0);
     const oldest = total(window[window.length - 1]);
-    if (window.slice(0, -1).every((j) => total(j) <= oldest)) {
-      return { ...base, kind: 'reset', nextLb: resetWeight(latest.workingLb, tuning.jump, unit), targetReps: range.repMax, stalledFor: rule.stallAfter };
+    const r = resetRange(latest.workingLb, unit);
+    if (r && window.slice(0, -1).every((j) => total(j) <= oldest)) {
+      return { ...base, kind: 'reset', nextLb: r.highLb, resetLowLb: r.lowLb, targetReps: range.repMax, stalledFor: rule.stallAfter };
     }
   }
   // A big jump: the top of the range at the cap says "add reps" (answer 3).
@@ -244,6 +254,11 @@ export const isActionable = (a: Advice | null | undefined): a is Advice => !!a &
 export type When = 'Today' | 'Next time';
 
 const wt = (lb: number, unit: Unit) => `${displayNumber(lb, unit)} ${unit}`;
+/** "112.5–120 lb", or one weight when both ends are the same. */
+const span = (a: Advice, unit: Unit) =>
+  a.resetLowLb === undefined || displayNumber(a.resetLowLb, unit) === displayNumber(a.nextLb, unit)
+    ? wt(a.nextLb, unit)
+    : `${displayNumber(a.resetLowLb, unit)}–${wt(a.nextLb, unit)}`;
 
 /** One line for the logging card; only for actionable advice. */
 export function adviceLine(a: Advice, unit: Unit, when: When): string {
@@ -253,7 +268,7 @@ export function adviceLine(a: Advice, unit: Unit, when: When): string {
     case 'reps':
       return `${when}: ${wt(a.workingLb, unit)} × ${a.targetReps} on every set, then go heavier`;
     case 'reset':
-      return `${when}: reset to ${wt(a.nextLb, unit)} and build back`;
+      return `${when}: reset to ${span(a, unit)} and build back`;
     default:
       return `${when}: ${wt(a.workingLb, unit)} × ${a.targetReps} on every set`;
   }
@@ -272,7 +287,7 @@ export function adviceDetail(a: Advice, unit: Unit): string {
     case 'reps':
       return `Top of the range at ${at} (${last}), but the next weight is a big jump. Next: ${a.targetReps} reps on ${sets}, then go heavier.`;
     case 'reset':
-      return `Stalled: ${a.stalledFor} sessions at ${at} without more reps (last time ${last}). Next: ${wt(a.nextLb, unit)}, about 10% lighter, then build back.`;
+      return `Stalled: ${a.stalledFor} sessions at ${at} without more reps (last time ${last}). Next: ${span(a, unit)} (10–15% lighter, whatever your equipment allows), then build back.`;
     default:
       if (a.reason === 'effort') return `Top of the range at ${at}, but harder than ${a.effortCap}/10 or to failure. Repeat ${at} until it feels easier.`;
       if (a.reason === 'waiting') return `On track: top of the range at ${at} (${a.streak} of ${a.needed} sessions). One more like it, then add weight.`;

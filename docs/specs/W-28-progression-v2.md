@@ -48,8 +48,11 @@ The W-21 rule (double progression) stays as the base. What changes:
   — test (probe cases E, F, I and J give sensible numbers; stored pounds never change)
 - *R-06.12 Stall and reset.* If the working weight has not gone up and total
   reps at that weight have not improved for 3 sessions (2 on Aggressive, 4 on
-  Conservative), the advice is **reset**: about 10% lighter, rounded to a jump,
-  then build back (answer 4). This is the reset used by Starting Strength and
+  Conservative), the advice is **reset**: a range 10% to 15% lighter, each end
+  rounded down to 2.5 lb (1.25 kg), so you pick what your equipment allows,
+  then build back (answer 4; changed from "about 10% lighter, rounded to a
+  jump" at Taylor's request 2026-12-14: on a 15 lb lateral raise the old rule
+  said 10 lb, but a cable can do 12.5). This is the reset used by Starting Strength and
   5/3/1. — test (probe case B gives a reset after 3 sessions)
 - *One tap to use it (answer 5).* When the card says add weight or reset, a
   **Use 140 lb** button sets the weight on today's not-yet-logged rows of that
@@ -106,7 +109,7 @@ that looks wrong, stop and ask.
 2. Hit the top of the range at effort 8 or lower: on Standard the card says
    "Next time: try 140 lb". Switch to Conservative: it waits for a second session.
 3. Tap **Use 140 lb**: today's unlogged rows show 140.
-4. Stay stuck for 3 sessions: the card suggests a reset about 10% lighter.
+4. Stay stuck for 3 sessions: the card suggests a reset to a range 10–15% lighter.
 5. Choose Off: no advice anywhere; the forecast remains on History.
 
 ## Answers (defaults, for Taylor to confirm or change)
