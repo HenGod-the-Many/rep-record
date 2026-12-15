@@ -93,7 +93,7 @@ export function History({ exerciseId, back }: { exerciseId: string; back: string
             <section className="card next-time" aria-label="Next time">
               <div className="card-title">Next time</div>
               {progression.advice && (
-                <p className={`progress-hint${progression.advice.status === 'ready' ? ' ready' : ''}`}>{adviceDetail(progression.advice, unit)}</p>
+                <p className={`progress-hint${progression.advice.kind === 'reset' ? ' reset' : progression.advice.kind === 'hold' ? '' : ' ready'}`}>{adviceDetail(progression.advice, unit)}</p>
               )}
               <p className="small-print muted">{forecastLine(progression.forecast, unit)}</p>
             </section>

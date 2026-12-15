@@ -367,6 +367,11 @@ input:not([type='checkbox']) {
 .progress-hint.ready { color: var(--good); font-weight: 600; }
 .next-time p { margin: 6px 0 0; }
 .exercise-card > .progress-hint { margin: 4px 0 0; }
+/* W-28: a reset reads in the accent colour; the Use button sits beside the line */
+.progress-hint.reset { color: var(--accent-text); font-weight: 600; }
+.progress-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 0; }
+.progress-row .progress-hint { margin: 0; }
+.segmented.four { grid-template-columns: 1fr 1fr; }
 .folded-advice { display: block; }
 .record .small-print { grid-column: 2; text-align: right; }
 .chart { margin: 8px 0 0; }
