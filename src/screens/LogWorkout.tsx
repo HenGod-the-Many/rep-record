@@ -153,7 +153,12 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
             return (
               <button key={id} className="card folded-card" aria-expanded={false} onClick={() => setFold(id, false)}>
                 <span className="done-tick" aria-hidden="true"><Icon name="check" size={14} strong /></span>
-                <span className="folded-text">{`${groupLabel(kind)} · ${rounds} rounds · ${u.members.map((m) => m.ex.name).join(', ')}`}</span>
+                <span className="folded-text">
+                  {`${groupLabel(kind)} · ${rounds} rounds · ${u.members.map((m) => m.ex.name).join(', ')}`}
+                  {u.members.map((m) => (
+                    <FoldedAdvice key={m.exId} sessionId={session.id} exercise={m.ex} entry={m.entry} unit={unit} named />
+                  ))}
+                </span>
                 <span className="fold-mark" aria-hidden="true">▾</span>
               </button>
             );
@@ -469,8 +474,8 @@ type Mode =
 
 const MODE_LABEL = { weight: 'Weight change', failed: 'Failed' } as const;
 
-/** W-21: a folded (finished) weight exercise still shows next time's advice under its summary. */
-function FoldedAdvice({ sessionId, exercise, entry, unit }: { sessionId: string; exercise: Exercise; entry: PlanExercise; unit: Unit }) {
+/** W-21: a folded (finished) weight exercise, or each weight member of a folded group (named), still shows next time's advice under its summary. */
+function FoldedAdvice({ sessionId, exercise, entry, unit, named }: { sessionId: string; exercise: Exercise; entry: PlanExercise; unit: Unit; named?: boolean }) {
   const kind = exercise.kind;
   const progress = useLiveQuery(
     () => (kind === 'weight' ? cardAdviceFor(db, sessionId, exercise.id, entry, todayLocal(), unit) : null),
@@ -479,6 +484,7 @@ function FoldedAdvice({ sessionId, exercise, entry, unit }: { sessionId: string;
   if (!progress) return null;
   return (
     <span className={`progress-hint folded-advice${progress.advice.status === 'ready' ? ' ready' : ''}`}>
+      {named ? `${exercise.name}: ` : ""}
       {adviceLine(progress.advice, unit, progress.when)}
     </span>
   );
