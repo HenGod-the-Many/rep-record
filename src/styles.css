@@ -362,10 +362,30 @@ input:not([type='checkbox']) {
 .ex-actions { display: flex; gap: 6px; }
 .records { display: grid; gap: 10px; }
 .record { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: baseline; }
+/* W-21 progression advice */
+.progress-hint { font-size: 0.9rem; color: var(--muted); margin-top: 2px; }
+.progress-hint.ready { color: var(--good); font-weight: 600; }
+.next-time p { margin: 6px 0 0; }
+.exercise-card > .progress-hint { margin: 4px 0 0; }
+/* W-28: a reset reads in the accent colour; the Use button sits beside the line */
+.progress-hint.reset { color: var(--accent-text); font-weight: 600; }
+.progress-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 0; }
+.progress-row .progress-hint { margin: 0; }
+.segmented.four { grid-template-columns: 1fr 1fr; }
+.folded-advice { display: block; }
 .record .small-print { grid-column: 2; text-align: right; }
 .chart { margin: 8px 0 0; }
 .chart-grid { stroke: var(--border); stroke-width: 1; }
 .chart-label { fill: var(--muted); font-size: 11px; }
+/* W-23 strength vs cardio balance */
+.balance-week { margin: 4px 0 8px; font-weight: 600; }
+.balance-chart { margin: 0; }
+.balance-bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; height: 120px; align-items: end; border-bottom: 1px solid var(--border); }
+.balance-col { height: 100%; display: flex; align-items: flex-end; }
+.balance-stack { width: 100%; display: flex; flex-direction: column; border-radius: 4px 4px 0 0; overflow: hidden; }
+.balance-strength { background: var(--accent); flex-basis: 0; }
+.balance-cardio { background: var(--chart-2); flex-basis: 0; }
+.balance-axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
 .chart-legend { display: flex; gap: 16px; color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
 .chart-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
 .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

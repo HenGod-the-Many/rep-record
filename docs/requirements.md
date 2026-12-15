@@ -56,6 +56,7 @@ written only by Taylor.
 | KF-16 | Get around the app easily, with a sleek look and a home screen that shows my day and my numbers | should | 4 | planned |
 | KF-17 | Know how long workouts and exercises take, with a timer while I train | should | 4 | planned |
 | KF-18 | Log a general calisthenics or kettlebell session by its duration, with ready-made warm-ups | should | 5 | planned |
+| KF-19 | See how my training splits between strength and cardio | should | 6 | planned |
 
 ---
 
@@ -136,6 +137,14 @@ written only by Taylor.
 | R-06.2 Personal records shown per exercise: heaviest weight, and best estimated 1-rep max | should | Test | W-08 | verified | records tests incl. parts at own weight |
 | R-06.3 Estimated 1-rep max uses the Epley formula, only from sets of 1–12 reps | should | Test | W-08 | verified | Epley test 225×5=262.5, 13 reps excluded |
 | R-06.4 A chart shows weight and estimated 1-rep max over time | should | Demonstration | W-08 | verified | chart points test; screenshot w08/01 |
+| R-06.5 For a weight exercise, the app says when to add weight (changed by W-28: the rule is now R-06.10) | should | Test | W-21, W-28 | verified | W-28: src/db/progression.test.ts (probe cases A–O as known answers); docs/evidence/w28/. Changed by W-28; review pending |
+| R-06.6 The next weight after progress (changed by W-28: the rule is now R-06.11) | should | Test | W-21, W-28 | verified | W-28: src/db/progression.test.ts (probe cases A–O as known answers); docs/evidence/w28/. Changed by W-28; review pending |
+| R-06.7 A forecast of the estimated 1-rep max on History: now is the latest real estimate (sets of 1–10 reps, sessions under 90% of the 8-week best left out), the weekly rate is the Theil–Sen slope capped at 2.5% of now, 4 weeks ahead only with 4 sessions; needs 3 sessions over 14 days | should | Test, Demonstration | W-21, W-28 | verified | W-28: src/db/progression.test.ts (probe cases A–O as known answers); docs/evidence/w28/. Changed by W-28; review pending |
+| R-06.8 The predictions run inside the app on the phone, update by themselves after every logged set or workout, and work offline: no step on the PC, no export or script, no backend (Taylor, 2026-12-02) | should | Test, Inspection, Demonstration | W-21 | verified | #92 model and src/db/progression.test.ts; screens PR; docs/evidence/w21/; acceptance-reviewer 2026-12-14: Accept after one fix (folded superset), re-check Accept. Not seen on the iPhone |
+| R-06.9 The logging card and folded card show advice only for add weight, add reps or reset; History still shows the status ("On track: …"); a "Use 140 lb" button puts the advised weight on today's unlogged rows | should | Test, Demonstration | W-28 | verified | progression.test.ts (probe A, isActionable); evidence w28 card-use-before/after. acceptance-reviewer 2026-12-14: Met (Accept after doc fixes). Not seen on the iPhone |
+| R-06.10 When to progress: working sets are the sets at the heaviest weight (the heaviest set alone for a top set or pyramid); a session qualifies when every working set reached the top of the range, none to failure, none above the effort cap (a missing rating counts as at the cap); Conservative needs 2 such sessions in a row at effort 8 or less, Standard 1 at 9 or less, Aggressive 1 at 10 or less. The level is a setting (Off / Conservative / Standard default / Aggressive), kept in backups; an older backup restores as Standard; Off hides the advice and keeps the forecast | should | Test, Demonstration | W-28 | verified | progression.test.ts (probes C, D, G, K; setting; backup); evidence w28 settings, history-on-track. acceptance-reviewer 2026-12-14: Met (Accept after doc fixes). Not seen on the iPhone |
+| R-06.11 How much: the working weight plus 2.5% upper body or 5% lower body (quads, hamstrings, glutes, calves, lower back), 5% / 10% on Aggressive, rounded up to the smallest jump (a setting: 5 or 2.5 lb, 2.5 or 1.25 kg) and at least one jump; when one jump is over 10% of the weight, aim for the top of the range + 2 reps first | should | Test | W-28 | verified | progression.test.ts (probes E, F, I, J). acceptance-reviewer 2026-12-14: Met (Accept after doc fixes). Not seen on the iPhone |
+| R-06.12 After 3 sessions at one weight with no more total reps (2 on Aggressive, 4 on Conservative) the advice is a reset to a range 10–15% lighter, each end rounded down to 2.5 lb (1.25 kg) (range: Taylor, 2026-12-14); the Use button fills the nearest multiple of the smallest jump within or below the range (Taylor, 2026-12-14) | should | Test | W-28 | verified | progression.test.ts (probe B, levels, light dumbbell, kg range, Use 50 for 50–52.5). acceptance-reviewer 2026-12-14: Met (range and Use changes re-reviewed). Not seen on the iPhone |
 
 ## KF-07 Keep a journal per workout and per day
 
@@ -269,7 +278,18 @@ Added 2026-11-30 from Taylor's request. Spec W-27 drafted 2026-11-30, waiting fo
 | R-18.3 Ready-made calisthenics and kettlebell warm-ups can be attached to any workout | should | Test, Demonstration | W-27 | verified | W-27 PR; src/db/general.test.ts; docs/evidence/w27/library-warmups.jpg, kettlebell-warmup-moves.jpg; acceptance-reviewer 2026-12-01: Met. Not seen on the iPhone |
 | R-18.4 Existing data gets the new items on update without changes to Taylor's own items or duplicates; older backups still restore | should | Test | W-27 | verified | W-27 PR; src/db/general.test.ts (v7 upgrade, no duplicates, v7 backup); acceptance-reviewer 2026-12-01: Met. Not seen on the iPhone |
 
-Totals: 31 must, 60 should, 2 could, 1 later.
+## KF-19 See how my training splits between strength and cardio
+
+Added 2026-12-14 with the W-23 spec (approved by Taylor 2026-12-02 by delegation, defaults).
+
+| Requirement | Priority | Method | Item | Status | Evidence |
+|---|---|---|---|---|---|
+| R-19.1 Each workout's minutes split into cardio (activities except Calisthenics and Kettlebell) and strength (the rest); for any week they add up to minutes exercised | should | Test | W-23 | verified | src/db/balance.test.ts (14 known-answer tests); docs/evidence/w23/; acceptance-reviewer 2026-12-14: Met. Not seen on the iPhone |
+| R-19.2 Progress shows this week's strength and cardio minutes with cardio's share, and the last 8 weeks as stacked bars | should | Test, Demonstration | W-23 | verified | src/db/balance.test.ts (14 known-answer tests); docs/evidence/w23/; acceptance-reviewer 2026-12-14: Met. Not seen on the iPhone |
+| R-19.3 Progress shows overall strength and cardio totals since the first workout | should | Test | W-23 | verified | src/db/balance.test.ts (14 known-answer tests); docs/evidence/w23/; acceptance-reviewer 2026-12-14: Met. Not seen on the iPhone |
+| R-19.4 The balance is worked out on the phone and updates by itself after a workout is logged, finished or retimed | should | Test, Inspection | W-23 | verified | src/db/balance.test.ts (14 known-answer tests); docs/evidence/w23/; acceptance-reviewer 2026-12-14: Met. Not seen on the iPhone |
+
+Totals: 31 must, 72 should, 2 could, 1 later.
 
 ## Riskiest assumption
 

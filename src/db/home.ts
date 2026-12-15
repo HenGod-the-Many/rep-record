@@ -34,7 +34,7 @@ async function activitySecondsBySession(db: WorkoutDB, sessions: Session[]): Pro
  * ticks). An activity logged in a workout is inside that time; an activity-only
  * workout never finished counts its logged activity time.
  */
-async function countedBySession(db: WorkoutDB, sessions: Session[]): Promise<Map<string, number>> {
+export async function countedBySession(db: WorkoutDB, sessions: Session[]): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   if (!sessions.length) return out;
   const kinds = new Map((await db.exercises.toArray()).map((e) => [e.id, e.kind]));

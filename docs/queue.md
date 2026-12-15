@@ -40,17 +40,48 @@ block, and the Awaiting owner list. Requirement status lives in
 | 17 | W-18 | Plan folders, duplicate a folder, Warm-ups easier to find | R-02.5, R-02.6 | [W-18](specs/W-18-plan-folders.md) | W-04 | no | Awaiting owner | Added 2026-11-24; release 3; spec approved by Taylor 2026-11-24 with defaults; built 2026-11-24 |
 | 18 | W-19 | Supersets and circuits in plans, workouts and warm-ups | KF-15, R-15.1–R-15.4 | [W-19](specs/W-19-supersets-circuits.md) | W-17 | no | Awaiting owner | Added 2026-11-24; release 3; spec approved by Taylor 2026-11-24 with defaults; decision 0007; built 2026-11-24 |
 | 19 | W-20 | UI redesign: Home / Calendar / Library / Progress, "Program" for split, restyle and rework flows, light and dark | KF-16, R-16.1–R-16.7 | [W-20](specs/W-20-ui-redesign.md) | none | no | Awaiting owner | Added 2026-11-25. Spec approved by Taylor 2026-11-25 with all six defaults; built in eight slices (PRs #44–#51), each reviewed; released as v0.9.0 2026-11-25 (#54, tag v0.9.0) |
-| 20 | W-21 | Progression predictions: when to add weight, the next weight, predicted 1-rep max | not yet | not yet | W-08 | yes | Not ready | Pocketed by Taylor 2026-11-25 for later. W-08 already estimates a 1-rep max per set; this adds a forecast from the trend |
+| 20 | W-21 | Progression predictions: when to add weight, the next weight, predicted 1-rep max | R-06.5–R-06.8 | [W-21](specs/W-21-progression.md) | W-08 | yes | Awaiting owner | Pocketed by Taylor 2026-11-25 for later. W-08 already estimates a 1-rep max per set; this adds a forecast from the trend. Spec approved by Taylor 2026-12-02 (delegated, defaults: "For now approve the next specs") |
 | 21 | W-22 | Duration predictions for a program, a workout and single exercises, from logged times | KF-17, R-17.7–R-17.11 | [W-22](specs/W-22-duration-predictions.md) | W-25 | no | Awaiting owner | Pocketed by Taylor 2026-11-25 for later. Spec drafted 2026-11-28 on Taylor's request; approved by Taylor 2026-11-28 with all six defaults. Slice 1's accuracy check missed (+44%, too little data); Taylor: "Build, re-check later". Built in four PRs (#68, #70, #72, #73), each reviewed; final review Accept 2026-11-30 |
-| 22 | W-23 | Strength vs cardio balance, week over week and overall | not yet | not yet | W-15 | yes | Not ready | Pocketed by Taylor 2026-11-25 for later. Activities (W-15) are already stored apart from lifts |
+| 22 | W-23 | Strength vs cardio balance, week over week and overall | KF-19, R-19.1–R-19.4 | [W-23](specs/W-23-balance.md) | W-15 | yes | Awaiting owner | Pocketed by Taylor 2026-11-25 for later. Activities (W-15) are already stored apart from lifts. Spec written 2026-12-14; approved by Taylor 2026-12-02 (delegated, defaults: "For now approve the next specs") |
 | 23b | W-25 | Workout timer: start/stop, auto-stop at the last set, time per exercise (supersets by tick times), averages; save as you change on the remaining edit screens | KF-17, R-17.1–R-17.6 | [W-25](specs/W-25-workout-timer.md) | W-20 | no | Awaiting owner | Asked by Taylor 2026-11-25 (minutes answer and saving answer); spec approved by Taylor 2026-11-25. Base for W-22 predictions. Blocked 2026-11-27 after slice 1 (#56): the spec says to check the timing model on the workouts already logged before building screens, and they are only on the phone. Backup received 2026-11-27; per-set times looked right; Taylor chose a 15-minute limit between ticks (answer 9) |
 | 23c | W-26 | Override a workout's or exercise's derived time by hand | KF-17, R-17.12–R-17.13 | [W-26](specs/W-26-time-override.md) | W-25 | yes | Awaiting owner | Asked by Taylor 2026-11-29 ("That's okay, spec it"). Spec approved by Taylor 2026-12-01 with the five default answers. Built and reviewed 2026-12-01 (Accept after one fix) |
 | 23d | W-27 | General calisthenics and kettlebell workouts and warm-ups, logged by duration | KF-18, R-18.1–R-18.4 | [W-27](specs/W-27-general-sessions.md) | W-15, W-16 | yes | Awaiting owner | Asked by Taylor 2026-11-30. Spec approved by Taylor 2026-12-01 with the five default answers. Taylor OK'd updating 8 older tests to expect the new items ("Yes, update them"). Built and reviewed 2026-12-01 (Accept, no must-fix) |
+| 23e | W-28 | Progression advice v2: quiet unless there is something to do, NSCA 2-for-2 and RPE rules, stall reset, Conservative / Standard / Aggressive setting | R-06.9–R-06.12 (new), R-06.5–R-06.7 (changed) | [W-28](specs/W-28-progression-v2.md) | W-21 | no | Awaiting owner | From Taylor's request 2026-12-14 and the [adversarial review](reviews/2026-12-14-progression-and-balance.md). Spec approved by Taylor 2026-12-14 ("Yes, build W-28"). Built 2026-12-14 |
+| 23f | W-29 | Balance v2: cardio as moderate-equivalent minutes against 150 a week, strength days against 2, activity types | not yet | not yet (outline in the review) | W-23 | yes | Not ready | Proposed in the 2026-12-14 review; needs Taylor's yes before a spec |
 | 23 | W-24 | Recommendations: weak spots and improvements from the logs, short user surveys and other inputs | not yet | not yet | W-21, W-23 | no | Not ready | Pocketed by Taylor 2026-11-25 for later. Rules-based first; no backend, so no cloud AI unless Taylor decides otherwise |
 
 ## Awaiting owner
 
 Newest first.
+
+### W-28: progression advice v2
+
+- Delivered in: one pull request to `dev` (feature/w28-progression-v2). Not released yet: waits for Taylor's OK.
+- Result: the logging card now speaks only when there is something to do: add weight ("Today: try 195 lb", with a **Use 195 lb** button that fills today's unlogged rows), add reps (light dumbbells, where one jump is over 10%), or reset after a stall ("reset to 112.5–120 lb and build back"). A normal day shows nothing. History still says where you are ("On track: …"). Settings → Progression advice: Off / Conservative / Standard / Aggressive, and Smallest weight jump. The forecast now starts from your latest real estimate and ignores light days and sets over 10 reps.
+- Rules: Conservative = 2 sessions in a row at the top of the range, effort 8 or less (NSCA 2-for-2); Standard = 1 session, effort 9 or less; Aggressive = 1 session at any effort, as long as no set went to failure. Increase 2.5% upper body, 5% lower body (5% and 10% on Aggressive), rounded up to the jump. After 3 sessions with no more reps (2 Aggressive, 4 Conservative), a reset to a range 10–15% lighter in 2.5 lb steps ("reset to 112.5–120 lb"; a 15 lb lateral raise gets 12.5 lb), so you pick what your equipment allows.
+- Evidence: 452 tests (50 in `src/db/progression.test.ts`; probe cases A to O are known-answer tests); acceptance-reviewer: Accept after fixes (two documentation fixes, made); the reset range change (2026-12-14) re-reviewed: Accept after doc fixes, made. R-06.5 to R-06.7 and R-06.9 to R-06.12 verified; screenshots in `docs/evidence/w28/`.
+- Riskiest assumption, on Taylor's backup of 14 Dec: warm-ups, top sets and back-offs told apart right in 25 of 26 exercises; one questionable (squat: 3 × 135 then one heavier 155 set read as a top set, advice 165). Under the 1-in-10 stop line. Details in `docs/evidence/w28/README.md`.
+- Use on a reset fills the nearest multiple of your smallest jump within or below the range (50–52.5 lb → Use 50 lb).
+- Not verified: anything on the iPhone.
+- To accept: the acceptance script in `docs/specs/W-28-progression-v2.md`.
+
+### W-23: strength vs cardio balance
+
+- Delivered in: one pull request to `dev` (feature/w23-balance). Not released yet: waits for Taylor's OK.
+- Result: Progress has a **Balance** section after Trends: "This week: Strength 30 min · Cardio 45 min · 60% cardio", the last 8 weeks as stacked bars (strength orange, cardio grey), and "Overall: Strength 4 h · Cardio 3 h". Cardio is every activity except Calisthenics and Kettlebell; strength is the rest of each workout's minutes, so the two add up to Home's minutes exercised.
+- Evidence: `npm run check` 429 tests (14 in `src/db/balance.test.ts`); screenshots in `docs/evidence/w23/`; acceptance-reviewer: Accept, no must-fix. R-19.1 to R-19.4 verified.
+- Choices to know: an activity of your own named "Kettlebell" or "Calisthenics" also counts as strength. Each week's bar is rounded on its own, so the bars may not add up exactly to Overall.
+- Not verified: anything on the iPhone; the empty state ("No workouts yet") on screen.
+- To accept: the acceptance script in `docs/specs/W-23-balance.md`.
+
+### W-21: progression predictions
+
+- Delivered in: pull requests to `dev`: #92 model, and the screens PR. Not released yet: waits for Taylor's OK.
+- Result: each weight exercise's History has a **Next time** panel: "Ready to add weight … Next: 195 lb" or "Not yet: 135 lb × 10 on every set", and the estimated 1-rep max now and in 4 weeks. Each weight exercise's card in a workout shows "Today: try 195 lb" from last time, then "Next time: …" once today's target sets are logged; a finished exercise or superset keeps that line when it folds. Advice only: nothing pre-filled or stored changes.
+- Evidence: `npm run check` 415 tests (27 in `src/db/progression.test.ts`); screenshots in `docs/evidence/w21/`; acceptance-reviewer: Accept after one fix (a folded superset hid the advice), re-check Accept. R-06.5 to R-06.8 verified.
+- Choices to know: the forecast's "now" is the trend line today, so it can sit above your best set (Incline: now about 84 lb, best 80 lb). The card switches to next time's advice after today's target sets at today's heaviest weight, even if that is not the suggested weight.
+- Not verified: anything on the iPhone; airplane mode.
+- To accept: the acceptance script in `docs/specs/W-21-progression.md`.
 
 ### W-27: general calisthenics and kettlebell sessions
 
