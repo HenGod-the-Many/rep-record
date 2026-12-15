@@ -140,6 +140,13 @@ describe('when to progress (R-06.10)', () => {
     expect(a.workingLb).toBe(155);
   });
 
+  it('more sets than the target: the target number at the top is enough (W-21 case kept)', () => {
+    const a = adviseFrom([straight('2026-11-20', 135, [10, 10, 10, 8])], range, 'lb')!;
+    expect(a.kind).toBe('weight');
+    expect(adviceLine(a, 'lb', 'Today')).toBe('Today: try 140 lb');
+    expect(adviceLine(a, 'lb', 'Next time')).toBe('Next time: try 140 lb');
+  });
+
   it('fewer sets than the target at one weight, with nothing lighter, is not enough', () => {
     expect(adviseFrom([straight('2026-12-07', 135, [10, 10])], range, 'lb')!.kind).toBe('hold');
   });
@@ -298,6 +305,12 @@ describe('estimated 1-rep max forecast (R-06.7, W-28 answer 6)', () => {
     expect(o.nowLb).toBeCloseTo(262.5, 6);
     expect(o.perWeekLb).toBeCloseTo(0, 6);
     expect(o.workouts).toBe(3);
+  });
+
+  it('uses each session’s best estimate (W-21 case kept)', () => {
+    const best = workout('2026-11-15', [set([w(200, 1)]), set([w(180, 5)]), set([w(150, 15)])]); // 180 × 5 = 210
+    const f = forecastE1rm([best, single('2026-11-08', 210), single('2026-11-01', 210)], '2026-11-15')!;
+    expect(f.nowLb).toBeCloseTo(210, 6);
   });
 
   it('shows a falling trend as it is', () => {

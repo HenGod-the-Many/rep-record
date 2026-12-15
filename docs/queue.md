@@ -59,7 +59,7 @@ Newest first.
 - Delivered in: one pull request to `dev` (feature/w28-progression-v2). Not released yet: waits for Taylor's OK.
 - Result: the logging card now speaks only when there is something to do: add weight ("Today: try 195 lb", with a **Use 195 lb** button that fills today's unlogged rows), add reps (light dumbbells, where one jump is over 10%), or reset after a stall ("reset to 120 lb and build back"). A normal day shows nothing. History still says where you are ("On track: …"). Settings → Progression advice: Off / Conservative / Standard / Aggressive, and Smallest weight jump. The forecast now starts from your latest real estimate and ignores light days and sets over 10 reps.
 - Rules: Conservative = 2 sessions in a row at the top of the range, effort 8 or less (NSCA 2-for-2); Standard = 1 session, effort 9 or less; Aggressive = 1 session at any effort, as long as no set went to failure. Increase 2.5% upper body, 5% lower body (5% and 10% on Aggressive), rounded up to the jump. Reset about 10% lighter after 3 sessions with no more reps (2 Aggressive, 4 Conservative).
-- Evidence: 444 tests (69 in `src/db/progression.test.ts`; probe cases A to O are known-answer tests); screenshots in `docs/evidence/w28/`.
+- Evidence: 448 tests (46 in `src/db/progression.test.ts`; probe cases A to O are known-answer tests); acceptance-reviewer: Accept after fixes (two documentation fixes, made). R-06.5 to R-06.7 and R-06.9 to R-06.12 verified; screenshots in `docs/evidence/w28/`.
 - Not verified: anything on the iPhone; the spec's riskiest assumption on Taylor's own backup (no backup file on the PC: send one to check that warm-ups and back-off sets are told apart right).
 - To accept: the acceptance script in `docs/specs/W-28-progression-v2.md`.
 
