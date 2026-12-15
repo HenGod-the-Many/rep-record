@@ -40,7 +40,7 @@ block, and the Awaiting owner list. Requirement status lives in
 | 17 | W-18 | Plan folders, duplicate a folder, Warm-ups easier to find | R-02.5, R-02.6 | [W-18](specs/W-18-plan-folders.md) | W-04 | no | Awaiting owner | Added 2026-11-24; release 3; spec approved by Taylor 2026-11-24 with defaults; built 2026-11-24 |
 | 18 | W-19 | Supersets and circuits in plans, workouts and warm-ups | KF-15, R-15.1–R-15.4 | [W-19](specs/W-19-supersets-circuits.md) | W-17 | no | Awaiting owner | Added 2026-11-24; release 3; spec approved by Taylor 2026-11-24 with defaults; decision 0007; built 2026-11-24 |
 | 19 | W-20 | UI redesign: Home / Calendar / Library / Progress, "Program" for split, restyle and rework flows, light and dark | KF-16, R-16.1–R-16.7 | [W-20](specs/W-20-ui-redesign.md) | none | no | Awaiting owner | Added 2026-11-25. Spec approved by Taylor 2026-11-25 with all six defaults; built in eight slices (PRs #44–#51), each reviewed; released as v0.9.0 2026-11-25 (#54, tag v0.9.0) |
-| 20 | W-21 | Progression predictions: when to add weight, the next weight, predicted 1-rep max | R-06.5–R-06.8 | [W-21](specs/W-21-progression.md) | W-08 | yes | In progress | Pocketed by Taylor 2026-11-25 for later. W-08 already estimates a 1-rep max per set; this adds a forecast from the trend. Spec approved by Taylor 2026-12-02 (delegated, defaults: "For now approve the next specs") |
+| 20 | W-21 | Progression predictions: when to add weight, the next weight, predicted 1-rep max | R-06.5–R-06.8 | [W-21](specs/W-21-progression.md) | W-08 | yes | Awaiting owner | Pocketed by Taylor 2026-11-25 for later. W-08 already estimates a 1-rep max per set; this adds a forecast from the trend. Spec approved by Taylor 2026-12-02 (delegated, defaults: "For now approve the next specs") |
 | 21 | W-22 | Duration predictions for a program, a workout and single exercises, from logged times | KF-17, R-17.7–R-17.11 | [W-22](specs/W-22-duration-predictions.md) | W-25 | no | Awaiting owner | Pocketed by Taylor 2026-11-25 for later. Spec drafted 2026-11-28 on Taylor's request; approved by Taylor 2026-11-28 with all six defaults. Slice 1's accuracy check missed (+44%, too little data); Taylor: "Build, re-check later". Built in four PRs (#68, #70, #72, #73), each reviewed; final review Accept 2026-11-30 |
 | 22 | W-23 | Strength vs cardio balance, week over week and overall | KF-19, R-19.1–R-19.4 | [W-23](specs/W-23-balance.md) | W-15 | yes | Ready | Pocketed by Taylor 2026-11-25 for later. Activities (W-15) are already stored apart from lifts. Spec written 2026-12-14; approved by Taylor 2026-12-02 (delegated, defaults: "For now approve the next specs") |
 | 23b | W-25 | Workout timer: start/stop, auto-stop at the last set, time per exercise (supersets by tick times), averages; save as you change on the remaining edit screens | KF-17, R-17.1–R-17.6 | [W-25](specs/W-25-workout-timer.md) | W-20 | no | Awaiting owner | Asked by Taylor 2026-11-25 (minutes answer and saving answer); spec approved by Taylor 2026-11-25. Base for W-22 predictions. Blocked 2026-11-27 after slice 1 (#56): the spec says to check the timing model on the workouts already logged before building screens, and they are only on the phone. Backup received 2026-11-27; per-set times looked right; Taylor chose a 15-minute limit between ticks (answer 9) |
@@ -51,6 +51,15 @@ block, and the Awaiting owner list. Requirement status lives in
 ## Awaiting owner
 
 Newest first.
+
+### W-21: progression predictions
+
+- Delivered in: pull requests to `dev`: #92 model, and the screens PR. Not released yet: waits for Taylor's OK.
+- Result: each weight exercise's History has a **Next time** panel: "Ready to add weight … Next: 195 lb" or "Not yet: 135 lb × 10 on every set", and the estimated 1-rep max now and in 4 weeks. Each weight exercise's card in a workout shows "Today: try 195 lb" from last time, then "Next time: …" once today's target sets are logged; a finished exercise or superset keeps that line when it folds. Advice only: nothing pre-filled or stored changes.
+- Evidence: `npm run check` 415 tests (27 in `src/db/progression.test.ts`); screenshots in `docs/evidence/w21/`; acceptance-reviewer: Accept after one fix (a folded superset hid the advice), re-check Accept. R-06.5 to R-06.8 verified.
+- Choices to know: the forecast's "now" is the trend line today, so it can sit above your best set (Incline: now about 84 lb, best 80 lb). The card switches to next time's advice after today's target sets at today's heaviest weight, even if that is not the suggested weight.
+- Not verified: anything on the iPhone; airplane mode.
+- To accept: the acceptance script in `docs/specs/W-21-progression.md`.
 
 ### W-27: general calisthenics and kettlebell sessions
 
