@@ -8,7 +8,7 @@ Screenshots at 375 x 812 (iPhone size), taken 2026-12-14 on the dev server with 
 | card-use-after-light.jpg | After one tap on Use 195 lb: all four unlogged rows show 195 lb, and the button has gone | Use button |
 | settings-standard-light.jpg | Settings → Progression advice: Off / Conservative / **Standard** / Aggressive with what Standard means, and Smallest weight jump 5 lb / 2.5 lb | Setting |
 | history-on-track-light.jpg | Conservative. Bench press History: "On track: top of the range at 190 lb (1 of 2 sessions). One more like it, then add weight." and the forecast "Estimated 1-rep max about 241 lb; +3 lb a week" (no 4-weeks-ahead: only 3 sessions) | R-06.9, R-06.10, forecast |
-| card-reset-range-light.jpg | Aggressive (a stall after 2 sessions). Incline dumbbell press, stuck at 60 lb × 10, 9, 8 twice: "Today: reset to 50–52.5 lb and build back" in amber, with Use 52.5 lb (the top of the range). Added 2026-12-14 when the reset became a range | R-06.12 |
+| card-reset-range-light.jpg | Aggressive (a stall after 2 sessions). Incline dumbbell press, stuck at 60 lb × 10, 9, 8 twice: "Today: reset to 50–52.5 lb and build back" in amber, with Use 52.5 lb, the top of the range: the behaviour when the reset became a range. Superseded the same day: Use now fills 50 lb (next row) | R-06.12 |
 | card-use-reset-50-light.jpg | After tapping Use on that reset: the three incline rows show 50 lb, the nearest multiple of 5 within or below 50–52.5 lb (Taylor, 2026-12-14) | Use button |
 | settings-off-dark.jpg | Off, in dark mode: "No advice. The 1-rep max forecast stays on History." | Setting |
 
