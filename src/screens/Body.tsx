@@ -33,6 +33,7 @@ import { toDisplay } from '../db/units';
 import { TrendTiles, useWeekNumbers, WeekStrip, whole } from './WeekNumbers';
 import { LineChart } from './LineChart';
 import { StatsCards } from './Stats';
+import { BalanceSection } from './Balance';
 
 // ---------- Progress tab ----------
 
@@ -102,6 +103,8 @@ export function BodyList({ focus }: { focus?: string | null }) {
           <p className="ui-caption">Volume last week: {whole(toDisplay(week.volume.lastWeekLb, data.unit))} {data.unit}.</p>
         )}
       </section>
+
+      <BalanceSection today={today} from={week.week.from} to={week.week.to} />
 
       <StatsCards />
 
