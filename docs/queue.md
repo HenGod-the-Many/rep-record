@@ -46,13 +46,22 @@ block, and the Awaiting owner list. Requirement status lives in
 | 23b | W-25 | Workout timer: start/stop, auto-stop at the last set, time per exercise (supersets by tick times), averages; save as you change on the remaining edit screens | KF-17, R-17.1–R-17.6 | [W-25](specs/W-25-workout-timer.md) | W-20 | no | Awaiting owner | Asked by Taylor 2026-11-25 (minutes answer and saving answer); spec approved by Taylor 2026-11-25. Base for W-22 predictions. Blocked 2026-11-27 after slice 1 (#56): the spec says to check the timing model on the workouts already logged before building screens, and they are only on the phone. Backup received 2026-11-27; per-set times looked right; Taylor chose a 15-minute limit between ticks (answer 9) |
 | 23c | W-26 | Override a workout's or exercise's derived time by hand | KF-17, R-17.12–R-17.13 | [W-26](specs/W-26-time-override.md) | W-25 | yes | Awaiting owner | Asked by Taylor 2026-11-29 ("That's okay, spec it"). Spec approved by Taylor 2026-12-01 with the five default answers. Built and reviewed 2026-12-01 (Accept after one fix) |
 | 23d | W-27 | General calisthenics and kettlebell workouts and warm-ups, logged by duration | KF-18, R-18.1–R-18.4 | [W-27](specs/W-27-general-sessions.md) | W-15, W-16 | yes | Awaiting owner | Asked by Taylor 2026-11-30. Spec approved by Taylor 2026-12-01 with the five default answers. Taylor OK'd updating 8 older tests to expect the new items ("Yes, update them"). Built and reviewed 2026-12-01 (Accept, no must-fix) |
-| 23e | W-28 | Progression advice v2: quiet unless there is something to do, NSCA 2-for-2 and RPE rules, stall reset, Conservative / Standard / Aggressive setting | R-06.9–R-06.12 (new), R-06.5–R-06.7 (changed) | [W-28](specs/W-28-progression-v2.md) | W-21 | no | Not ready | From Taylor's request 2026-12-14 and the [adversarial review](reviews/2026-12-14-progression-and-balance.md). Spec drafted 2026-12-14, waiting for Taylor's approval |
+| 23e | W-28 | Progression advice v2: quiet unless there is something to do, NSCA 2-for-2 and RPE rules, stall reset, Conservative / Standard / Aggressive setting | R-06.9–R-06.12 (new), R-06.5–R-06.7 (changed) | [W-28](specs/W-28-progression-v2.md) | W-21 | no | Awaiting owner | From Taylor's request 2026-12-14 and the [adversarial review](reviews/2026-12-14-progression-and-balance.md). Spec approved by Taylor 2026-12-14 ("Yes, build W-28"). Built 2026-12-14 |
 | 23f | W-29 | Balance v2: cardio as moderate-equivalent minutes against 150 a week, strength days against 2, activity types | not yet | not yet (outline in the review) | W-23 | yes | Not ready | Proposed in the 2026-12-14 review; needs Taylor's yes before a spec |
 | 23 | W-24 | Recommendations: weak spots and improvements from the logs, short user surveys and other inputs | not yet | not yet | W-21, W-23 | no | Not ready | Pocketed by Taylor 2026-11-25 for later. Rules-based first; no backend, so no cloud AI unless Taylor decides otherwise |
 
 ## Awaiting owner
 
 Newest first.
+
+### W-28: progression advice v2
+
+- Delivered in: one pull request to `dev` (feature/w28-progression-v2). Not released yet: waits for Taylor's OK.
+- Result: the logging card now speaks only when there is something to do: add weight ("Today: try 195 lb", with a **Use 195 lb** button that fills today's unlogged rows), add reps (light dumbbells, where one jump is over 10%), or reset after a stall ("reset to 120 lb and build back"). A normal day shows nothing. History still says where you are ("On track: …"). Settings → Progression advice: Off / Conservative / Standard / Aggressive, and Smallest weight jump. The forecast now starts from your latest real estimate and ignores light days and sets over 10 reps.
+- Rules: Conservative = 2 sessions in a row at the top of the range, effort 8 or less (NSCA 2-for-2); Standard = 1 session, effort 9 or less; Aggressive = 1 session at any effort, as long as no set went to failure. Increase 2.5% upper body, 5% lower body (5% and 10% on Aggressive), rounded up to the jump. Reset about 10% lighter after 3 sessions with no more reps (2 Aggressive, 4 Conservative).
+- Evidence: 444 tests (69 in `src/db/progression.test.ts`; probe cases A to O are known-answer tests); screenshots in `docs/evidence/w28/`.
+- Not verified: anything on the iPhone; the spec's riskiest assumption on Taylor's own backup (no backup file on the PC: send one to check that warm-ups and back-off sets are told apart right).
+- To accept: the acceptance script in `docs/specs/W-28-progression-v2.md`.
 
 ### W-23: strength vs cardio balance
 

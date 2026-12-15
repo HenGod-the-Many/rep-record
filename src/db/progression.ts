@@ -164,16 +164,14 @@ function qualifies(j: Judged, reps: number, cap: number): { ok: boolean; reason?
 const onGrid = (shown: number, jump: number, unit: Unit) => fromDisplay(Math.round(shown / jump) * jump, unit);
 
 /**
- * The next weight (R-06.11): the working weight plus the level's share, to the
- * nearest jump, and at least half a jump more than now (else one jump more), so
- * 139 lb never becomes a 1 lb "increase".
+ * The next weight (R-06.11): the working weight plus the level's share, rounded
+ * up to the jump, and always at least one jump more, so 139 lb never becomes a
+ * 1 lb "increase".
  */
 export function nextWeight(workingLb: number, pct: number, jump: number, unit: Unit): number {
   const shown = toDisplay(workingLb, unit);
-  let next = Math.round((shown * (1 + pct)) / jump) * jump;
-  if (next < shown + jump / 2 - EPS) next = (Math.floor(shown / jump + EPS) + 1) * jump;
-  if (next < shown + jump / 2 - EPS) next += jump;
-  return fromDisplay(next, unit);
+  const up = (x: number) => Math.ceil(x / jump - EPS) * jump;
+  return fromDisplay(Math.max(up(shown * (1 + pct)), up(shown + jump)), unit);
 }
 
 /** The reset weight (R-06.12): about 10% lighter, to the nearest jump, and at least one jump lighter. */
@@ -200,7 +198,8 @@ export function adviseFrom(history: HistorySession[], range: Range | null, unit:
     run.push(j);
   }
   const up = nextWeight(latest.workingLb, tuning.lower ? rule.lowerPct : rule.upperPct, tuning.jump, unit);
-  const big = up - latest.workingLb > BIG_JUMP * latest.workingLb + EPS;
+  // One jump is more than 10% of the weight (light dumbbells): reps first (answer 3).
+  const big = tuning.jump > BIG_JUMP * toDisplay(latest.workingLb, unit) + EPS;
   const target = big ? range.repMax + EXTRA_REPS : range.repMax;
 
   let streak = 0;

@@ -1,6 +1,6 @@
 # W-28: Progression advice v2 (standard rules, quiet, tuneable)
 
-Status: draft, waiting for Taylor's approval (2026-12-14)
+Status: approved by Taylor 2026-12-14 ("Yes, build W-28"), with the six default answers
 Cleared to run unattended: yes, once approved (every line below can be shown by a test or a screenshot)
 Satisfies: KF-06; changes R-06.5–R-06.7 and adds R-06.9–R-06.12
 Replaces parts of: [W-21](W-21-progression.md). Why: [review of 2026-12-14](../reviews/2026-12-14-progression-and-balance.md)

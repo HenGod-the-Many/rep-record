@@ -131,7 +131,7 @@ describe('when to progress (R-06.10)', () => {
     expect(adviceDetail(short, 'lb')).toBe('On track: 225 lb, last time 5. Aim for 8 on your top set.');
     const top = adviseFrom([workout('2026-12-07', [set([w(225, 8)]), set([w(185, 8)]), set([w(185, 8)]), set([w(185, 8)])])], r, 'lb')!;
     expect(top.kind).toBe('weight');
-    expect(top.nextLb).toBe(230);
+    expect(top.nextLb).toBe(235); // 230.6 rounds up to the jump
   });
 
   it('a pyramid is judged on its heaviest set (probe D)', () => {
@@ -165,16 +165,17 @@ describe('when to progress (R-06.10)', () => {
 describe('how much (R-06.11)', () => {
   const ready = (lb: number, reps = 10, sets = 3) => straight('2026-11-20', lb, Array(sets).fill(reps));
 
-  it('upper body: 2.5% (5% Aggressive), to the nearest jump', () => {
+  it('upper body: 2.5% (5% Aggressive), rounded up to the jump', () => {
     expect(adviseFrom([ready(135)], range, 'lb')!.nextLb).toBe(140);
     expect(adviseFrom([ready(190)], range, 'lb')!.nextLb).toBe(195);
+    expect(adviseFrom([ready(300)], range, 'lb')!.nextLb).toBe(310); // 307.5 rounds up
     expect(adviseFrom([ready(300)], range, 'lb', tune('aggressive'))!.nextLb).toBe(315);
   });
 
   it('lower body: 5% (10% Aggressive) (probe J)', () => {
     const r = { targetSets: 1, repMin: 3, repMax: 5 };
-    expect(adviseFrom([ready(405, 5, 1)], r, 'lb', tune('standard', { lower: true }))!.nextLb).toBe(425);
-    expect(adviseFrom([ready(405, 5, 1)], r, 'lb', tune('aggressive', { lower: true }))!.nextLb).toBe(445);
+    expect(adviseFrom([ready(405, 5, 1)], r, 'lb', tune('standard', { lower: true }))!.nextLb).toBe(430); // 425.25 rounds up
+    expect(adviseFrom([ready(405, 5, 1)], r, 'lb', tune('aggressive', { lower: true }))!.nextLb).toBe(450); // 445.5 rounds up
     expect(isLowerBody('Quads')).toBe(true);
     expect(isLowerBody(' hamstrings ')).toBe(true);
     expect(isLowerBody('Chest')).toBe(false);
@@ -184,15 +185,18 @@ describe('how much (R-06.11)', () => {
     expect(adviseFrom([ready(139)], range, 'lb')!.nextLb).toBe(145);
   });
 
-  it('a smaller jump gives a smaller step: 135 lb with 2.5 lb plates goes to 137.5', () => {
-    expect(adviseFrom([ready(135)], range, 'lb', tune('standard', { jump: 2.5 }))!.nextLb).toBe(137.5);
+  it('a smaller jump gives a smaller step: 100 lb goes to 102.5 with 2.5 lb plates, 105 with 5 lb', () => {
+    expect(adviseFrom([ready(100)], range, 'lb', tune('standard', { jump: 2.5 }))!.nextLb).toBe(102.5);
+    expect(adviseFrom([ready(100)], range, 'lb')!.nextLb).toBe(105);
   });
 
   it('kg mode lands on the kg grid; the stored working weight is unchanged', () => {
-    const a = adviseFrom([ready(135)], range, 'kg', defaultTuning('kg'))!; // 135 lb = 61.23 kg
-    expect(a.workingLb).toBe(135);
+    const a = adviseFrom([ready(60 * LB_PER_KG)], range, 'kg', defaultTuning('kg'))!; // 61.5 kg rounds up
     expect(a.nextLb).toBeCloseTo(62.5 * LB_PER_KG, 6);
     expect(adviceLine(a, 'kg', 'Today')).toBe('Today: try 62.5 kg');
+    const b = adviseFrom([ready(135)], range, 'kg', defaultTuning('kg'))!; // 135 lb = 61.23 kg; 62.76 rounds up
+    expect(b.workingLb).toBe(135);
+    expect(b.nextLb).toBeCloseTo(65 * LB_PER_KG, 6);
   });
 
   it('a big jump asks for 2 extra reps first, then the jump (probes E and F)', () => {
@@ -210,8 +214,10 @@ describe('how much (R-06.11)', () => {
     expect(adviseFrom([ready(15, 15, 5)], r, 'lb')!.kind).toBe('reps');
   });
 
-  it('exactly 10% is not a big jump (50 → 55 lb on Aggressive)', () => {
-    expect(adviseFrom([ready(50)], range, 'lb', tune('aggressive'))!.kind).toBe('weight');
+  it('a jump of exactly 10% is not big; just over is (5 lb on 50 vs 45 lb)', () => {
+    expect(adviseFrom([ready(50)], range, 'lb')!.kind).toBe('weight');
+    expect(adviseFrom([ready(45)], range, 'lb')!.kind).toBe('reps');
+    expect(adviseFrom([ready(45)], range, 'lb', tune('standard', { jump: 2.5 }))!.kind).toBe('weight'); // 2.5 lb is 5.6%
   });
 });
 

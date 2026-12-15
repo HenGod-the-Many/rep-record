@@ -39,7 +39,10 @@ function ProgressionSection({ unit }: { unit: Unit }) {
             </button>
           ))}
         </div>
-        <p className="ui-caption">{current.meaning} A reset about 10% lighter is suggested after a stall.</p>
+        <p className="ui-caption">
+          {current.meaning}
+          {current.value !== 'off' && ' A reset about 10% lighter is suggested after a stall.'}
+        </p>
       </div>
       {current.value !== 'off' && (
         <div className="field" role="group" aria-label="Smallest weight jump">
