@@ -41,7 +41,7 @@ function ProgressionSection({ unit }: { unit: Unit }) {
         </div>
         <p className="ui-caption">
           {current.meaning}
-          {current.value !== 'off' && ' A reset about 10% lighter is suggested after a stall.'}
+          {current.value !== 'off' && ' After a stall it suggests a reset 10–15% lighter.'}
         </p>
       </div>
       {current.value !== 'off' && (

@@ -233,12 +233,13 @@ describe('how much (R-06.11)', () => {
 describe('stall and reset (R-06.12)', () => {
   const stuck = (k: number) => Array.from({ length: k }, (_, i) => straight(`2026-12-${String(20 - i * 3).padStart(2, '0')}`, 135, [10, 9, 8]));
 
-  it('3 sessions at one weight with no more reps: reset about 10% lighter (probe B)', () => {
+  it('3 sessions at one weight with no more reps: reset to a range 10–15% lighter (probe B)', () => {
     const a = adviseFrom(stuck(3), range, 'lb')!;
     expect(a.kind).toBe('reset');
-    expect(a.nextLb).toBe(120);
-    expect(adviceLine(a, 'lb', 'Today')).toBe('Today: reset to 120 lb and build back');
-    expect(adviceDetail(a, 'lb')).toBe('Stalled: 3 sessions at 135 lb without more reps (last time 10, 9, 8). Next: 120 lb, about 10% lighter, then build back.');
+    expect(a.nextLb).toBe(120); // 121.5 down to 2.5 lb
+    expect(a.resetLowLb).toBe(112.5); // 114.75 down to 2.5 lb
+    expect(adviceLine(a, 'lb', 'Today')).toBe('Today: reset to 112.5–120 lb and build back');
+    expect(adviceDetail(a, 'lb')).toBe('Stalled: 3 sessions at 135 lb without more reps (last time 10, 9, 8). Next: 112.5–120 lb (10–15% lighter, whatever your equipment allows), then build back.');
     expect(adviseFrom(stuck(2), range, 'lb')!.kind).toBe('hold');
   });
 
@@ -253,7 +254,9 @@ describe('stall and reset (R-06.12)', () => {
     expect(adviseFrom(h.slice(0, 2), r, 'lb')!.kind).toBe('reps');
     const a = adviseFrom(h, r, 'lb')!;
     expect(a.kind).toBe('reset');
-    expect(a.nextLb).toBe(10);
+    expect(a.nextLb).toBe(12.5); // a cable's 2.5 lb step, not a whole 5 lb dumbbell jump (Taylor, 2026-12-14)
+    expect(a.resetLowLb).toBe(12.5);
+    expect(adviceLine(a, 'lb', 'Next time')).toBe('Next time: reset to 12.5 lb and build back');
   });
 
   it('Conservative with a big jump: a first session at the extra reps waits for the second', () => {
@@ -261,6 +264,14 @@ describe('stall and reset (R-06.12)', () => {
     const a = adviseFrom([straight('2026-12-20', 15, [17, 17, 17]), straight('2026-12-17', 15, [15, 15, 15])], r, 'lb', tune('conservative'))!;
     expect(a.kind).toBe('hold');
     expect(a.reason).toBe('waiting');
+  });
+
+  it('the range in kg rounds down to 1.25 kg; stored pounds are not rounded', () => {
+    const h = ['2026-12-20', '2026-12-17', '2026-12-14'].map((d) => straight(d, 100 * LB_PER_KG, [10, 9, 8]));
+    const a = adviseFrom(h, range, 'kg', defaultTuning('kg'))!;
+    expect(a.nextLb).toBeCloseTo(90 * LB_PER_KG, 6);
+    expect(a.resetLowLb).toBeCloseTo(85 * LB_PER_KG, 6);
+    expect(adviceLine(a, 'kg', 'Today')).toBe('Today: reset to 85–90 kg and build back');
   });
 
   it('the level sets how long: Aggressive 2 sessions, Conservative 4', () => {
