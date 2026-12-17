@@ -68,13 +68,21 @@ these, then delete each line.
 | 23d | W-27 | General calisthenics and kettlebell workouts and warm-ups, logged by duration | KF-18, R-18.1–R-18.4 | [W-27](specs/W-27-general-sessions.md) | W-15, W-16 | yes | Accepted | Asked by Taylor 2026-11-30. Spec approved by Taylor 2026-12-01 with the five default answers. Taylor OK'd updating 8 older tests to expect the new items ("Yes, update them"). Built and reviewed 2026-12-01 (Accept, no must-fix) |
 | 23e | W-28 | Progression advice v2: quiet unless there is something to do, NSCA 2-for-2 and RPE rules, stall reset, Conservative / Standard / Aggressive setting | R-06.9–R-06.12 (new), R-06.5–R-06.7 (changed) | [W-28](specs/W-28-progression-v2.md) | W-21 | no | Accepted | From Taylor's request 2026-12-14 and the [adversarial review](reviews/2026-12-14-progression-and-balance.md). Spec approved by Taylor 2026-12-14 ("Yes, build W-28"). Built 2026-12-14 |
 | 23f | W-29 | Balance v2: cardio as moderate-equivalent minutes against 150 a week, strength days against 2, activity types | not yet | not yet (outline in the review) | W-23 | yes | Not ready | Proposed in the 2026-12-14 review; needs Taylor's yes before a spec |
-| 24 | W-30 | Sick and rest days: mark any date sick or resting; sick days never count against you, rest days get recovery suggestions | KF-20, R-20.1–R-20.6 | [W-30](specs/W-30-sick-and-rest-days.md) | W-09 | yes | Ready | Asked by Taylor 2026-12-17 with four answers (in the spec). Spec approved by Taylor 2026-12-17 with the six defaults ("Agree with all your decisions") |
+| 24 | W-30 | Sick and rest days: mark any date sick or resting; sick days never count against you, rest days get recovery suggestions | KF-20, R-20.1–R-20.6 | [W-30](specs/W-30-sick-and-rest-days.md) | W-09 | yes | Awaiting owner | Asked by Taylor 2026-12-17 with four answers (in the spec). Spec approved by Taylor 2026-12-17 with the six defaults ("Agree with all your decisions"). Built 2026-12-17; waits for the next release |
 | 23 | W-24 | Recommendations: weak spots and improvements from the logs, short user surveys and other inputs | not yet | not yet | W-21, W-23 | no | Not ready | Pocketed by Taylor 2026-11-25 for later. Rules-based first; no backend, so no cloud AI unless Taylor decides otherwise |
 
 ## Delivered
 
 A record of what each item delivered, newest first. All of it is accepted
 (decision 0009); the "To accept" lines are kept for reference only.
+
+### W-30: sick and rest days
+
+- Delivered in: one pull request to `dev`. Not released yet: waits for Taylor's OK.
+- Result: Home has **Not training today** → Sick or Resting. Any date's "…" menu has **Not training (sick or resting)…**, so future and past days can be marked too. A marked day says so at the top with **Clear**, and Home stops offering its workout. Calendar shows Sick (hatched) and Resting (filled), both in the key. A resting day gets a **Recovery** card with 2 to 4 suggestions (sleep, soreness, days in a row, hard sets, energy, then basics: protein in grams from your bodyweight, water, an easy walk). A sick day gets none.
+- Counting: a sick day's planned workouts leave adherence, and a sick week keeps the streak alive without adding a week. Resting changes neither. Marks are saved on the day note, so they're in backups (no database upgrade).
+- Evidence: `npm run check` 471 tests (19 in `src/db/sickrest.test.ts`; breaking the sick-day rules fails 5 of them); contrast script 0 failing pairs; screenshots in `docs/evidence/w30/`.
+- Not done: no acceptance-reviewer pass (the agent isn't available in this cloud session), so requirements say `built`, not `verified`. Nothing seen on the iPhone. Screenshots show days with no planned workouts.
 
 ### W-28: progression advice v2
 

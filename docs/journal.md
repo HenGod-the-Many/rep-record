@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-17 (evening): W-30 built
+
+- **Model:** `dayKind` on `DayNote` (no upgrade); `setDayKind`, `dayKinds`; `dayStatuses` gains sick and resting (a finished workout still wins); `planAdherence` leaves out sick days' workouts unless one was finished; `weekStreak` lets a sick week hold the streak without adding to it; `src/db/recovery.ts` holds the spec's rules.
+- **Screens:** Home's Not training today, the day view's "…" item, the mark card with Clear, the Recovery card, and Calendar's looks and key.
+- **Found in the browser:** a mark alone made the calendar show the "has a note" bar. `datesWithNotes` now ignores a note that holds only a mark (test added).
+- **Checks:** `npm run check` 471 pass; deliberate breaks of the sick rules fail 5 tests; contrast 0 failing. No acceptance-reviewer agent in this session, so R-20.x are `built`.
+
 ## 2026-12-17 (later): W-30 approved; housekeeping logged
 
 - **W-30 approved** by Taylor with all six defaults ("Agree with all your decisions"); queue item Ready.

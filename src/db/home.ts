@@ -1,5 +1,6 @@
 import type { Session, WorkoutDB } from './db';
 import { addDays, weekDates } from './dates';
+import { dayKindsBetween } from './journal';
 import { getWeekStart, resolveRange } from './schedule';
 import { liftingTotals, recentPrs, weekRange, type PrEvent } from './stats';
 import { countedMs } from './timing';
@@ -54,18 +55,26 @@ export async function minutesExercised(db: WorkoutDB, today: string): Promise<nu
   return Math.round(ms / 60_000);
 }
 
-/** Weeks in a row, ending this week or last week, with at least one finished workout or a logged activity. */
+/**
+ * Weeks in a row, ending this week or last week, with at least one finished
+ * workout or a logged activity. A week with a sick day up to today and nothing
+ * done keeps the streak alive without adding to it (W-30, R-20.3); a resting
+ * day does nothing for it (R-20.4).
+ */
 export async function weekStreak(db: WorkoutDB, today: string): Promise<number> {
   const weekStart = await getWeekStart(db);
   const startOf = (date: string) => weekDates(date, weekStart)[0];
   const sessions = await db.sessions.where('date').belowOrEqual(today).toArray();
   const activity = await activitySecondsBySession(db, sessions);
   const active = new Set(sessions.filter((s) => s.finishedAt !== null || activity.has(s.id)).map((s) => startOf(s.date)));
+  const sick = new Set(
+    [...(await dayKindsBetween(db, '0000-01-01', today))].filter(([, k]) => k === 'sick').map(([d]) => startOf(d)),
+  );
   let week = startOf(today);
-  if (!active.has(week)) week = addDays(week, -7); // this week isn't over yet
+  if (!active.has(week) && !sick.has(week)) week = addDays(week, -7); // this week isn't over yet
   let n = 0;
-  while (active.has(week)) {
-    n++;
+  while (active.has(week) || sick.has(week)) {
+    if (active.has(week)) n++;
     week = addDays(week, -7);
   }
   return n;
@@ -80,14 +89,22 @@ export async function weeklyVolume(db: WorkoutDB, today: string): Promise<{ volu
   return { volumeLb, lastWeekLb, changePct };
 }
 
-/** Workouts finished this week out of workouts scheduled this week (programs and one-date changes); null if none scheduled. */
+/**
+ * Workouts finished this week out of workouts scheduled this week (programs
+ * and one-date changes); null if none scheduled. A sick day's planned
+ * workouts are left out, unless one was finished that day (W-30, R-20.3);
+ * a resting day's still count (R-20.4).
+ */
 export async function planAdherence(db: WorkoutDB, today: string): Promise<{ done: number; scheduled: number } | null> {
   const { from, to } = await weekRange(db, today);
   const days = await resolveRange(db, from, addDays(to, 1));
-  const scheduled = days.reduce((n, d) => n + d.workouts.length, 0);
+  const finished = (await db.sessions.where('date').between(from, to, true, true).toArray()).filter((s) => s.finishedAt !== null);
+  const finishedDates = new Set(finished.map((s) => s.date));
+  const marks = await dayKindsBetween(db, from, to);
+  const counts = (date: string) => marks.get(date) !== 'sick' || finishedDates.has(date);
+  const scheduled = days.reduce((n, d) => n + (counts(d.date) ? d.workouts.length : 0), 0);
   if (scheduled === 0) return null;
-  const done = (await db.sessions.where('date').between(from, to, true, true).toArray()).filter((s) => s.finishedAt !== null).length;
-  return { done, scheduled };
+  return { done: finished.length, scheduled };
 }
 
 // ---------- Progress: this week in detail (slice 4) ----------
