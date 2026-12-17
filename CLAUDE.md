@@ -6,7 +6,7 @@ export/import for backup. Primary device is an iPhone (Safari / home-screen app)
 
 ## Where things are
 
-- Status of work items: `docs/queue.md` (start here). Requirements: `docs/requirements.md`. Test plan: `docs/verification-plan.md`. Decisions: `docs/decisions/`. Journal: `docs/journal.md`.
+- Status of work items: `docs/queue.md` (start here). Requirements: `docs/requirements.md`. Test plan: `docs/verification-plan.md`. Decisions: `docs/decisions/`. Journal: `docs/journal.md`. Parked ideas: `docs/ideas.md`.
 - To start a session: "Use the work-item skill on the next item in `docs/queue.md`".
 - App source: `src/` (data layer in `src/db/`)
 

@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-17: accepted unless feedback; W-30 drafted
+
+- **Acceptance changed** on Taylor's word: "most everything should be accepted unless I provide feedback on it." Everything released is now accepted; acceptance scripts are optional ([decision 0009](decisions/0009-accepted-unless-feedback.md)). 24 queue items moved from Awaiting owner to Accepted; 102 requirements from verified or built to accepted; KF-08 stays planned (W-02 not done).
+- **Tracking feature use** (reading backups, or a log inside the app) was offered and dropped: Taylor's feedback replaces it.
+- **W-30 sick and rest days** added (KF-20, R-20.1 to R-20.6) and spec drafted with Taylor's answers: sick days never count against you and keep the streak; resting doesn't keep the streak; future days can be marked; recovery suggestions on resting days only. Six defaults wait for Taylor's OK.
+- **Ideas log started** (`docs/ideas.md`): easing back in after a sick day, which Taylor doesn't expect to want.
+- Noted: the queue's Delivered notes for W-23 and W-28 said "not released yet", but both are in v0.13.0.
+
 ## 2026-12-01 (evening): v0.12.0 released
 
 - On Taylor's "Yes release it": release PR #86 (dev into main, merge commit), tag v0.12.0 pushed, Pages deploy run 46725119940 succeeded. The live bundle contains "Kettlebell (general)" and "set by hand".
