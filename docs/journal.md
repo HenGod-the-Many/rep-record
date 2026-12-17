@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-17 (later): W-30 approved; housekeeping logged
+
+- **W-30 approved** by Taylor with all six defaults ("Agree with all your decisions"); queue item Ready.
+- **Commit hook** turned on in this cloud session (`core.hooksPath .githooks`) on Taylor's OK. It was off; a session on the PC should check its own clone.
+- **Branches left on GitHub:** cloud sessions may not delete branches, so six merged branches remain. Listed under "Housekeeping for a local session" in the queue, for a session on Taylor's PC.
+
 ## 2026-12-17: accepted unless feedback; W-30 drafted
 
 - **Acceptance changed** on Taylor's word: "most everything should be accepted unless I provide feedback on it." Everything released is now accepted; acceptance scripts are optional ([decision 0009](decisions/0009-accepted-unless-feedback.md)). 24 queue items moved from Awaiting owner to Accepted; 102 requirements from verified or built to accepted; KF-08 stays planned (W-02 not done).
