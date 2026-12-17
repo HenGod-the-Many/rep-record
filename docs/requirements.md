@@ -59,7 +59,7 @@ released unless Taylor gives feedback on it ([decision 0009](decisions/0009-acce
 | KF-17 | Know how long workouts and exercises take, with a timer while I train | should | 4 | accepted |
 | KF-18 | Log a general calisthenics or kettlebell session by its duration, with ready-made warm-ups | should | 5 | accepted |
 | KF-19 | See how my training splits between strength and cardio | should | 6 | accepted |
-| KF-20 | Mark days I'm sick or resting on purpose; being sick never counts against me, and choosing rest gets recovery suggestions | should | 7 | planned |
+| KF-20 | Mark days I'm sick or resting on purpose; being sick never counts against me, and choosing rest gets recovery suggestions | should | 7 | built |
 
 ---
 
@@ -301,12 +301,12 @@ sick days; future days can be marked for rest.
 
 | Requirement | Priority | Method | Item | Status | Evidence |
 |---|---|---|---|---|---|
-| R-20.1 Any date (past, today or future) can be marked **Sick** or **Rest**, from Home for today and from the date in Calendar; one mark per date, which can be changed or cleared | should | Test, Demonstration | W-30 | planned | |
-| R-20.2 A marked day's planned workouts are skipped, not moved; the calendar shows the day as Sick or Rest instead of missed or planned | should | Test, Demonstration | W-30 | planned | |
-| R-20.3 A sick day is never counted against Taylor: its planned workouts leave adherence, and a week with a sick day keeps the week streak alive | should | Test | W-30 | planned | |
-| R-20.4 A rest day gets no such protection: its planned workouts still count in adherence and it does not keep the streak alive | should | Test | W-30 | planned | |
-| R-20.5 A rest day (not a sick day) shows 2 to 4 recovery suggestions, worked out on the phone from the last 7 days of training and that day's note | should | Test, Demonstration | W-30 | planned | |
-| R-20.6 The marks go into backups and come back on restore | should | Test | W-30 | planned | |
+| R-20.1 Any date (past, today or future) can be marked **Sick** or **Rest**, from Home for today and from the date in Calendar; one mark per date, which can be changed or cleared | should | Test, Demonstration | W-30 | built | src/db/sickrest.test.ts (19 tests; breaking the sick rules fails 5); docs/evidence/w30/. No independent review. Not seen on the iPhone |
+| R-20.2 A marked day's planned workouts are skipped, not moved; the calendar shows the day as Sick or Rest instead of missed or planned | should | Test, Demonstration | W-30 | built | src/db/sickrest.test.ts (19 tests; breaking the sick rules fails 5); docs/evidence/w30/. No independent review. Not seen on the iPhone |
+| R-20.3 A sick day is never counted against Taylor: its planned workouts leave adherence, and a week with a sick day keeps the week streak alive | should | Test | W-30 | built | src/db/sickrest.test.ts (19 tests; breaking the sick rules fails 5); docs/evidence/w30/. No independent review. Not seen on the iPhone |
+| R-20.4 A rest day gets no such protection: its planned workouts still count in adherence and it does not keep the streak alive | should | Test | W-30 | built | src/db/sickrest.test.ts (19 tests; breaking the sick rules fails 5); docs/evidence/w30/. No independent review. Not seen on the iPhone |
+| R-20.5 A rest day (not a sick day) shows 2 to 4 recovery suggestions, worked out on the phone from the last 7 days of training and that day's note | should | Test, Demonstration | W-30 | built | src/db/sickrest.test.ts (19 tests; breaking the sick rules fails 5); docs/evidence/w30/. No independent review. Not seen on the iPhone |
+| R-20.6 The marks go into backups and come back on restore | should | Test | W-30 | built | src/db/sickrest.test.ts (19 tests; breaking the sick rules fails 5); docs/evidence/w30/. No independent review. Not seen on the iPhone |
 
 Totals: 31 must, 78 should, 2 could, 1 later.
 

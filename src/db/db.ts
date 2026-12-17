@@ -202,12 +202,17 @@ export interface SetLog {
   loggedAt: number;
 }
 
+/** A day marked as not a training day (W-30): sick, or resting by choice. */
+export type DayKind = 'sick' | 'rest';
+
 export interface DayNote {
   date: string;
   energy: number | null;
   sleep: number | null;
   soreness: number | null;
   note: string;
+  /** W-30. Missing on notes saved before W-30. */
+  dayKind?: DayKind | null;
 }
 
 export interface Setting {

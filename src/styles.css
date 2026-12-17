@@ -591,6 +591,16 @@ input:not([type='checkbox']), .select { border-width: 1.5px; }
 .cal-cell.is-missed { background: transparent; border: 1.5px dashed var(--line); }
 .cal-cell.is-missed .cal-label { color: var(--soft); }
 .cal-missed { font-size: 0.65rem; font-weight: 600; }
+/* W-30: days marked sick or resting. Hatched so they never read as done or missed. */
+.cal-cell.is-sick { background: repeating-linear-gradient(135deg, var(--surface-2) 0 4px, var(--surface) 4px 8px); border: 1.5px solid var(--hairline); }
+.cal-cell.is-resting { background: var(--surface-2); border: 1.5px solid var(--surface-2); }
+.cal-mark { font-size: 0.65rem; font-weight: 600; color: var(--muted); }
+.cal-swatch.is-sick { background: repeating-linear-gradient(135deg, var(--surface-2) 0 3px, var(--surface) 3px 6px); }
+.cal-swatch.is-resting { background: var(--surface-2); }
+.home-edit { gap: 8px; align-items: center; }
+.recovery-list { margin: 6px 0 4px; padding-left: 1.1em; }
+.recovery-list li { margin: 4px 0; }
+.day-mark-choose .button-row { margin: 8px 0; }
 .cal-cell.today { box-shadow: inset 0 0 0 2px var(--accent); border-color: var(--accent); }
 .cal-check { margin: -1px 0; }
 .cal-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 12px 0 6px; font-size: 0.8rem; color: var(--soft); }

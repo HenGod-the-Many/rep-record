@@ -14,7 +14,7 @@ function shortName(name: string) {
   return name.split(/[ ,&]+/)[0] || name;
 }
 
-const SPOKEN: Record<DayStatus, string> = { done: 'done', planned: 'planned', missed: 'missed', rest: 'rest day', none: 'nothing planned' };
+const SPOKEN: Record<DayStatus, string> = { done: 'done', planned: 'planned', missed: 'missed', rest: 'rest day', none: 'nothing planned', sick: 'sick', resting: 'resting' };
 
 /** Month view (W-20, R-16.7): done, planned and missed days look different, and the legend says how. */
 export function Calendar({ month }: { month: string }) {
@@ -63,10 +63,12 @@ export function Calendar({ month }: { month: string }) {
                   {data.notes.has(d.date) && <span className="cal-note" title="Has a note" />}
                 </span>
                 {st === 'done' && <Icon name="check" size={16} strong className="cal-check" />}
-                {d.names.length > 0 && <span className="cal-label">{d.names[0]}</span>}
-                {d.names.length > 1 && <span className="cal-label">+{d.names.length - 1}</span>}
+                {d.names.length > 0 && st !== 'sick' && st !== 'resting' && <span className="cal-label">{d.names[0]}</span>}
+                {d.names.length > 1 && st !== 'sick' && st !== 'resting' && <span className="cal-label">+{d.names.length - 1}</span>}
                 {st === 'missed' && <span className="cal-label cal-missed">missed</span>}
                 {st === 'rest' && <span className="cal-label muted">Rest</span>}
+                {st === 'sick' && <span className="cal-label cal-mark">Sick</span>}
+                {st === 'resting' && <span className="cal-label cal-mark">Resting</span>}
               </button>
             );
           })}
@@ -76,6 +78,8 @@ export function Calendar({ month }: { month: string }) {
         <li><span className="cal-swatch is-done" /> Done</li>
         <li><span className="cal-swatch is-planned" /> Planned</li>
         <li><span className="cal-swatch is-missed" /> Missed</li>
+        <li><span className="cal-swatch is-sick" /> Sick</li>
+        <li><span className="cal-swatch is-resting" /> Resting</li>
         <li><span className="cal-swatch today" /> Today</li>
       </ul>
       <p className="ui-caption">A dot marks a day you changed by hand; a short bar, a day with a note. Week starts on {data ? weekdayName(data.weekStart) : ''}; change it in Settings.</p>
