@@ -294,7 +294,7 @@ Added 2026-12-14 with the W-23 spec (approved by Taylor 2026-12-02 by delegation
 
 ## KF-20 Mark days I'm sick or resting on purpose
 
-Added 2026-12-17 from Taylor's request. Spec: [W-30](specs/W-30-sick-and-rest-days.md) (draft, waiting for Taylor's OK).
+Added 2026-12-17 from Taylor's request. Spec: [W-30](specs/W-30-sick-and-rest-days.md), approved by Taylor 2026-12-17 with the six defaults.
 Taylor's words: being sick is not punished and keeps the streak; choosing rest
 does not keep the streak; recovery suggestions on chosen rest days only, not
 sick days; future days can be marked for rest.

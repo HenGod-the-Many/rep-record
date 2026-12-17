@@ -1,7 +1,7 @@
 # W-30: Sick and rest days
 
-Status: draft, written 2026-12-17 from Taylor's request and answers. Waits for Taylor's OK.
-Cleared to run unattended: yes, once approved (every line below can be shown by a test or a screenshot; the answers marked "default" are Claude's and Taylor can overrule them)
+Status: approved by Taylor 2026-12-17 with the six defaults ("Agree with all your decisions"). Written 2026-12-17 from Taylor's request and answers.
+Cleared to run unattended: yes (every line below can be shown by a test or a screenshot; the answers marked "default" are Claude's and Taylor can overrule them)
 Satisfies: KF-20 (new), R-20.1–R-20.6 (new)
 
 ## Goal
@@ -156,7 +156,7 @@ Taylor's answers, 2026-12-17:
 - **Recovery suggestions on resting days only**, not on sick days.
 - **No easing-in after illness** (parked in ideas.md).
 
-Defaults, for Taylor to confirm or change:
+Defaults, approved by Taylor 2026-12-17:
 
 1. A marked day's planned workouts are **skipped, not moved**.
 2. A sick-only week **keeps the streak alive but doesn't add a week** (a

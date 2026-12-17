@@ -9,6 +9,22 @@ Taylor accepts everything released unless Taylor gives feedback on it
 ([decision 0009](decisions/0009-accepted-unless-feedback.md), 2026-12-17). There
 are no acceptance scripts to run: feedback on a released item becomes a fix.
 
+## Housekeeping for a local session
+
+Things a cloud session could not do. A Claude session on Taylor's PC should do
+these, then delete each line.
+
+- **Delete merged branches on GitHub** (cloud sessions may not delete branches;
+  each one's pull request is merged, checked 2026-12-17):
+  `claude/exciting-keller-5r9nu1` (#101 and later), `docs/v0.11.0-released`
+  (#80), `feature/stair-climber` (#82), `feature/w06-logging` (#10),
+  `fix/gear-and-tabbar` (#78), `fix/prefill-after-failure` (#76).
+  `git push origin --delete <branch>` for each; check first that no open pull
+  request uses it.
+- **Turn on the commit hook on the PC** if it isn't:
+  `git config core.hooksPath` should print `.githooks`; if not, run
+  `git config core.hooksPath .githooks` (Taylor OK'd this 2026-12-17).
+
 ## Status words
 
 | Status | Meaning | Who sets it |
@@ -52,7 +68,7 @@ are no acceptance scripts to run: feedback on a released item becomes a fix.
 | 23d | W-27 | General calisthenics and kettlebell workouts and warm-ups, logged by duration | KF-18, R-18.1–R-18.4 | [W-27](specs/W-27-general-sessions.md) | W-15, W-16 | yes | Accepted | Asked by Taylor 2026-11-30. Spec approved by Taylor 2026-12-01 with the five default answers. Taylor OK'd updating 8 older tests to expect the new items ("Yes, update them"). Built and reviewed 2026-12-01 (Accept, no must-fix) |
 | 23e | W-28 | Progression advice v2: quiet unless there is something to do, NSCA 2-for-2 and RPE rules, stall reset, Conservative / Standard / Aggressive setting | R-06.9–R-06.12 (new), R-06.5–R-06.7 (changed) | [W-28](specs/W-28-progression-v2.md) | W-21 | no | Accepted | From Taylor's request 2026-12-14 and the [adversarial review](reviews/2026-12-14-progression-and-balance.md). Spec approved by Taylor 2026-12-14 ("Yes, build W-28"). Built 2026-12-14 |
 | 23f | W-29 | Balance v2: cardio as moderate-equivalent minutes against 150 a week, strength days against 2, activity types | not yet | not yet (outline in the review) | W-23 | yes | Not ready | Proposed in the 2026-12-14 review; needs Taylor's yes before a spec |
-| 24 | W-30 | Sick and rest days: mark any date sick or resting; sick days never count against you, rest days get recovery suggestions | KF-20, R-20.1–R-20.6 | [W-30](specs/W-30-sick-and-rest-days.md) | W-09 | yes | Not ready | Asked by Taylor 2026-12-17 with four answers (in the spec). Spec drafted 2026-12-17; waits for Taylor's OK |
+| 24 | W-30 | Sick and rest days: mark any date sick or resting; sick days never count against you, rest days get recovery suggestions | KF-20, R-20.1–R-20.6 | [W-30](specs/W-30-sick-and-rest-days.md) | W-09 | yes | Ready | Asked by Taylor 2026-12-17 with four answers (in the spec). Spec approved by Taylor 2026-12-17 with the six defaults ("Agree with all your decisions") |
 | 23 | W-24 | Recommendations: weak spots and improvements from the logs, short user surveys and other inputs | not yet | not yet | W-21, W-23 | no | Not ready | Pocketed by Taylor 2026-11-25 for later. Rules-based first; no backend, so no cloud AI unless Taylor decides otherwise |
 
 ## Delivered
