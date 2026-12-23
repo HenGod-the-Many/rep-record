@@ -5,7 +5,7 @@ Newest first.
 ## 2026-12-23 (evening): W-31 user tests and everyday workout features
 
 - **Taylor asked** for a full use test of the whole app, fixes for everything found, and what people expect of a workout app. No spec; the list is in [user-tests.md](user-tests.md).
-- **How:** used v0.14.0 as seven people in a real browser at iPhone size, wrote down 23 problems, fixed them, then turned what the people did into `e2e/` (31 tests, `npm run e2e`) with a pull-request workflow.
+- **How:** used v0.14.0, then the new build, in a real browser at iPhone size the way different people would; wrote down 23 problems and fixed them; then turned that into seven people in `e2e/` (31 tests, `npm run e2e`) with a pull-request workflow.
 - **Data:** only new optional fields, so no database upgrade, and old backups still restore: `Exercise.setupNote`, `restSeconds`; `Session.loggedLater`, `extraEntries`, `startedNow`.
 - **Scope:** the rest timer was out of scope; Taylor's request brings it in, with Off in Settings.
 - **The tests found bugs too:** ✓ tapped before last time's numbers had loaded, and a jump when a card folded just after scrolling.

@@ -46,8 +46,8 @@ passed on GitHub a few times.
 
 ## Found by hand, 2026-12-23
 
-Everything below was found by using v0.14.0 as these people and is fixed in
-W-31, unless it says otherwise.
+Found by using the app this way: v0.14.0 first, then the new build (3 and 13
+showed up there). All are fixed in W-31.
 
 | # | What happened | Now |
 |---|---|---|
