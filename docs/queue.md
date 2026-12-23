@@ -79,7 +79,7 @@ these, then delete each line.
 
 ### W-31: user tests and everyday workout features
 
-- Delivered in: branch `claude/gallant-newton-5hm6bi`; no pull request yet (it goes to `dev`)
+- Delivered in: [#107](https://github.com/HenGod-the-Many/rep-record/pull/107) to `dev`, open
 - Result: the 23 problems in [user-tests.md](user-tests.md) are fixed; new: rest timer, "New record" on the set, a summary after Finish, Start a workout from Home (saved or empty), plates for each side, set-up note and rest per exercise, exercises added to one workout, logging a day gone by, Discard and Undo, a bar back to an open workout, screen kept on, muscle filter and Create in the picker, sets by muscle, All workouts, readable chart points, CSV export
 - Evidence: `npm run check` 501 tests; `npm run e2e` 31 user tests; screenshots in `docs/evidence/w31/`
 - Not verified: on the iPhone (the short list is in user-tests.md); no independent review; the WebKit run has never been tried
