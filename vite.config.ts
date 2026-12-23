@@ -37,6 +37,8 @@ export default defineConfig({
   ],
   test: {
     environment: 'node',
+    // e2e/ is for Playwright (npm run e2e).
+    include: ['src/**/*.test.ts'],
     setupFiles: ['src/test/setup.ts'],
     // Lets palette.test.ts read styles.css as text (?raw) to compare it with the contrast script.
     css: { include: [/styles\.css/] },
