@@ -145,6 +145,13 @@ worked, how many taps it took, and what it can't do.
 - **Requirements:** R-09.1 plus any polish items Taylor adds.
 - **Acceptance script.** 1. Find the tips. All four from the brief should be there.
 
+## User tests
+
+Seven people with a reason to use the app, played by a real browser at iPhone
+size: `npm run e2e`. Who they are, what they try, and what still needs the
+iPhone is in [user-tests.md](user-tests.md). Run it before a pull request that
+touches a screen; a new way of using the app gets a new test there.
+
 ## Defect log
 
 | Id | Found | What broke | Real cause | Caught by | What stops it recurring |

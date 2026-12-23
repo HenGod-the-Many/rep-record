@@ -2,6 +2,17 @@
 
 Newest first.
 
+## 2026-12-23 (later): W-31 user tests and everyday workout features
+
+- **Taylor asked** for a full use test of the whole app, fixes for everything found, and what people expect of a workout app. No spec; the list is in [user-tests.md](user-tests.md).
+- **How:** used v0.14.0 as seven people in a real browser at iPhone size, wrote down 23 problems, fixed them, then turned what the people did into `e2e/` (31 tests, `npm run e2e`) with a pull-request workflow.
+- **Data:** only new optional fields, so no database upgrade, and old backups still restore: `Exercise.setupNote`, `restSeconds`; `Session.loggedLater`, `extraEntries`, `startedNow`.
+- **Scope:** the rest timer was out of scope; Taylor's request brings it in, with Off in Settings.
+- **The tests found bugs too:** ✓ tapped before last time's numbers had loaded, and a jump when a card folded just after scrolling.
+- **New dev tools:** `@playwright/test`, `playwright-core` (both 1.63.0, which match the browser in cloud sessions), `@axe-core/playwright`, `@types/node`. Nothing new in the app itself.
+- **Comparison with other apps** is from general knowledge and search results; the makers' own pages could not be opened from here.
+- **Checks:** `npm run check` 501 tests; `npm run e2e` 31; contrast 0 failing. No independent review. Not seen on the iPhone.
+
 ## 2026-12-23: v0.14.0 released
 
 - On Taylor's "Release it": release PR #104 (dev into main, merge commit `9ccf167`). The Pages deploy run 51237646688 succeeded. This session can't reach the live site, so the bundle wasn't checked.

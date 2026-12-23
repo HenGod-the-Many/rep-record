@@ -152,6 +152,18 @@ Each one is built once in `src/ui/` and reused; screens don't restyle them.
   (deleting, changing every future date), a confirm sheet says what will
   happen. No Save buttons on edit screens.
 
+- **Sheet** (W-31): from the bottom, 18 radius on top, over a dimmed page.
+  Title, one or two sentences, then full-width buttons: the one filled action
+  first, the way out last. Every "are you sure" uses it; never the browser's.
+- **Short message** (W-31): `--ink` fill with `--bg` text, above the tabs, 4
+  seconds, or 8 with an action. After something is removed the action is Undo.
+- **Workout bar** (W-31): `--hero` strip above the tabs. The rest timer inside
+  the workout; the way back to an open workout on every other screen.
+- **Muscle filter** (W-31): one row of chips that scrolls sideways; the chosen
+  one `--ink` with `--bg` text.
+- **Messages about a field** show under that field, never only at the end of a
+  card (W-31).
+
 ## 7. Motion
 
 Short and functional: 150–200 ms ease-out for sheets, folding and tab

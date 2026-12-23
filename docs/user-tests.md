@@ -1,0 +1,76 @@
+# User tests
+
+How Rep Record is tested by using it, not only by testing its code (W-31).
+Seven people, each with a reason to open the app, use the built app at iPhone
+size and try to get something done. What they do is automated in `e2e/`, so the
+whole program runs again with one command.
+
+## Run it
+
+- `npm run e2e`: builds the app and runs every test (31 tests, about a minute).
+- `npx playwright test mistakes`: one file. Add `--headed` to watch, or
+  `--ui` to step through.
+- A failed test leaves a screenshot in `screenshots-tmp/e2e/`.
+- The first time on a computer: `npx playwright install chromium`.
+- On GitHub, `.github/workflows/test.yml` runs it on every pull request to
+  `dev` and `main`.
+
+Each test starts with an empty phone, or with twelve weeks of made-up training,
+on Monday 21 December 2026 at 5:30 pm. Any error in the page fails the test.
+
+## Who, and what they try
+
+| Person | File | What they try |
+|---|---|---|
+| **Sam**, first day | `new-user.spec.ts` | Start a workout with nothing set up. Tick an empty set. Start with no plan, make an exercise that is missing, keep the result as a workout. Start by mistake and leave nothing behind. Follow a program |
+| **Jordan**, five days a week | `lifter.spec.ts` | Tick through an exercise with one hand. Rest between sets, leave the screen, reload. Beat a record. Look at History mid-workout. Add an exercise for today. Superset. Run |
+| **Riley**, makes mistakes | `mistakes.spec.ts` | Start the wrong workout. Delete a set. Type 99999. Finish too early. Forget to finish until morning. Log a workout from another day. Open a day that hasn't come |
+| **Casey**, looks back | `looking-back.spec.ts` | Progress, every past workout, a point on a chart, sets as a spreadsheet, a backup onto a new phone |
+| **Alex**, small phone or large text | `every-screen.spec.ts` | All 21 screens at 320 px wide, and at 135% text: nothing off the side |
+| **Morgan**, uses VoiceOver or needs contrast | `every-screen.spec.ts` | All 21 screens, a running workout and its sheets against the automatic WCAG 2.2 AA checks, light and dark |
+| **Kai**, basement gym | `offline.spec.ts` | Open the app and log with no signal |
+
+## What this can't show
+
+Only a phone can show these. Worth a look on the iPhone after a release:
+
+1. Tick a set: does the sound play when the rest ends, over music, with the app open?
+2. Does the screen stay on during a workout?
+3. Tick the last set of an exercise: does the next one slide into place smoothly?
+4. Swipe back from History: is the workout where you left it?
+5. VoiceOver through one set.
+
+The tests run in Chromium. `test.yml` also tries them in WebKit, the engine
+behind Safari, without failing the pull request; make it required once it has
+passed on GitHub a few times.
+
+## Found by hand, 2026-12-23
+
+Everything below was found by using v0.14.0 as these people and is fixed in
+W-31, unless it says otherwise.
+
+| # | What happened | Now |
+|---|---|---|
+| 1 | A free day had no way to start: six taps to a workout | **Start a workout** on Home, two taps |
+| 2 | Ticking an empty set put the message at the bottom of the card, off the screen | It shows under the set |
+| 3 | ✓ tapped before last time's numbers had loaded said "Enter the reps first" | It waits for them |
+| 4 | Finish with 4 of 18 sets, or none, ended the workout without a word | It says what is missing and asks |
+| 5 | Nothing after Finish but "Nice work" | A summary: time, sets, weight, records, last time, note |
+| 6 | A workout started by mistake could not be removed | Discard, with Undo |
+| 7 | A deleted set was gone | Undo |
+| 8 | 99999 lb was accepted, and would have been the record for good | Refused, with the reason |
+| 9 | A workout left open overnight vanished from Home | A bar on every screen leads back to it |
+| 10 | A missed day could not be logged afterwards | **Log this workout** on the day |
+| 11 | Back from History opened the workout at the top | It opens where you were |
+| 12 | Rating the last set folded the card and jumped past the next exercise | The next exercise comes up |
+| 13 | A card folding above moved the set under your thumb | The set stays put |
+| 14 | Monday said "-100% on last week" | Compared with the same days of last week |
+| 15 | New workouts were always "Morning" | The part of the day it is |
+| 16 | "Reset to the program" was offered with no program | Only with one |
+| 17 | The first + on empty reps gave 1 | It gives the bottom of the target |
+| 18 | An exercise missing from the picker was a dead end | **Create "…"**, and it is added |
+| 19 | Home, the day page and warm-ups ran off the side of a 320 px phone | They fit |
+| 20 | Estimated 1-rep max read "221.67 lb" | Whole numbers |
+| 21 | Days of other months in the calendar were too faint to read; days were spoken as "2026-12-21" | Readable, and spoken "Mon 21 Dec" |
+| 22 | Dates from last year looked like this year's | They show the year |
+| 23 | Small things: misaligned buttons, a heading bigger than the rest, cards shown twice on Progress, a wrapped button, "Anything about today" on other days | Fixed |
