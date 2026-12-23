@@ -168,7 +168,7 @@ A record of what each item delivered, newest first. All of it is accepted
 - Not verified: anything on the iPhone.
 - Calls made for you:
   - Four Home tests of the old minutes rule were rewritten, as R-17.5 replaces that rule (the spec also says "every existing test passes unchanged").
-  - Sets ticked while paused do not count. **Taylor to decide:** should ticking a set resume the timer?
+  - Sets ticked while paused do not count. Taylor decided 2026-11-29 that ticking a set resumes the timer: built in #71 (confirmed again 2026-12-23).
   - Rename boxes have no Cancel; on the phone, retype the old name to undo.
 - To accept: the acceptance script in `docs/specs/W-25-workout-timer.md`.
 
