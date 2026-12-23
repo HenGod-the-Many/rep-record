@@ -13,6 +13,7 @@ import { HeroCard, IconButton, LargeTitle, ListRow, MainAction, SecondaryButton,
 import { attempt, ErrorText } from './common';
 import { BackupReminder } from './DayView';
 import { DayNoteSection } from './Journal';
+import { DayMarkCard, KIND_NAME, MarkChooser, useDayKind } from './DayMark';
 import { UndoBar } from './pickers';
 import { bodyweightText, TrendTiles, useWeekNumbers, WeekStrip, type WeekTarget } from './WeekNumbers';
 
@@ -45,17 +46,20 @@ export function Home({ today }: { today: string }) {
   const [error, setError] = useState<string | null>(null);
   const [addingWeight, setAddingWeight] = useState(false);
   const [weightText, setWeightText] = useState('');
+  const [choosing, setChoosing] = useState(false);
+  const kind = useDayKind(today);
 
   const gear = <IconButton icon="gear" label="Settings" onClick={() => navigate('/settings')} />;
   const title = <LargeTitle context={formatDate(today)} title="Today" action={gear} />;
-  if (!data || !week) return <div className="screen">{title}</div>;
+  if (!data || !week || kind === undefined) return <div className="screen">{title}</div>;
   const { day, workouts, predictions } = data;
   const { unit } = week;
   const editToday = () => navigate(`/day/${today}?back=${encodeURIComponent('/today')}`);
   const toProgress = (t: WeekTarget) => navigate(`/body?focus=${t}`);
 
-  const next = workouts.find((w) => !(w.session && w.session.finishedAt !== null));
-  const others = workouts.filter((w) => w !== next);
+  // A day marked sick or resting offers no workout to start (W-30, R-20.2); started ones still show below.
+  const next = kind ? undefined : workouts.find((w) => !(w.session && w.session.finishedAt !== null));
+  const others = workouts.filter((w) => w !== next && (!kind || w.session));
 
   const start = async (w: (typeof workouts)[number]) => {
     if (w.session) return navigate(`/log/${w.session.id}`);
@@ -83,7 +87,9 @@ export function Home({ today }: { today: string }) {
       <BackupReminder />
       <UndoBar />
 
-      {next ? (
+      {kind ? (
+        <HeroCard context="Not training today" name={KIND_NAME[kind]} facts={workouts.length ? `${workouts.length} planned ${workouts.length === 1 ? 'workout' : 'workouts'} skipped` : undefined} />
+      ) : next ? (
         <HeroCard
           context={`${timeLabel(next.time)}${workouts.length > 1 ? ` · ${workouts.indexOf(next) + 1} of ${workouts.length}` : ''}`}
           name={next.plan?.name ?? 'Deleted workout'}
@@ -115,8 +121,11 @@ export function Home({ today }: { today: string }) {
           ))}
         </div>
       )}
+      {kind && <DayMarkCard date={today} kind={kind} />}
+      {choosing && !kind && <MarkChooser date={today} onDone={() => setChoosing(false)} />}
       <div className="home-edit">
         <SecondaryButton icon="calendar" onClick={editToday}>Edit today</SecondaryButton>
+        {!kind && !choosing && <TextButton onClick={() => setChoosing(true)}>Not training today</TextButton>}
       </div>
       <ErrorText message={error} />
 

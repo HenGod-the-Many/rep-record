@@ -21,6 +21,8 @@ import { DEFAULT_TIME } from '../db/seed';
 import { formatTargets } from '../format';
 import { navigate } from '../router';
 import { DayNoteSection } from './Journal';
+import { DayMarkCard, MarkChooser, useDayKind } from './DayMark';
+import { setDayKind } from '../db/journal';
 import { withUndo } from '../undo';
 import { attempt, ErrorText, Header } from './common';
 import { PlanSelect, TimeSelect, UndoBar } from './pickers';
@@ -66,6 +68,8 @@ export function DayView({ date, isToday, back }: { date: string; isToday?: boole
   const [newPlan, setNewPlan] = useState('');
   const [newTime, setNewTime] = useState(DEFAULT_TIME);
   const [error, setError] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const kind = useDayKind(date);
 
   // Logging (start, resume, reopen) is only for today, whichever screen shows it.
   const today = useToday();
@@ -76,6 +80,9 @@ export function DayView({ date, isToday, back }: { date: string; isToday?: boole
     { label: 'Move day…', disabled: workoutCount === 0, onSelect: () => navigate(`/move/${date}?back=${encodeURIComponent(here)}`) },
     ...(overridden ? [{ label: 'Reset to the program', onSelect: () => change(`Reset ${formatDate(date)} to the program`, () => resetDate(db, date)) }] : []),
     { label: 'Clear day', danger: true, disabled: workoutCount === 0, onSelect: () => change(`Cleared ${formatDate(date)}`, () => clearDate(db, date)) },
+    kind
+      ? { label: kind === 'sick' ? 'Not sick after all' : 'Not resting after all', onSelect: () => attempt(() => setDayKind(db, date, null), setError) }
+      : { label: 'Not training (sick or resting)…', onSelect: () => setChoosing(true) },
   ];
   const action = isToday ? (
     <button className="header-link" onClick={() => navigate('/settings')}>
@@ -121,7 +128,9 @@ export function DayView({ date, isToday, back }: { date: string; isToday?: boole
       <UndoBar />
 
       {!day.scheduled && !day.overridden && <p className="banner">Nothing scheduled. Put a program on the calendar from Library → Programs, or add a workout here.</p>}
-      {(day.scheduled || day.overridden) && workouts.length === 0 && <p className="banner">Rest day.</p>}
+      {kind && <DayMarkCard date={date} kind={kind} />}
+      {choosing && !kind && <MarkChooser date={date} onDone={() => setChoosing(false)} />}
+      {!kind && (day.scheduled || day.overridden) && workouts.length === 0 && <p className="banner">Rest day.</p>}
       {day.overridden && (
         <p className="small-print muted">Changed by hand. "Reset to the program" is in the … menu.</p>
       )}

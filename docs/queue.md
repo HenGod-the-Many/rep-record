@@ -2,8 +2,28 @@
 
 The work, in order. A worker takes the first Ready item whose dependencies are
 finished. Workers change only the Status column, the Notes of an item they
-block, and the Awaiting owner list. Requirement status lives in
+block, and the Delivered list. Requirement status lives in
 [requirements.md](requirements.md).
+
+Taylor accepts everything released unless Taylor gives feedback on it
+([decision 0009](decisions/0009-accepted-unless-feedback.md), 2026-12-17). There
+are no acceptance scripts to run: feedback on a released item becomes a fix.
+
+## Housekeeping for a local session
+
+Things a cloud session could not do. A Claude session on Taylor's PC should do
+these, then delete each line.
+
+- **Delete merged branches on GitHub** (cloud sessions may not delete branches;
+  each one's pull request is merged, checked 2026-12-17):
+  `claude/exciting-keller-5r9nu1` (#101 and later), `docs/v0.11.0-released`
+  (#80), `feature/stair-climber` (#82), `feature/w06-logging` (#10),
+  `fix/gear-and-tabbar` (#78), `fix/prefill-after-failure` (#76).
+  `git push origin --delete <branch>` for each; check first that no open pull
+  request uses it.
+- **Turn on the commit hook on the PC** if it isn't:
+  `git config core.hooksPath` should print `.githooks`; if not, run
+  `git config core.hooksPath .githooks` (Taylor OK'd this 2026-12-17).
 
 ## Status words
 
@@ -12,47 +32,57 @@ block, and the Awaiting owner list. Requirement status lives in
 | Not ready | No approved spec yet | Whoever adds the item |
 | Ready | Spec approved and cleared to run | Owner |
 | In progress | A worker has claimed it | Worker |
-| Awaiting owner | Built, checked and reviewed; needs the acceptance script run | Worker |
-| Accepted | The owner ran the acceptance script and it held | Owner |
+| Awaiting owner | Built, checked and reviewed; waits for the next release | Worker |
+| Accepted | Released with no problem raised by Taylor (decision 0009) | Worker, at release |
 | Blocked | Stopped; the reason is in Notes and the journal | Worker |
 
 ## Items
 
 | Order | Id | Item | Satisfies | Spec | Depends on | Can run alongside | Status | Notes |
 |---|---|---|---|---|---|---|---|---|
-| 1 | W-01 | Walking skeleton: app shell, data model, storage, seed data, `npm run check` | R-01.1, R-02.2, R-03.2 | [W-01](specs/W-01-skeleton.md) | none | no | Awaiting owner | Taylor said "Yes, start" for brief steps 1–2 on 2026-11-08 |
+| 1 | W-01 | Walking skeleton: app shell, data model, storage, seed data, `npm run check` | R-01.1, R-02.2, R-03.2 | [W-01](specs/W-01-skeleton.md) | none | no | Accepted | Taylor said "Yes, start" for brief steps 1–2 on 2026-11-08 |
 | 2 | W-02 | Spike: deploy to GitHub Pages, install on iPhone, check offline and 8-day persistence | R-08.1, R-08.2 (risk) | not yet | W-01; release v0.1.0 (Taylor's OK) | no | Not ready | Result only Taylor can observe |
-| 3 | W-03 | Exercise library: list, search, create, edit, archive/restore | R-01.2, R-01.3, R-01.4 | [W-03/W-04](specs/W-03-W-04-library-and-plans.md) | W-01 | no | Awaiting owner | Brief step 2 |
-| 4 | W-04 | Plan builder: create, reorder, targets, alternates, duplicate, permanent swap | R-02.1, R-02.3, R-02.4, R-04.2 | [W-03/W-04](specs/W-03-W-04-library-and-plans.md) | W-03 | no | Awaiting owner | Brief step 2 |
-| 5 | W-05 | Splits with a cycle, several timed workouts per day, schedules, calendar, single-date overrides, Today | R-03.1, R-03.3–R-03.7, R-04.1 | [W-05/W-14](specs/W-05-splits-schedules-today.md) | W-04 | no | Awaiting owner | Spec approved by Taylor 2026-11-18; PR #4 merged to dev |
-| 5b | W-14 | Rescheduling: move within the week, move all future, quick day edits, edit one date and keep changes | R-04.4–R-04.9 | [W-05/W-14](specs/W-05-splits-schedules-today.md) | W-05 | no | Awaiting owner | Spec approved by Taylor 2026-11-18; PR #4 merged to dev |
-| 6 | W-06 | Logging screen: pre-fill, one-tap sets, difficulty 1–10 per set, mid-set weight changes, session-only swap, units setting | R-04.3, R-05.1–R-05.10 | [W-06](specs/W-06-logging.md) | W-14 | no | Awaiting owner | Spec approved by Taylor 2026-11-18 with changes; built 2026-11-19 |
-| 7 | W-07 | JSON export and import | R-08.3, R-08.4 | [W-07](specs/W-07-export-import.md) | W-06 | no | Awaiting owner | Spec approved 2026-11-20 by Claude on Taylor's say-so; answers in the spec |
-| 8 | W-08 | Exercise history, PRs, estimated 1RM, chart | R-06.1–R-06.4 | [W-08](specs/W-08-history-prs.md) | W-06 | no | Awaiting owner | Spec approved 2026-11-20 by Claude on Taylor's say-so; answers in the spec |
-| 9 | W-09 | Journal: session notes and day notes | R-07.1, R-07.2 | [W-09](specs/W-09-journal.md) | W-06 | no | Awaiting owner | Spec approved 2026-11-20 by Claude on Taylor's say-so; answers in the spec |
+| 3 | W-03 | Exercise library: list, search, create, edit, archive/restore | R-01.2, R-01.3, R-01.4 | [W-03/W-04](specs/W-03-W-04-library-and-plans.md) | W-01 | no | Accepted | Brief step 2 |
+| 4 | W-04 | Plan builder: create, reorder, targets, alternates, duplicate, permanent swap | R-02.1, R-02.3, R-02.4, R-04.2 | [W-03/W-04](specs/W-03-W-04-library-and-plans.md) | W-03 | no | Accepted | Brief step 2 |
+| 5 | W-05 | Splits with a cycle, several timed workouts per day, schedules, calendar, single-date overrides, Today | R-03.1, R-03.3–R-03.7, R-04.1 | [W-05/W-14](specs/W-05-splits-schedules-today.md) | W-04 | no | Accepted | Spec approved by Taylor 2026-11-18; PR #4 merged to dev |
+| 5b | W-14 | Rescheduling: move within the week, move all future, quick day edits, edit one date and keep changes | R-04.4–R-04.9 | [W-05/W-14](specs/W-05-splits-schedules-today.md) | W-05 | no | Accepted | Spec approved by Taylor 2026-11-18; PR #4 merged to dev |
+| 6 | W-06 | Logging screen: pre-fill, one-tap sets, difficulty 1–10 per set, mid-set weight changes, session-only swap, units setting | R-04.3, R-05.1–R-05.10 | [W-06](specs/W-06-logging.md) | W-14 | no | Accepted | Spec approved by Taylor 2026-11-18 with changes; built 2026-11-19 |
+| 7 | W-07 | JSON export and import | R-08.3, R-08.4 | [W-07](specs/W-07-export-import.md) | W-06 | no | Accepted | Spec approved 2026-11-20 by Claude on Taylor's say-so; answers in the spec |
+| 8 | W-08 | Exercise history, PRs, estimated 1RM, chart | R-06.1–R-06.4 | [W-08](specs/W-08-history-prs.md) | W-06 | no | Accepted | Spec approved 2026-11-20 by Claude on Taylor's say-so; answers in the spec |
+| 9 | W-09 | Journal: session notes and day notes | R-07.1, R-07.2 | [W-09](specs/W-09-journal.md) | W-06 | no | Accepted | Spec approved 2026-11-20 by Claude on Taylor's say-so; answers in the spec |
 | 10 | W-10 | Training tips and polish | R-09.1 | not yet | W-09 | no | Not ready | |
-| 11 | W-11 | Body metrics: bodyweight + rolling average, height, optional measurements, body fat %, photos, custom metrics | R-10.1–R-10.7 | [W-11](specs/W-11-body-metrics.md) | W-06 | no | Awaiting owner | Added 2026-11-18. Spec approved 2026-11-20 by Claude on Taylor's say-so; answers in the spec |
-| 12 | W-12 | Stats overview with cards you choose | R-11.1, R-11.2 | [W-12](specs/W-12-stats.md) | W-08, W-11 | no | Awaiting owner | Added 2026-11-18. Spec approved 2026-11-20 by Claude on Taylor's say-so; answers in the spec |
+| 11 | W-11 | Body metrics: bodyweight + rolling average, height, optional measurements, body fat %, photos, custom metrics | R-10.1–R-10.7 | [W-11](specs/W-11-body-metrics.md) | W-06 | no | Accepted | Added 2026-11-18. Spec approved 2026-11-20 by Claude on Taylor's say-so; answers in the spec |
+| 12 | W-12 | Stats overview with cards you choose | R-11.1, R-11.2 | [W-12](specs/W-12-stats.md) | W-08, W-11 | no | Accepted | Added 2026-11-18. Spec approved 2026-11-20 by Claude on Taylor's say-so; answers in the spec |
 | 13 | W-13 | Spike: get Apple Health data into the app (Shortcut or Health export) | KF-12 (risk) | not yet | W-02 | yes | Not ready | Later; result only Taylor can observe |
-| 14 | W-15 | Activities: runs, rides, hikes, swims and custom; duration, distance, optional effort/HR/calories, estimated calories | R-13.1–R-13.5 | [W-15](specs/W-15-activities.md) | W-06, W-11 | no | Awaiting owner | Added 2026-11-18; release 2. Spec approved 2026-11-20 by Claude on Taylor's say-so; answers in the spec |
-| 15 | W-16 | Warm-up routines attached to plans, checked off before a workout | R-14.1, R-14.2 | [W-16](specs/W-16-warmups.md) | W-06 | no | Awaiting owner | Added 2026-11-18; release 2. Spec approved 2026-11-20 by Claude on Taylor's say-so; answers in the spec |
-| 16 | W-17 | Logging as it really happened: as-run order, fold finished exercises, remove Rep change | R-05.9 (changed), R-05.11, R-05.12 | [W-17](specs/W-17-logging-as-run.md) | W-06 | no | Awaiting owner | Added 2026-11-24 from Taylor's first workout; release 3; spec approved by Taylor 2026-11-24 with defaults; built 2026-11-24 |
-| 17 | W-18 | Plan folders, duplicate a folder, Warm-ups easier to find | R-02.5, R-02.6 | [W-18](specs/W-18-plan-folders.md) | W-04 | no | Awaiting owner | Added 2026-11-24; release 3; spec approved by Taylor 2026-11-24 with defaults; built 2026-11-24 |
-| 18 | W-19 | Supersets and circuits in plans, workouts and warm-ups | KF-15, R-15.1–R-15.4 | [W-19](specs/W-19-supersets-circuits.md) | W-17 | no | Awaiting owner | Added 2026-11-24; release 3; spec approved by Taylor 2026-11-24 with defaults; decision 0007; built 2026-11-24 |
-| 19 | W-20 | UI redesign: Home / Calendar / Library / Progress, "Program" for split, restyle and rework flows, light and dark | KF-16, R-16.1–R-16.7 | [W-20](specs/W-20-ui-redesign.md) | none | no | Awaiting owner | Added 2026-11-25. Spec approved by Taylor 2026-11-25 with all six defaults; built in eight slices (PRs #44–#51), each reviewed; released as v0.9.0 2026-11-25 (#54, tag v0.9.0) |
-| 20 | W-21 | Progression predictions: when to add weight, the next weight, predicted 1-rep max | R-06.5–R-06.8 | [W-21](specs/W-21-progression.md) | W-08 | yes | Awaiting owner | Pocketed by Taylor 2026-11-25 for later. W-08 already estimates a 1-rep max per set; this adds a forecast from the trend. Spec approved by Taylor 2026-12-02 (delegated, defaults: "For now approve the next specs") |
-| 21 | W-22 | Duration predictions for a program, a workout and single exercises, from logged times | KF-17, R-17.7–R-17.11 | [W-22](specs/W-22-duration-predictions.md) | W-25 | no | Awaiting owner | Pocketed by Taylor 2026-11-25 for later. Spec drafted 2026-11-28 on Taylor's request; approved by Taylor 2026-11-28 with all six defaults. Slice 1's accuracy check missed (+44%, too little data); Taylor: "Build, re-check later". Built in four PRs (#68, #70, #72, #73), each reviewed; final review Accept 2026-11-30 |
-| 22 | W-23 | Strength vs cardio balance, week over week and overall | KF-19, R-19.1–R-19.4 | [W-23](specs/W-23-balance.md) | W-15 | yes | Awaiting owner | Pocketed by Taylor 2026-11-25 for later. Activities (W-15) are already stored apart from lifts. Spec written 2026-12-14; approved by Taylor 2026-12-02 (delegated, defaults: "For now approve the next specs") |
-| 23b | W-25 | Workout timer: start/stop, auto-stop at the last set, time per exercise (supersets by tick times), averages; save as you change on the remaining edit screens | KF-17, R-17.1–R-17.6 | [W-25](specs/W-25-workout-timer.md) | W-20 | no | Awaiting owner | Asked by Taylor 2026-11-25 (minutes answer and saving answer); spec approved by Taylor 2026-11-25. Base for W-22 predictions. Blocked 2026-11-27 after slice 1 (#56): the spec says to check the timing model on the workouts already logged before building screens, and they are only on the phone. Backup received 2026-11-27; per-set times looked right; Taylor chose a 15-minute limit between ticks (answer 9) |
-| 23c | W-26 | Override a workout's or exercise's derived time by hand | KF-17, R-17.12–R-17.13 | [W-26](specs/W-26-time-override.md) | W-25 | yes | Awaiting owner | Asked by Taylor 2026-11-29 ("That's okay, spec it"). Spec approved by Taylor 2026-12-01 with the five default answers. Built and reviewed 2026-12-01 (Accept after one fix) |
-| 23d | W-27 | General calisthenics and kettlebell workouts and warm-ups, logged by duration | KF-18, R-18.1–R-18.4 | [W-27](specs/W-27-general-sessions.md) | W-15, W-16 | yes | Awaiting owner | Asked by Taylor 2026-11-30. Spec approved by Taylor 2026-12-01 with the five default answers. Taylor OK'd updating 8 older tests to expect the new items ("Yes, update them"). Built and reviewed 2026-12-01 (Accept, no must-fix) |
-| 23e | W-28 | Progression advice v2: quiet unless there is something to do, NSCA 2-for-2 and RPE rules, stall reset, Conservative / Standard / Aggressive setting | R-06.9–R-06.12 (new), R-06.5–R-06.7 (changed) | [W-28](specs/W-28-progression-v2.md) | W-21 | no | Awaiting owner | From Taylor's request 2026-12-14 and the [adversarial review](reviews/2026-12-14-progression-and-balance.md). Spec approved by Taylor 2026-12-14 ("Yes, build W-28"). Built 2026-12-14 |
+| 14 | W-15 | Activities: runs, rides, hikes, swims and custom; duration, distance, optional effort/HR/calories, estimated calories | R-13.1–R-13.5 | [W-15](specs/W-15-activities.md) | W-06, W-11 | no | Accepted | Added 2026-11-18; release 2. Spec approved 2026-11-20 by Claude on Taylor's say-so; answers in the spec |
+| 15 | W-16 | Warm-up routines attached to plans, checked off before a workout | R-14.1, R-14.2 | [W-16](specs/W-16-warmups.md) | W-06 | no | Accepted | Added 2026-11-18; release 2. Spec approved 2026-11-20 by Claude on Taylor's say-so; answers in the spec |
+| 16 | W-17 | Logging as it really happened: as-run order, fold finished exercises, remove Rep change | R-05.9 (changed), R-05.11, R-05.12 | [W-17](specs/W-17-logging-as-run.md) | W-06 | no | Accepted | Added 2026-11-24 from Taylor's first workout; release 3; spec approved by Taylor 2026-11-24 with defaults; built 2026-11-24 |
+| 17 | W-18 | Plan folders, duplicate a folder, Warm-ups easier to find | R-02.5, R-02.6 | [W-18](specs/W-18-plan-folders.md) | W-04 | no | Accepted | Added 2026-11-24; release 3; spec approved by Taylor 2026-11-24 with defaults; built 2026-11-24 |
+| 18 | W-19 | Supersets and circuits in plans, workouts and warm-ups | KF-15, R-15.1–R-15.4 | [W-19](specs/W-19-supersets-circuits.md) | W-17 | no | Accepted | Added 2026-11-24; release 3; spec approved by Taylor 2026-11-24 with defaults; decision 0007; built 2026-11-24 |
+| 19 | W-20 | UI redesign: Home / Calendar / Library / Progress, "Program" for split, restyle and rework flows, light and dark | KF-16, R-16.1–R-16.7 | [W-20](specs/W-20-ui-redesign.md) | none | no | Accepted | Added 2026-11-25. Spec approved by Taylor 2026-11-25 with all six defaults; built in eight slices (PRs #44–#51), each reviewed; released as v0.9.0 2026-11-25 (#54, tag v0.9.0) |
+| 20 | W-21 | Progression predictions: when to add weight, the next weight, predicted 1-rep max | R-06.5–R-06.8 | [W-21](specs/W-21-progression.md) | W-08 | yes | Accepted | Pocketed by Taylor 2026-11-25 for later. W-08 already estimates a 1-rep max per set; this adds a forecast from the trend. Spec approved by Taylor 2026-12-02 (delegated, defaults: "For now approve the next specs") |
+| 21 | W-22 | Duration predictions for a program, a workout and single exercises, from logged times | KF-17, R-17.7–R-17.11 | [W-22](specs/W-22-duration-predictions.md) | W-25 | no | Accepted | Pocketed by Taylor 2026-11-25 for later. Spec drafted 2026-11-28 on Taylor's request; approved by Taylor 2026-11-28 with all six defaults. Slice 1's accuracy check missed (+44%, too little data); Taylor: "Build, re-check later". Built in four PRs (#68, #70, #72, #73), each reviewed; final review Accept 2026-11-30 |
+| 22 | W-23 | Strength vs cardio balance, week over week and overall | KF-19, R-19.1–R-19.4 | [W-23](specs/W-23-balance.md) | W-15 | yes | Accepted | Pocketed by Taylor 2026-11-25 for later. Activities (W-15) are already stored apart from lifts. Spec written 2026-12-14; approved by Taylor 2026-12-02 (delegated, defaults: "For now approve the next specs") |
+| 23b | W-25 | Workout timer: start/stop, auto-stop at the last set, time per exercise (supersets by tick times), averages; save as you change on the remaining edit screens | KF-17, R-17.1–R-17.6 | [W-25](specs/W-25-workout-timer.md) | W-20 | no | Accepted | Asked by Taylor 2026-11-25 (minutes answer and saving answer); spec approved by Taylor 2026-11-25. Base for W-22 predictions. Blocked 2026-11-27 after slice 1 (#56): the spec says to check the timing model on the workouts already logged before building screens, and they are only on the phone. Backup received 2026-11-27; per-set times looked right; Taylor chose a 15-minute limit between ticks (answer 9) |
+| 23c | W-26 | Override a workout's or exercise's derived time by hand | KF-17, R-17.12–R-17.13 | [W-26](specs/W-26-time-override.md) | W-25 | yes | Accepted | Asked by Taylor 2026-11-29 ("That's okay, spec it"). Spec approved by Taylor 2026-12-01 with the five default answers. Built and reviewed 2026-12-01 (Accept after one fix) |
+| 23d | W-27 | General calisthenics and kettlebell workouts and warm-ups, logged by duration | KF-18, R-18.1–R-18.4 | [W-27](specs/W-27-general-sessions.md) | W-15, W-16 | yes | Accepted | Asked by Taylor 2026-11-30. Spec approved by Taylor 2026-12-01 with the five default answers. Taylor OK'd updating 8 older tests to expect the new items ("Yes, update them"). Built and reviewed 2026-12-01 (Accept, no must-fix) |
+| 23e | W-28 | Progression advice v2: quiet unless there is something to do, NSCA 2-for-2 and RPE rules, stall reset, Conservative / Standard / Aggressive setting | R-06.9–R-06.12 (new), R-06.5–R-06.7 (changed) | [W-28](specs/W-28-progression-v2.md) | W-21 | no | Accepted | From Taylor's request 2026-12-14 and the [adversarial review](reviews/2026-12-14-progression-and-balance.md). Spec approved by Taylor 2026-12-14 ("Yes, build W-28"). Built 2026-12-14 |
 | 23f | W-29 | Balance v2: cardio as moderate-equivalent minutes against 150 a week, strength days against 2, activity types | not yet | not yet (outline in the review) | W-23 | yes | Not ready | Proposed in the 2026-12-14 review; needs Taylor's yes before a spec |
+| 24 | W-30 | Sick and rest days: mark any date sick or resting; sick days never count against you, rest days get recovery suggestions | KF-20, R-20.1–R-20.6 | [W-30](specs/W-30-sick-and-rest-days.md) | W-09 | yes | Awaiting owner | Asked by Taylor 2026-12-17 with four answers (in the spec). Spec approved by Taylor 2026-12-17 with the six defaults ("Agree with all your decisions"). Built 2026-12-17; waits for the next release |
 | 23 | W-24 | Recommendations: weak spots and improvements from the logs, short user surveys and other inputs | not yet | not yet | W-21, W-23 | no | Not ready | Pocketed by Taylor 2026-11-25 for later. Rules-based first; no backend, so no cloud AI unless Taylor decides otherwise |
 
-## Awaiting owner
+## Delivered
 
-Newest first.
+A record of what each item delivered, newest first. All of it is accepted
+(decision 0009); the "To accept" lines are kept for reference only.
+
+### W-30: sick and rest days
+
+- Delivered in: one pull request to `dev`. Not released yet: waits for Taylor's OK.
+- Result: Home has **Not training today** → Sick or Resting. Any date's "…" menu has **Not training (sick or resting)…**, so future and past days can be marked too. A marked day says so at the top with **Clear**, and Home stops offering its workout. Calendar shows Sick (hatched) and Resting (filled), both in the key. A resting day gets a **Recovery** card with 2 to 4 suggestions (sleep, soreness, days in a row, hard sets, energy, then basics: protein in grams from your bodyweight, water, an easy walk). A sick day gets none.
+- Counting: a sick day's planned workouts leave adherence, and a sick week keeps the streak alive without adding a week. Resting changes neither. Marks are saved on the day note, so they're in backups (no database upgrade).
+- Evidence: `npm run check` 471 tests (19 in `src/db/sickrest.test.ts`; breaking the sick-day rules fails 5 of them); contrast script 0 failing pairs; screenshots in `docs/evidence/w30/`.
+- Not done: no acceptance-reviewer pass (the agent isn't available in this cloud session), so requirements say `built`, not `verified`. Nothing seen on the iPhone. Screenshots show days with no planned workouts.
 
 ### W-28: progression advice v2
 

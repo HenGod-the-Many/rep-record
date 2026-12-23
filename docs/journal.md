@@ -2,6 +2,27 @@
 
 Newest first.
 
+## 2026-12-17 (evening): W-30 built
+
+- **Model:** `dayKind` on `DayNote` (no upgrade); `setDayKind`, `dayKinds`; `dayStatuses` gains sick and resting (a finished workout still wins); `planAdherence` leaves out sick days' workouts unless one was finished; `weekStreak` lets a sick week hold the streak without adding to it; `src/db/recovery.ts` holds the spec's rules.
+- **Screens:** Home's Not training today, the day view's "…" item, the mark card with Clear, the Recovery card, and Calendar's looks and key.
+- **Found in the browser:** a mark alone made the calendar show the "has a note" bar. `datesWithNotes` now ignores a note that holds only a mark (test added).
+- **Checks:** `npm run check` 471 pass; deliberate breaks of the sick rules fail 5 tests; contrast 0 failing. No acceptance-reviewer agent in this session, so R-20.x are `built`.
+
+## 2026-12-17 (later): W-30 approved; housekeeping logged
+
+- **W-30 approved** by Taylor with all six defaults ("Agree with all your decisions"); queue item Ready.
+- **Commit hook** turned on in this cloud session (`core.hooksPath .githooks`) on Taylor's OK. It was off; a session on the PC should check its own clone.
+- **Branches left on GitHub:** cloud sessions may not delete branches, so six merged branches remain. Listed under "Housekeeping for a local session" in the queue, for a session on Taylor's PC.
+
+## 2026-12-17: accepted unless feedback; W-30 drafted
+
+- **Acceptance changed** on Taylor's word: "most everything should be accepted unless I provide feedback on it." Everything released is now accepted; acceptance scripts are optional ([decision 0009](decisions/0009-accepted-unless-feedback.md)). 24 queue items moved from Awaiting owner to Accepted; 102 requirements from verified or built to accepted; KF-08 stays planned (W-02 not done).
+- **Tracking feature use** (reading backups, or a log inside the app) was offered and dropped: Taylor's feedback replaces it.
+- **W-30 sick and rest days** added (KF-20, R-20.1 to R-20.6) and spec drafted with Taylor's answers: sick days never count against you and keep the streak; resting doesn't keep the streak; future days can be marked; recovery suggestions on resting days only. Six defaults wait for Taylor's OK.
+- **Ideas log started** (`docs/ideas.md`): easing back in after a sick day, which Taylor doesn't expect to want.
+- Noted: the queue's Delivered notes for W-23 and W-28 said "not released yet", but both are in v0.13.0.
+
 ## 2026-12-01 (evening): v0.12.0 released
 
 - On Taylor's "Yes release it": release PR #86 (dev into main, merge commit), tag v0.12.0 pushed, Pages deploy run 46725119940 succeeded. The live bundle contains "Kettlebell (general)" and "set by hand".

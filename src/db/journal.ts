@@ -1,4 +1,4 @@
-import type { DayNote, WorkoutDB } from './db';
+import type { DayKind, DayNote, WorkoutDB } from './db';
 import { ValidationError } from './errors';
 
 /** Journal (W-09): a free-text note on each workout, and a day note with three 1–5 ratings. */
@@ -19,7 +19,7 @@ export async function getDayNote(db: WorkoutDB, date: string): Promise<DayNote> 
   return (await db.dayNotes.get(date)) ?? emptyDayNote(date);
 }
 
-const isEmpty = (d: DayNote) => d.energy === null && d.sleep === null && d.soreness === null && d.note.trim() === '';
+const isEmpty = (d: DayNote) => d.energy === null && d.sleep === null && d.soreness === null && d.note.trim() === '' && !d.dayKind;
 
 /**
  * Change part of a day's note. A note left with nothing in it is removed, so
@@ -31,6 +31,9 @@ export async function saveDayNote(db: WorkoutDB, date: string, patch: Partial<Om
     if (v !== undefined && v !== null && !(Number.isInteger(v) && v >= 1 && v <= 5)) {
       throw new ValidationError('Ratings go from 1 to 5.');
     }
+  }
+  if (patch.dayKind !== undefined && patch.dayKind !== null && patch.dayKind !== 'sick' && patch.dayKind !== 'rest') {
+    throw new ValidationError('A day is marked sick or resting.');
   }
   await db.transaction('rw', db.dayNotes, async () => {
     const next = { ...(await getDayNote(db, date)), ...patch, date };
@@ -59,9 +62,30 @@ export function nextRating(current: number | null, tapped: number): number | nul
 export async function datesWithNotes(db: WorkoutDB, dates: string[]): Promise<Set<string>> {
   if (dates.length === 0) return new Set();
   const out = new Set<string>();
-  for (const d of await db.dayNotes.where('date').anyOf(dates).toArray()) out.add(d.date);
+  // A sick or resting mark alone isn't a note (W-30): the calendar shows the mark itself.
+  for (const d of await db.dayNotes.where('date').anyOf(dates).toArray()) if (!isEmpty({ ...d, dayKind: null })) out.add(d.date);
   for (const s of await db.sessions.where('date').anyOf(dates).toArray()) {
     if (s.journalNote.trim()) out.add(s.date);
   }
+  return out;
+}
+
+/** Mark a date sick or resting, or clear the mark with null (W-30, R-20.1). Kept on the day note. */
+export async function setDayKind(db: WorkoutDB, date: string, kind: DayKind | null): Promise<void> {
+  await saveDayNote(db, date, { dayKind: kind });
+}
+
+/** The marks on the given dates (W-30). Dates without a mark are left out. */
+export async function dayKinds(db: WorkoutDB, dates: string[]): Promise<Map<string, DayKind>> {
+  const out = new Map<string, DayKind>();
+  if (dates.length === 0) return out;
+  for (const d of await db.dayNotes.where('date').anyOf(dates).toArray()) if (d.dayKind) out.set(d.date, d.dayKind);
+  return out;
+}
+
+/** The marks on every date from `from` to `to`, both included (W-30). */
+export async function dayKindsBetween(db: WorkoutDB, from: string, to: string): Promise<Map<string, DayKind>> {
+  const out = new Map<string, DayKind>();
+  for (const d of await db.dayNotes.where('date').between(from, to, true, true).toArray()) if (d.dayKind) out.set(d.date, d.dayKind);
   return out;
 }
