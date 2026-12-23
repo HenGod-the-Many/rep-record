@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 2026-12-23 (later): stale timer question closed; re-check reminder
+
+- The W-25 note still asked whether ticking a set should resume a paused timer. Taylor said yes again, but it was already decided on 2026-11-29 and built in #71 (`logSet` closes an open pause). Note corrected; no code change.
+- A one-off scheduled task on 2027-01-13 reminds Taylor to send a fresh backup for the W-22 accuracy re-check (`scripts/timing-report.mjs --predict`).
+
 ## 2026-12-23: v0.14.0 released
 
 - On Taylor's "Release it": release PR #104 (dev into main, merge commit `9ccf167`). The Pages deploy run 51237646688 succeeded. This session can't reach the live site, so the bundle wasn't checked.
