@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-23: v0.14.0 released
+
+- On Taylor's "Release it": release PR #104 (dev into main, merge commit `9ccf167`). The Pages deploy run 51237646688 succeeded. This session can't reach the live site, so the bundle wasn't checked.
+- Contains W-30 (sick and rest days) and the 17 December docs (decision 0009, ideas log). W-30 is Accepted under decision 0009; R-20.x accepted.
+- **Tag `v0.14.0` not on GitHub:** the git proxy cut off the tag push (three tries) and the API refused it. Added to the queue's housekeeping list for a session on the PC.
+- Fixed stale queue notes: W-23 and W-28 said "not released yet" but went out in v0.13.0.
+
 ## 2026-12-17 (evening): W-30 built
 
 - **Model:** `dayKind` on `DayNote` (no upgrade); `setDayKind`, `dayKinds`; `dayStatuses` gains sick and resting (a finished workout still wins); `planAdherence` leaves out sick days' workouts unless one was finished; `weekStreak` lets a sick week hold the streak without adding to it; `src/db/recovery.ts` holds the spec's rules.

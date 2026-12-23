@@ -21,6 +21,9 @@ these, then delete each line.
   `fix/gear-and-tabbar` (#78), `fix/prefill-after-failure` (#76).
   `git push origin --delete <branch>` for each; check first that no open pull
   request uses it.
+- **Push the `v0.14.0` tag** (cloud sessions may not push tags). The release
+  merge is `9ccf167` on `main` ("Release v0.14.0 (#104)"):
+  `git fetch origin && git tag -a v0.14.0 -m "W-30 sick and rest days; accepted-unless-feedback (decision 0009)" 9ccf167 && git push origin v0.14.0`.
 - **Turn on the commit hook on the PC** if it isn't:
   `git config core.hooksPath` should print `.githooks`; if not, run
   `git config core.hooksPath .githooks` (Taylor OK'd this 2026-12-17).
@@ -68,7 +71,7 @@ these, then delete each line.
 | 23d | W-27 | General calisthenics and kettlebell workouts and warm-ups, logged by duration | KF-18, R-18.1–R-18.4 | [W-27](specs/W-27-general-sessions.md) | W-15, W-16 | yes | Accepted | Asked by Taylor 2026-11-30. Spec approved by Taylor 2026-12-01 with the five default answers. Taylor OK'd updating 8 older tests to expect the new items ("Yes, update them"). Built and reviewed 2026-12-01 (Accept, no must-fix) |
 | 23e | W-28 | Progression advice v2: quiet unless there is something to do, NSCA 2-for-2 and RPE rules, stall reset, Conservative / Standard / Aggressive setting | R-06.9–R-06.12 (new), R-06.5–R-06.7 (changed) | [W-28](specs/W-28-progression-v2.md) | W-21 | no | Accepted | From Taylor's request 2026-12-14 and the [adversarial review](reviews/2026-12-14-progression-and-balance.md). Spec approved by Taylor 2026-12-14 ("Yes, build W-28"). Built 2026-12-14 |
 | 23f | W-29 | Balance v2: cardio as moderate-equivalent minutes against 150 a week, strength days against 2, activity types | not yet | not yet (outline in the review) | W-23 | yes | Not ready | Proposed in the 2026-12-14 review; needs Taylor's yes before a spec |
-| 24 | W-30 | Sick and rest days: mark any date sick or resting; sick days never count against you, rest days get recovery suggestions | KF-20, R-20.1–R-20.6 | [W-30](specs/W-30-sick-and-rest-days.md) | W-09 | yes | Awaiting owner | Asked by Taylor 2026-12-17 with four answers (in the spec). Spec approved by Taylor 2026-12-17 with the six defaults ("Agree with all your decisions"). Built 2026-12-17; waits for the next release |
+| 24 | W-30 | Sick and rest days: mark any date sick or resting; sick days never count against you, rest days get recovery suggestions | KF-20, R-20.1–R-20.6 | [W-30](specs/W-30-sick-and-rest-days.md) | W-09 | yes | Accepted | Asked by Taylor 2026-12-17 with four answers (in the spec). Spec approved by Taylor 2026-12-17 with the six defaults ("Agree with all your decisions"). Built 2026-12-17; released as v0.14.0 on Taylor's OK (#104) |
 | 23 | W-24 | Recommendations: weak spots and improvements from the logs, short user surveys and other inputs | not yet | not yet | W-21, W-23 | no | Not ready | Pocketed by Taylor 2026-11-25 for later. Rules-based first; no backend, so no cloud AI unless Taylor decides otherwise |
 
 ## Delivered
@@ -78,7 +81,7 @@ A record of what each item delivered, newest first. All of it is accepted
 
 ### W-30: sick and rest days
 
-- Delivered in: one pull request to `dev`. Not released yet: waits for Taylor's OK.
+- Delivered in: #103 to `dev`; released as v0.14.0 on Taylor's OK (#104, deployed 2026-12-23).
 - Result: Home has **Not training today** → Sick or Resting. Any date's "…" menu has **Not training (sick or resting)…**, so future and past days can be marked too. A marked day says so at the top with **Clear**, and Home stops offering its workout. Calendar shows Sick (hatched) and Resting (filled), both in the key. A resting day gets a **Recovery** card with 2 to 4 suggestions (sleep, soreness, days in a row, hard sets, energy, then basics: protein in grams from your bodyweight, water, an easy walk). A sick day gets none.
 - Counting: a sick day's planned workouts leave adherence, and a sick week keeps the streak alive without adding a week. Resting changes neither. Marks are saved on the day note, so they're in backups (no database upgrade).
 - Evidence: `npm run check` 471 tests (19 in `src/db/sickrest.test.ts`; breaking the sick-day rules fails 5 of them); contrast script 0 failing pairs; screenshots in `docs/evidence/w30/`.
@@ -86,7 +89,7 @@ A record of what each item delivered, newest first. All of it is accepted
 
 ### W-28: progression advice v2
 
-- Delivered in: one pull request to `dev` (feature/w28-progression-v2). Not released yet: waits for Taylor's OK.
+- Delivered in: one pull request to `dev` (feature/w28-progression-v2). Released as v0.13.0.
 - Result: the logging card now speaks only when there is something to do: add weight ("Today: try 195 lb", with a **Use 195 lb** button that fills today's unlogged rows), add reps (light dumbbells, where one jump is over 10%), or reset after a stall ("reset to 112.5–120 lb and build back"). A normal day shows nothing. History still says where you are ("On track: …"). Settings → Progression advice: Off / Conservative / Standard / Aggressive, and Smallest weight jump. The forecast now starts from your latest real estimate and ignores light days and sets over 10 reps.
 - Rules: Conservative = 2 sessions in a row at the top of the range, effort 8 or less (NSCA 2-for-2); Standard = 1 session, effort 9 or less; Aggressive = 1 session at any effort, as long as no set went to failure. Increase 2.5% upper body, 5% lower body (5% and 10% on Aggressive), rounded up to the jump. After 3 sessions with no more reps (2 Aggressive, 4 Conservative), a reset to a range 10–15% lighter in 2.5 lb steps ("reset to 112.5–120 lb"; a 15 lb lateral raise gets 12.5 lb), so you pick what your equipment allows.
 - Evidence: 452 tests (50 in `src/db/progression.test.ts`; probe cases A to O are known-answer tests); acceptance-reviewer: Accept after fixes (two documentation fixes, made); the reset range change (2026-12-14) re-reviewed: Accept after doc fixes, made. R-06.5 to R-06.7 and R-06.9 to R-06.12 verified; screenshots in `docs/evidence/w28/`.
@@ -97,7 +100,7 @@ A record of what each item delivered, newest first. All of it is accepted
 
 ### W-23: strength vs cardio balance
 
-- Delivered in: one pull request to `dev` (feature/w23-balance). Not released yet: waits for Taylor's OK.
+- Delivered in: one pull request to `dev` (feature/w23-balance). Released as v0.13.0.
 - Result: Progress has a **Balance** section after Trends: "This week: Strength 30 min · Cardio 45 min · 60% cardio", the last 8 weeks as stacked bars (strength orange, cardio grey), and "Overall: Strength 4 h · Cardio 3 h". Cardio is every activity except Calisthenics and Kettlebell; strength is the rest of each workout's minutes, so the two add up to Home's minutes exercised.
 - Evidence: `npm run check` 429 tests (14 in `src/db/balance.test.ts`); screenshots in `docs/evidence/w23/`; acceptance-reviewer: Accept, no must-fix. R-19.1 to R-19.4 verified.
 - Choices to know: an activity of your own named "Kettlebell" or "Calisthenics" also counts as strength. Each week's bar is rounded on its own, so the bars may not add up exactly to Overall.
