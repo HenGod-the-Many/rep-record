@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Exercise, type PlanExercise, type Session, type SetLog } from '../db/db';
 import { caloriesFor, distanceUnit, formatDistance, formatDuration, fromShownDistance, lastActivity, logActivity, toShownDistance } from '../db/activities';
@@ -70,6 +70,33 @@ export function ActivityCard(props: { session: Session; entry: PlanExercise; exe
       setError,
     );
 
+  // Once logged, a change saves by itself, like everywhere else in the app (W-31).
+  const touched = useRef(false);
+  const latest = useRef(save);
+  latest.current = save;
+  const logged = !!log;
+  useEffect(() => {
+    if (!touched.current || !logged) return;
+    const id = window.setTimeout(() => {
+      touched.current = false;
+      void latest.current();
+    }, 700);
+    return () => window.clearTimeout(id);
+  }, [minutes, distance, effort, hr, kcal, logged]);
+  useEffect(
+    () => () => {
+      // Leaving the screen inside that moment still saves.
+      if (touched.current && loggedNow.current) void latest.current();
+    },
+    [],
+  );
+  const loggedNow = useRef(logged);
+  loggedNow.current = logged;
+  const change = (set: () => void) => {
+    touched.current = true;
+    set();
+  };
+
   const lastLine = last
     ? `last: ${formatDuration(last.parts[0]?.seconds ?? 0)}${last.distanceMi ? ` · ${formatDistance(last.distanceMi, unit)}` : ''}${last.difficulty ? ` · effort ${last.difficulty}/10` : ''}`
     : `target ${formatTargets(entry, 'activity', unit)}`;
@@ -88,25 +115,25 @@ export function ActivityCard(props: { session: Session; entry: PlanExercise; exe
       )}
       <div className="activity-head">
         <p className="small-print muted">{lastLine}</p>
-        <button className={`check-btn${log ? ' done' : ''}`} aria-label={log ? 'Update activity' : 'Log activity'} onClick={save}><Icon name="check" strong /></button>
+        <button className={`check-btn${log ? ' done' : ''}`} aria-label={log ? 'Update activity' : 'Log activity'} onClick={() => { touched.current = false; void save(); }}><Icon name="check" strong /></button>
       </div>
       <div className="activity-row">
         <div className="stepper-box">
-          <button className="step-btn" aria-label="5 minutes less" onClick={() => setMinutes(step(minutes, -5, 1))}><Icon name="minus" size={20} strong /></button>
+          <button className="step-btn" aria-label="5 minutes less" onClick={() => change(() => setMinutes(step(minutes, -5, 1)))}><Icon name="minus" size={20} strong /></button>
           <label className="step-value">
-            <input inputMode="decimal" aria-label="Minutes" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
+            <input inputMode="decimal" aria-label="Minutes" value={minutes} onChange={(e) => change(() => setMinutes(e.target.value))} />
             <span className="step-unit">min</span>
           </label>
-          <button className="step-btn" aria-label="5 minutes more" onClick={() => setMinutes(step(minutes, 5, 1))}><Icon name="plus" size={20} strong /></button>
+          <button className="step-btn" aria-label="5 minutes more" onClick={() => change(() => setMinutes(step(minutes, 5, 1)))}><Icon name="plus" size={20} strong /></button>
         </div>
         {exercise.hasDistance && (
           <div className="stepper-box">
-            <button className="step-btn" aria-label="Less distance" onClick={() => setDistance(step(distance, -0.5, 0))}><Icon name="minus" size={20} strong /></button>
+            <button className="step-btn" aria-label="Less distance" onClick={() => change(() => setDistance(step(distance, -0.5, 0)))}><Icon name="minus" size={20} strong /></button>
             <label className="step-value">
-              <input inputMode="decimal" aria-label={`Distance in ${distanceUnit(unit)}`} value={distance} onChange={(e) => setDistance(e.target.value)} />
+              <input inputMode="decimal" aria-label={`Distance in ${distanceUnit(unit)}`} value={distance} onChange={(e) => change(() => setDistance(e.target.value))} />
               <span className="step-unit">{distanceUnit(unit)}</span>
             </label>
-            <button className="step-btn" aria-label="More distance" onClick={() => setDistance(step(distance, 0.5, 0))}><Icon name="plus" size={20} strong /></button>
+            <button className="step-btn" aria-label="More distance" onClick={() => change(() => setDistance(step(distance, 0.5, 0)))}><Icon name="plus" size={20} strong /></button>
           </div>
         )}
       </div>
@@ -134,7 +161,7 @@ export function ActivityCard(props: { session: Session; entry: PlanExercise; exe
           <div className="diff-picker" role="group" aria-label="Effort, 1 easy to 10 all-out">
             <div className="diff-grid">
               {Array.from({ length: 10 }, (_, i) => i + 1).map((d) => (
-                <button key={d} className={effort === d ? 'active' : ''} aria-pressed={effort === d} onClick={() => setEffort(effort === d ? null : d)}>{d}</button>
+                <button key={d} className={effort === d ? 'active' : ''} aria-pressed={effort === d} onClick={() => change(() => setEffort(effort === d ? null : d))}>{d}</button>
               ))}
             </div>
             <div className="diff-foot muted"><span>Effort: 1 easy · 10 all-out</span></div>
@@ -142,19 +169,20 @@ export function ActivityCard(props: { session: Session; entry: PlanExercise; exe
           <div className="field-pair">
             <label className="field">
               <span>Avg heart rate</span>
-              <input inputMode="numeric" value={hr} placeholder="bpm" onChange={(e) => setHr(e.target.value)} />
+              <input inputMode="numeric" value={hr} placeholder="bpm" onChange={(e) => change(() => setHr(e.target.value))} />
             </label>
             <label className="field">
               <span>Calories</span>
-              <input inputMode="numeric" value={kcal} placeholder="kcal" onChange={(e) => setKcal(e.target.value)} />
+              <input inputMode="numeric" value={kcal} placeholder="kcal" onChange={(e) => change(() => setKcal(e.target.value))} />
             </label>
           </div>
-          <p className="small-print muted">Leave calories empty to see an estimate from your bodyweight. Tap ✓ to save changes.</p>
+          <p className="small-print muted">Leave calories empty to see an estimate from your bodyweight.{log ? '' : ' Tap ✓ to log it.'}</p>
         </div>
       )}
       {controls && (
         <div className="card-foot">
           <MoveButtons name={exercise.name} controls={controls} />
+          {controls.onRemove && <button className="ui-text-btn danger" onClick={controls.onRemove}>Remove</button>}
         </div>
       )}
       <ErrorText message={error} />

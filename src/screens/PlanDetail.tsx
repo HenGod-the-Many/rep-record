@@ -8,6 +8,7 @@ import type { Unit } from '../db/units';
 import { dateOfCopy, saveCopyAsNewPlan, updatePlanEverywhere } from '../db/reschedule';
 import { formatDate } from '../db/dates';
 import { navigate } from '../router';
+import { confirmSheet } from '../ui/overlays';
 import { attempt, ErrorText, Header, RenameField, RoundsStepper } from './common';
 import { Icon } from '../ui/icons';
 import { MoreMenu } from '../ui/components';
@@ -73,7 +74,7 @@ export function PlanDetail({ planId, backTo }: { planId: string; backTo?: string
   const fromScratch = plan.hidden && !plan.sourcePlanId;
 
   const keepEverywhere = async () => {
-    if (!window.confirm(`Replace ${sourceName}'s exercises everywhere with this version? This can't be undone.`)) return;
+    if (!(await confirmSheet({ title: `Update ${sourceName} everywhere?`, body: `Its exercises are replaced with this version. This can't be undone.`, confirm: 'Update everywhere', danger: true }))) return;
     if (await attempt(() => updatePlanEverywhere(db, planId), setError)) navigate(back);
   };
   const keepAsNew = async () => {
@@ -87,7 +88,7 @@ export function PlanDetail({ planId, backTo }: { planId: string; backTo?: string
   };
 
   const remove = async () => {
-    if (!window.confirm(`Delete the workout "${plan.name}"? It is removed from your programs (a day left with nothing becomes rest), dates you set to only this workout go back to the program, and logged sets are kept.`)) return;
+    if (!(await confirmSheet({ title: `Delete ${plan.name}?`, body: 'It is removed from your programs (a day left with nothing becomes rest), and dates you set to only this workout go back to the program. Logged sets are kept.', confirm: 'Delete workout', danger: true }))) return;
     await deletePlan(db, planId);
     navigate('/plans');
   };

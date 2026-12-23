@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { navigate } from '../router';
+import { goBack } from '../router';
 import { ValidationError } from '../db/errors';
 import { Icon } from '../ui/icons';
 
@@ -7,7 +7,7 @@ export function Header(props: { title: string; back?: string; action?: ReactNode
   return (
     <header className="header">
       {props.back ? (
-        <button className="header-back" onClick={() => navigate(props.back!)} aria-label="Back">
+        <button className="header-back" onClick={() => goBack(props.back!)} aria-label="Back">
           ‹ Back
         </button>
       ) : (
@@ -52,6 +52,8 @@ export interface SlotControls {
   onFold?: () => void;
   /** Called when a set of a finished exercise is rated, to fold it. */
   onComplete?: () => void;
+  /** Present on an exercise added to this workout only, while it has no sets (W-31). */
+  onRemove?: () => void;
 }
 
 /** ▲ ▼ for putting an exercise where it was really done. This workout only. */

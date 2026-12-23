@@ -243,7 +243,6 @@ input:not([type='checkbox']) {
   min-height: 58px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
   padding: 3px 2px; display: flex; flex-direction: column; align-items: center; gap: 1px; overflow: hidden;
 }
-.cal-cell.other { opacity: 0.4; }
 .cal-cell.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .cal-num { font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; gap: 2px; }
 .cal-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; }
@@ -603,6 +602,10 @@ input:not([type='checkbox']), .select { border-width: 1.5px; }
 .day-mark-choose .button-row { margin: 8px 0; }
 .cal-cell.today { box-shadow: inset 0 0 0 2px var(--accent); border-color: var(--accent); }
 .cal-check { margin: -1px 0; }
+/* Days of the months around: no box, quieter text (fading them made the text too faint to read). */
+.cal-cell.other, .cal-cell.other.is-done { background: none; border-color: transparent; color: var(--soft); }
+.cal-cell.other .cal-label, .cal-cell.other.is-done .cal-label { color: var(--soft); }
+.cal-cell.other .cal-dot, .cal-cell.other .cal-note { background: var(--soft); }
 .cal-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 12px 0 6px; font-size: 0.8rem; color: var(--soft); }
 .cal-legend li { display: flex; align-items: center; gap: 6px; }
 .cal-swatch { display: inline-block; width: 18px; height: 14px; border-radius: 4px; border: 1px solid var(--hairline); }
@@ -653,3 +656,93 @@ input:not([type='checkbox']), .select { border-width: 1.5px; }
 /* Screen measurements (hotfix v0.12.1): remove with ScreenCheck once the tab bar is fixed. */
 .screen-check { margin-top: 16px; }
 .screen-check pre { white-space: pre-wrap; word-break: break-word; font-size: 0.8rem; line-height: 1.4; margin: 8px 0 12px; }
+
+/* ---- W-31: use tests and everyday workout features ---- */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The logging screen holds its own place when a card folds, so Safari and Chrome behave the same. */
+.content { overflow-anchor: none; }
+
+/* Rest timer and the way back to an open workout, above the tabs. */
+.rest-bar, .open-bar {
+  position: relative; width: 100%; display: flex; align-items: center; gap: 8px; min-height: 60px; overflow: hidden;
+  padding: 6px max(12px, calc((100% - 640px) / 2 + 12px)); background: var(--hero); color: var(--hero-ink); border: 0; text-align: left;
+}
+.rest-fill { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--accent); transform-origin: left; transition: transform 250ms linear; }
+.rest-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.rest-bar .timer-label { color: var(--hero-soft); }
+.rest-clock { font-family: var(--font-display); font-weight: 700; font-size: 1.75rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.rest-bar button { min-width: 56px; min-height: 48px; padding: 0 10px; border: 1.5px solid var(--hero-soft); border-radius: 14px; background: none; color: var(--hero-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.open-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.open-name { font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; line-height: 1.05; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.open-sub { font-size: 0.8rem; color: var(--hero-soft); }
+.open-go { font-weight: 700; }
+.rest-bar :focus-visible, .open-bar:focus-visible { outline-color: var(--hero-ink); outline-offset: -4px; }
+
+/* Logging */
+.record-tag { background: var(--accent); color: var(--on-accent); }
+.plates-line { margin: 6px 2px 0; font-size: 0.85rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+.setup-note { width: 100%; min-height: 44px; margin: 6px 0 0; padding: 8px 12px; text-align: left; background: var(--surface-2); border: 0; border-radius: 10px; color: var(--ink); font-size: 0.9rem; overflow-wrap: anywhere; }
+.add-exercise { margin: 0 0 12px; }
+.log-current { scroll-margin-top: calc(env(safe-area-inset-top) + 104px); }
+.card-foot .add-set { margin-top: 0; }
+.set-row .error { margin: 6px 2px 0; font-weight: 600; }
+
+/* Summary after Finish */
+.done-compare { margin: -10px 0 22px; color: var(--soft); }
+.done-actions { display: grid; gap: 10px; margin: 16px 0 0; }
+
+/* Muscle filter, sets by muscle */
+.muscle-chips { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 10px; padding: 2px 16px; scrollbar-width: none; }
+.muscle-chips::-webkit-scrollbar { display: none; }
+.muscle-chips button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 0.9rem; font-weight: 600; }
+.muscle-chips button.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.muscle-list { list-style: none; width: 100%; margin: 6px 0; padding: 0; display: grid; gap: 4px; }
+.muscle-list li { display: grid; grid-template-columns: 6.2em 1fr 2ch; align-items: center; gap: 10px; }
+.muscle-name { font-size: 0.9rem; overflow-wrap: anywhere; }
+.muscle-track { position: relative; height: 12px; border-radius: 6px; background: var(--surface-2); }
+.muscle-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--accent); }
+.muscle-before { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -2px; background: var(--ink); }
+.muscle-sets { font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Charts you can read a point on */
+.chart svg { display: block; touch-action: pan-y; cursor: crosshair; }
+.chart-cursor { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; }
+/* Focus shows on the reading line itself: a box around the chart would appear at every tap. */
+.chart svg:focus, .chart svg:focus-visible { outline: none; }
+.chart svg:focus-visible .chart-cursor { stroke: var(--ink); stroke-width: 2; stroke-dasharray: none; }
+.chart-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 0 4px; min-height: 1.6em; font-size: 0.9rem; }
+.chart-read i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.chart-read strong { font-variant-numeric: tabular-nums; }
+
+/* Settings */
+.segmented.five { grid-template-columns: repeat(5, 1fr); }
+.switch-label > span { display: block; }
+.switch-label input { flex: none; }
+.switch-note { display: block; }
+section[aria-label='During a workout'] { margin: 28px 0; }
+section[aria-label='During a workout'] h2 { font-size: 1.4rem; margin: 0 0 14px; }
+section[aria-label='During a workout'] .switch-label { margin: 0 0 10px; }
+.plates-field { margin-top: 14px; }
+
+/* Smaller fixes from the use tests */
+.section-head h2.ui-section-label { font-family: var(--font-text); font-size: 0.77rem; letter-spacing: 0.08em; line-height: inherit; }
+.stat-card .small-print { margin: 0; }
+.card > .small-print, .day-note .small-print { margin-left: 0; margin-right: 0; }
+.section-head .ui-text-btn { margin-right: -8px; }
+.progress-section > .ui-text-btn, .after-section .ui-text-btn { margin-left: -8px; }
+.after-section { margin: -18px 0 18px; }
+.home-program { margin: -10px 0 14px; }
+.finished-banner { margin: 12px 0; }
+.pr-date { flex: none; white-space: nowrap; }
+.pr-row { gap: 12px; }
+.record strong { text-align: right; }
+.record .small-print { margin-right: 0; margin-top: 0; }
+.group-maker .button-row { grid-template-columns: 1fr 1fr; }
+/* While a group is being made, that is the one main action. */
+.group-maker ~ .btn-primary { display: none; }
+.home-edit { flex-wrap: wrap; }
+.move-row { grid-template-columns: minmax(0, 1fr) 44px 44px 44px; }
+.move-main { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 359px) {
+  .rating-row { grid-template-columns: 1fr; gap: 4px; }
+}

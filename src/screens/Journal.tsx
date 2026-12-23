@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { getDayNote, RATINGS, saveDayNote, setSessionNote, tapDayRating, type Rating } from '../db/journal';
+import { todayLocal } from '../db/dates';
 import { ErrorText } from './common';
 
 /**
@@ -119,7 +120,7 @@ export function DayNoteSection({ date }: { date: string }) {
         </div>
       ))}
       <p className="small-print muted">1 = low, 5 = high. Tap a chosen number again to clear it.</p>
-      <AutoSaveText key={date} label="Notes" value={note.note} placeholder="Anything about today" onSave={(t) => saveDayNote(db, date, { note: t })} />
+      <AutoSaveText key={date} label="Notes" value={note.note} placeholder={date === todayLocal() ? 'Anything about today' : 'Anything about this day'} onSave={(t) => saveDayNote(db, date, { note: t })} />
       <ErrorText message={error} />
     </section>
   );

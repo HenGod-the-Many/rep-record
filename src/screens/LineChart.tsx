@@ -1,4 +1,5 @@
-import { daysBetween } from '../db/dates';
+import { useState } from 'react';
+import { daysBetween, formatDate } from '../db/dates';
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -26,9 +27,11 @@ const COLORS = ['var(--accent)', 'var(--chart-2)'];
  * A small chart drawn as SVG (no chart library), shared by exercise history
  * (W-08) and body metrics (W-11). The x axis is spaced by real time. With
  * `gapDays`, a line is broken where two points are further apart than that,
- * so a long gap in entries shows as a gap.
+ * so a long gap in entries shows as a gap. Tap or drag across it to read a
+ * point; until then the newest one is read out (W-31).
  */
 export function LineChart({ points, series, unitLabel, gapDays }: { points: Point[]; series: Series[]; unitLabel: string; gapDays?: number }) {
+  const [picked, setPicked] = useState<string | null>(null);
   const W = 340;
   const H = 180;
   const pad = { l: 44, r: 8, t: 10, b: 24 };
@@ -67,9 +70,51 @@ export function LineChart({ points, series, unitLabel, gapDays }: { points: Poin
     return out;
   };
 
+  const at = points.find((p) => p.date === picked) ?? points[points.length - 1];
+  const read = (p: Point) => series.map((s, i) => (p.values[i] === null ? null : `${s.label} ${Math.round(p.values[i]! * 100) / 100}${unitLabel ? ` ${unitLabel}` : ''}`)).filter(Boolean).join(', ');
+  const pick = (e: { currentTarget: SVGSVGElement; clientX: number }) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - box.left) / box.width) * W;
+    const near = points.reduce((a, b) => (Math.abs(x(b.date) - px) < Math.abs(x(a.date) - px) ? b : a));
+    setPicked(near.date);
+  };
+  const byKey = (d: -1 | 1) => {
+    const i = points.indexOf(at) + d;
+    if (points[i]) setPicked(points[i].date);
+  };
+
   return (
     <figure className="chart">
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Progress chart">
+      <p className="chart-read" aria-live="polite">
+        <span className="muted">{formatDate(at.date)}</span>
+        {series.map((s, i) =>
+          at.values[i] === null ? null : (
+            <strong key={s.label}>
+              <i style={{ background: COLORS[i] }} /> {Math.round(at.values[i]! * 100) / 100}
+              {unitLabel ? ` ${unitLabel}` : ''}
+            </strong>
+          ),
+        )}
+      </p>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        width="100%"
+        role="slider"
+        tabIndex={0}
+        aria-label="Progress chart, one point per day"
+        aria-valuemin={1}
+        aria-valuemax={points.length}
+        aria-valuenow={points.indexOf(at) + 1}
+        aria-valuetext={`${formatDate(at.date)}: ${read(at)}`}
+        onPointerDown={pick}
+        onPointerMove={(e) => (e.pointerType !== 'mouse' || e.buttons > 0) && pick(e)}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          e.preventDefault();
+          byKey(e.key === 'ArrowLeft' ? -1 : 1);
+        }}
+      >
+        <line x1={x(at.date)} x2={x(at.date)} y1={pad.t} y2={H - pad.b} className="chart-cursor" />
         {[lo, (lo + hi) / 2, hi].map((v, i) => (
           <g key={i}>
             <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} className="chart-grid" />
@@ -89,7 +134,7 @@ export function LineChart({ points, series, unitLabel, gapDays }: { points: Poin
             {s.style !== 'line' &&
               points
                 .filter((p) => p.values[si] !== null)
-                .map((p) => <circle key={p.date} cx={x(p.date)} cy={y(p.values[si]!)} r={3} fill={COLORS[si]} />)}
+                .map((p) => <circle key={p.date} cx={x(p.date)} cy={y(p.values[si]!)} r={p === at ? 5 : 3} fill={COLORS[si]} />)}
           </g>
         ))}
         {[...new Set(labelIdx)].map((i) => (

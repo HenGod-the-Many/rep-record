@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import { formatMonth, monthGrid, shiftMonth, todayLocal, weekdayName } from '../db/dates';
+import { formatDate, formatMonth, monthGrid, shiftMonth, todayLocal, weekdayName } from '../db/dates';
 import { getWeekStart, loadCalendar, resolveFrom } from '../db/schedule';
 import { dayStatuses, type DayStatus } from '../db/dayStatus';
 import { navigate } from '../router';
@@ -41,7 +41,7 @@ export function Calendar({ month }: { month: string }) {
         <IconButton icon="chevron-right" label="Next month" onClick={() => go(shiftMonth(month, 1))} />
       </div>
       {data && (
-        <div className="cal-grid" role="grid">
+        <div className="cal-grid" role="group" aria-label={formatMonth(month)}>
           {Array.from({ length: 7 }, (_, i) => (
             <div key={i} className="cal-head">{weekdayName((data.weekStart + i) % 7)}</div>
           ))}
@@ -54,7 +54,7 @@ export function Calendar({ month }: { month: string }) {
               <button
                 key={d.date}
                 className={cls}
-                aria-label={`${d.date}${d.date === today ? ' (today)' : ''}: ${what}${SPOKEN[st]}${d.overridden ? ', changed by hand' : ''}${data.notes.has(d.date) ? ', has a note' : ''}`}
+                aria-label={`${formatDate(d.date)}${d.date === today ? ' (today)' : ''}: ${what}${SPOKEN[st]}${d.overridden ? ', changed by hand' : ''}${data.notes.has(d.date) ? ', has a note' : ''}`}
                 onClick={() => navigate(`/day/${d.date}?back=${encodeURIComponent(`/calendar?m=${month}`)}`)}
               >
                 <span className="cal-num">

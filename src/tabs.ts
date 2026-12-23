@@ -21,10 +21,10 @@ export const TABS: Tab[] = [
 ];
 
 const SECTIONS: Record<TabKey, string[]> = {
-  home: ['', 'today', 'settings', 'log'],
+  home: ['', 'today', 'settings', 'log', 'done'],
   calendar: ['calendar', 'day', 'move'],
   library: ['library', 'splits', 'plans', 'pick', 'warmups', 'exercises'],
-  progress: ['body'],
+  progress: ['body', 'workouts'],
 };
 
 function sectionTab(section: string): TabKey {
