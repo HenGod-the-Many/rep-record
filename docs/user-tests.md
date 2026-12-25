@@ -7,7 +7,7 @@ whole program runs again with one command.
 
 ## Run it
 
-- `npm run e2e`: builds the app and runs every test (31 tests, about a minute).
+- `npm run e2e`: builds the app and runs every test (33 tests, about a minute).
 - `npx playwright test mistakes`: one file. Add `--headed` to watch, or
   `--ui` to step through.
 - A failed test leaves a screenshot in `screenshots-tmp/e2e/`.
@@ -40,14 +40,17 @@ Only a phone can show these. Worth a look on the iPhone after a release:
 4. Swipe back from History: is the workout where you left it?
 5. VoiceOver through one set.
 
+With no signal, the app was also checked in WebKit with its server shut down
+(2026-12-25): it opened, logged a set and kept it.
+
 The tests run in Chromium. `test.yml` also tries them in WebKit, the engine
 behind Safari, without failing the pull request; make it required once it has
 passed on GitHub a few times.
 
 ## Found by hand, 2026-12-23
 
-Found by using the app this way: v0.14.0 first, then the new build (3 and 13
-showed up there). All are fixed in W-31.
+Found by using the app this way: v0.14.0 first, then the new build (3, 13 and
+23 showed up there). All are fixed in W-31.
 
 | # | What happened | Now |
 |---|---|---|
@@ -63,7 +66,7 @@ showed up there). All are fixed in W-31.
 | 10 | A missed day could not be logged afterwards | **Log this workout** on the day |
 | 11 | Back from History opened the workout at the top | It opens where you were |
 | 12 | Rating the last set folded the card and jumped past the next exercise | The next exercise comes up |
-| 13 | A card folding above moved the set under your thumb | The set stays put |
+| 13 | A card folding above moved the set under your thumb; in Safari's engine still about one time in three after the first fix | The set stays put (50 tries in a row in WebKit) |
 | 14 | Monday said "-100% on last week" | Compared with the same days of last week |
 | 15 | New workouts were always "Morning" | The part of the day it is |
 | 16 | "Reset to the program" was offered with no program | Only with one |
@@ -73,4 +76,5 @@ showed up there). All are fixed in W-31.
 | 20 | Estimated 1-rep max read "221.67 lb" | Whole numbers |
 | 21 | Days of other months in the calendar were too faint to read; days were spoken as "2026-12-21" | Readable, and spoken "Mon 21 Dec" |
 | 22 | Dates from last year looked like this year's | They show the year |
-| 23 | Small things: misaligned buttons, a heading bigger than the rest, cards shown twice on Progress, a wrapped button, "Anything about today" on other days | Fixed |
+| 23 | A number typed the instant a set appeared was wiped (found by the first WebKit run) | It is kept |
+| 24 | Small things: misaligned buttons, a heading bigger than the rest, cards shown twice on Progress, a wrapped button, "Anything about today" on other days | Fixed |

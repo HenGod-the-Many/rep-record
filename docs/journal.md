@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-25: W-31, what Safari's engine found
+
+- **First WebKit run on GitHub (#107): 28 of 31 passed.** The three failures:
+  - **The set you tap jumped** when a card above folded. Real, about one time in three: the code that holds the place took its own scroll for the user's. It now tells scrolling and layout changes apart. 0 of 50 tries after the fix, 12 of 32 before.
+  - **No warning for 99999.** Not a Safari problem: a number box reset itself just after it appeared, wiping anything typed in that instant. Fixed; a person would hardly have hit it.
+  - **Reload with no signal.** The browser's "offline" switch, not the app: with the server really shut down it works in WebKit. The test now does that.
+- **WebKit without GitHub:** Ubuntu's `webkit2gtk-driver` package runs a real WebKit in a cloud session (Playwright can't drive it, a small WebDriver script can).
+- Two new tests; both fail on the build before the fix.
+
 ## 2026-12-23 (evening): W-31 user tests and everyday workout features
 
 - **Taylor asked** for a full use test of the whole app, fixes for everything found, and what people expect of a workout app. No spec; the list is in [user-tests.md](user-tests.md).

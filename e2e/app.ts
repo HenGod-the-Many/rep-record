@@ -41,6 +41,11 @@ export class App {
   get content(): Locator {
     return this.page.locator('.content');
   }
+  /** Start today's planned workout, and wait for last time's numbers as a person would. */
+  async startPlanned() {
+    await this.button('Start workout').click();
+    await expect(this.current.getByLabel('Reps, set 1', { exact: true }).first()).not.toHaveValue('');
+  }
   /** Tap a set's ✓. */
   async tap(n: number) {
     await this.current.getByLabel(`Log set ${n}`, { exact: true }).click();

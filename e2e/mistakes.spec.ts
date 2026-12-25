@@ -6,7 +6,7 @@ test.describe('Riley makes mistakes', () => {
   });
 
   test('starts the wrong workout: discard, and undo that too', async ({ app, page }) => {
-    await app.button('Start workout').click();
+    await app.startPlanned();
     await app.tickSet(1);
     await app.menu('Discard workout…');
     await expect(app.sheet).toContainText('its 1 logged set will be removed');
@@ -18,7 +18,7 @@ test.describe('Riley makes mistakes', () => {
   });
 
   test('deletes a set by accident and gets it back', async ({ app }) => {
-    await app.button('Start workout').click();
+    await app.startPlanned();
     await app.tickSet(1);
     await app.current.getByLabel('Delete set 1').click();
     await expect(app.current.getByLabel('Log set 1', { exact: true })).toBeVisible();
@@ -27,15 +27,40 @@ test.describe('Riley makes mistakes', () => {
   });
 
   test('types a weight nobody lifts', async ({ app }) => {
-    await app.button('Start workout').click();
+    await app.startPlanned();
     await app.current.getByLabel('Weight, set 1', { exact: true }).fill('99999');
     await app.tap(1);
     await expect(app.current.getByText('That weight is too high. Check the number.')).toBeInViewport();
     await expect(app.current.getByLabel('Set 1 logged')).toHaveCount(0);
   });
 
+  test('types the very moment the set appears, and keeps what was typed', async ({ app, page }) => {
+    await expect(app.button('Start workout')).toBeVisible();
+    await page.evaluate(async () => {
+      const find = () => document.querySelector<HTMLInputElement>('.log-current [aria-label="Weight, set 1"]');
+      const shown = new Promise<HTMLInputElement>((ok) => {
+        const watch = new MutationObserver(() => {
+          const box = find();
+          if (!box) return;
+          watch.disconnect();
+          ok(box);
+        });
+        watch.observe(document.body, { childList: true, subtree: true });
+      });
+      [...document.querySelectorAll('button')].find((b) => b.textContent === 'Start workout')!.click();
+      const box = await shown;
+      box.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, '180');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect(app.current.getByLabel('Reps, set 1', { exact: true })).not.toHaveValue('');
+    await expect(app.current.getByLabel('Weight, set 1', { exact: true })).toHaveValue('180');
+    await app.tickSet(1);
+    await expect(app.current.getByLabel('Weight, set 1', { exact: true })).toHaveValue('180');
+  });
+
   test('taps Finish too early', async ({ app, page }) => {
-    await app.button('Start workout').click();
+    await app.startPlanned();
     await app.button('Finish workout').click();
     await expect(app.sheet).toContainText('Nothing logged yet');
     await app.sheet.getByRole('button', { name: 'Keep going' }).click();
@@ -48,7 +73,7 @@ test.describe('Riley makes mistakes', () => {
   });
 
   test('forgets to finish: the workout is still offered the next morning', async ({ app, page }) => {
-    await app.button('Start workout').click();
+    await app.startPlanned();
     await app.tickSet(1);
     await page.clock.fastForward(14 * 3600_000);
     await app.open();

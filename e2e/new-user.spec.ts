@@ -51,7 +51,7 @@ test.describe('Sam opens the app for the first time', () => {
     await expect(app.toast).toContainText('Garage day saved');
     await expect(page.getByRole('heading', { name: 'Garage day' })).toBeVisible();
     await app.go('/plans');
-    await expect(page.getByText('Garage day')).toBeVisible();
+    await expect(app.button(/^Garage day/)).toBeVisible();
   });
 
   test('can start an empty workout by mistake and leave nothing behind', async ({ app, page }) => {

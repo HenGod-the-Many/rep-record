@@ -132,32 +132,40 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
    * pull the set just tapped out from under your finger (Safari doesn't hold the
    * place by itself). Remember where the tapped card was, and put it back there.
    */
-  const anchor = useRef<{ el: Element; top: number } | null>(null);
+  const anchor = useRef<{ el: Element; top: number; scroll: number; height: number } | null>(null);
   const holdPlace = (e: { target: EventTarget }) => {
     const el = (e.target as Element).closest?.('.set-row, .log-unit');
-    anchor.current = el ? { el, top: el.getBoundingClientRect().top } : null;
+    const box = el?.closest('.content');
+    anchor.current = el && box ? { el, top: el.getBoundingClientRect().top, scroll: box.scrollTop, height: box.scrollHeight } : null;
   };
   const loaded = !!data;
   useEffect(() => {
     const page = screen.current;
     const box = page?.closest('.content');
     if (!loaded || !page || !box) return;
-    // Told after the new layout and before it is drawn, so nothing is seen to jump.
-    const sizes = new ResizeObserver(() => {
+    const keep = () => {
       const a = anchor.current;
       if (!a?.el.isConnected) return;
-      const moved = a.el.getBoundingClientRect().top - a.top;
-      if (Math.abs(moved) > 1) box.scrollTop += moved;
-    });
-    sizes.observe(page);
-    // Scrolling moves the place to hold along with it.
-    const follow = () => {
-      if (anchor.current) anchor.current.top = anchor.current.el.getBoundingClientRect().top;
+      if (box.scrollHeight !== a.height) {
+        // Something folded or grew: put the card back where it was.
+        const moved = a.el.getBoundingClientRect().top - a.top;
+        if (Math.abs(moved) > 1) box.scrollTop += moved;
+        a.top = a.el.getBoundingClientRect().top;
+        a.height = box.scrollHeight;
+      } else {
+        // Only scrolled: the place to hold moves by just that much. Measuring the card again here
+        // would take a line that has just appeared above it for scrolling, and keep the jump.
+        a.top -= box.scrollTop - a.scroll;
+      }
+      a.scroll = box.scrollTop;
     };
-    box.addEventListener('scroll', follow, { passive: true });
+    // Told after the new layout and before it is drawn, so nothing is seen to jump.
+    const sizes = new ResizeObserver(keep);
+    sizes.observe(page);
+    box.addEventListener('scroll', keep, { passive: true });
     return () => {
       sizes.disconnect();
-      box.removeEventListener('scroll', follow);
+      box.removeEventListener('scroll', keep);
     };
   }, [loaded]);
   useWakeLock(!!data && data.session.finishedAt === null && !data.session.loggedLater && data.prefs.keepAwake);
@@ -1184,8 +1192,10 @@ function Stepper(props: {
 }) {
   const [text, setText] = useState(props.display);
   const [focused, setFocused] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (!focused) setText(props.display);
+    // Asked of the page, not of `focused`: typing can start before this first runs, and it must never wipe that.
+    if (document.activeElement !== input.current) setText(props.display);
   }, [props.display, focused]);
   return (
     <div className={`stepper-box${props.wide ? ' wide' : ''}`}>
@@ -1194,6 +1204,7 @@ function Stepper(props: {
       </button>
       <label className="step-value">
         <input
+          ref={input}
           inputMode="decimal"
           aria-label={props.label}
           value={text}

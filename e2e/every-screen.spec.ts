@@ -87,7 +87,7 @@ for (const scheme of ['light', 'dark'] as const) {
   test(`a running workout passes the accessibility check, ${scheme}`, async ({ app, page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await app.addHistory();
-    await app.button('Start workout').click();
+    await app.startPlanned();
     await app.tickSet(1);
     await app.current.getByLabel('Delete set 1').click();
     await expect(app.current.getByLabel('Log set 1', { exact: true })).toBeVisible();

@@ -3,7 +3,7 @@ import { expect, test } from './app';
 test.describe('Jordan trains five days a week from the program', () => {
   test.beforeEach(async ({ app }) => {
     await app.addHistory();
-    await app.button('Start workout').click();
+    await app.startPlanned();
     await expect(app.current).toBeVisible();
   });
 
@@ -27,6 +27,23 @@ test.describe('Jordan trains five days a week from the program', () => {
     await expect(page.getByRole('button', { name: /^Bench press · 4 sets/ })).toBeAttached();
     await page.waitForTimeout(300);
     expect(Math.abs((await next.boundingBox())!.y - before)).toBeLessThan(4);
+  });
+
+  test('a line that appears above while the screen is scrolling does not move the set either', async ({ app, page }) => {
+    // What Safari did now and then: the line lands just before the browser reports the scroll that made room for it.
+    await app.content.evaluate((e) => e.scrollTo(0, 200));
+    await app.tickSet(1);
+    await page.waitForTimeout(300);
+    const row = app.current.getByLabel('Set 1 logged');
+    const before = (await row.boundingBox())!.y;
+    await app.content.evaluate((box) => {
+      const line = document.createElement('p');
+      line.style.cssText = 'height: 44px; margin: 0';
+      box.querySelector('.log-screen .subtitle')!.append(line);
+      box.dispatchEvent(new Event('scroll'));
+    });
+    await page.waitForTimeout(200);
+    expect(Math.abs((await row.boundingBox())!.y - before)).toBeLessThan(4);
   });
 
   test('rests between sets, longer or shorter, and is told when it is over', async ({ app, page }) => {
@@ -105,7 +122,7 @@ test('a superset rests after the round, not in between', async ({ app, page }) =
   await page.getByRole('button', { name: /Incline dumbbell press/ }).first().click();
   await app.button('Make superset').click();
   await app.tab('Home');
-  await app.button('Start workout').click();
+  await app.startPlanned();
   await app.current.getByLabel('Log set 1').first().click();
   await expect(app.current.getByLabel('Set 1 logged')).toHaveCount(1);
   await expect(page.getByLabel('Rest timer')).toHaveCount(0);
