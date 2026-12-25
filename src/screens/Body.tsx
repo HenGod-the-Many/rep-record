@@ -24,7 +24,8 @@ import {
 } from '../db/body';
 import { formatDate, todayLocal } from '../db/dates';
 import { getUnit, type Unit } from '../db/units';
-import { navigate } from '../router';
+import { arrivedBy, navigate } from '../router';
+import { recordWeight } from '../format';
 import { attempt, ErrorText, Header, RenameField } from './common';
 import { LargeTitle, ListRow, TextButton } from '../ui/components';
 import { recentExercises, weekPrs, weekWorkouts } from '../db/home';
@@ -33,6 +34,7 @@ import { toDisplay } from '../db/units';
 import { TrendTiles, useWeekNumbers, WeekStrip, whole } from './WeekNumbers';
 import { LineChart } from './LineChart';
 import { StatsCards } from './Stats';
+import { confirmSheet } from '../ui/overlays';
 import { BalanceSection } from './Balance';
 
 // ---------- Progress tab ----------
@@ -61,13 +63,13 @@ export function BodyList({ focus }: { focus?: string | null }) {
   }, [today]);
   const ready = !!data && !!week;
   useEffect(() => {
-    if (ready && focus) document.getElementById(`progress-${focus}`)?.scrollIntoView({ block: 'start' });
+    // Coming back reopens Progress where it was left instead.
+    if (ready && focus && arrivedBy() === 'new') document.getElementById(`progress-${focus}`)?.scrollIntoView({ block: 'start' });
   }, [ready, focus]);
 
   const title = <LargeTitle context={week ? `This week · ${formatDate(week.week.from)} – ${formatDate(week.week.to)}` : undefined} title="Progress" />;
   if (!data || !week) return <div className="screen">{title}</div>;
   const history = (id: string) => navigate(`/exercises/${id}/history?back=${encodeURIComponent('/body')}`);
-  const wt = (lb: number) => `${Math.round(toDisplay(lb, data.unit) * 10) / 10} ${data.unit}`;
 
   return (
     <div className="screen">
@@ -78,9 +80,13 @@ export function BodyList({ focus }: { focus?: string | null }) {
         <h2 className="ui-section-label">Workouts this week</h2>
         {data.workouts.length === 0 && <p className="ui-caption">No workouts yet this week.</p>}
         {data.workouts.map((w) => (
-          <ListRow key={w.sessionId} title={w.name} caption={`${formatDate(w.date)}${w.finished ? '' : ' · not finished (activity time)'}${w.byHand ? ' · set by hand' : ''}`} value={`${w.minutes} min`} onClick={() => navigate(`/log/${w.sessionId}?back=${encodeURIComponent('/body?focus=workouts')}`)} />
+          <ListRow key={w.sessionId} title={w.name} caption={`${formatDate(w.date)}${w.finished ? '' : ' · not finished'}${w.byHand ? ' · set by hand' : w.loggedLater ? ' · estimated' : ''}`} value={`${w.minutes} min`} onClick={() => navigate(`/log/${w.sessionId}?back=${encodeURIComponent('/body?focus=workouts')}`)} />
         ))}
       </section>
+
+      <div className="after-section">
+        <TextButton onClick={() => navigate('/workouts')}>All workouts</TextButton>
+      </div>
 
       <section id="progress-records" className="progress-section">
         <h2 className="ui-section-label">New records this week</h2>
@@ -90,7 +96,7 @@ export function BodyList({ focus }: { focus?: string | null }) {
             key={p.exerciseId}
             title={p.name}
             caption={`${p.record === 'heaviest' ? 'Heaviest' : 'Est. 1-rep max'} · ${formatDate(p.date)}`}
-            value={<span className="pr-value">{wt(p.valueLb)}</span>}
+            value={<span className="pr-value">{recordWeight(p, data.unit)}</span>}
             onClick={() => history(p.exerciseId)}
           />
         ))}
@@ -99,7 +105,7 @@ export function BodyList({ focus }: { focus?: string | null }) {
       <section id="progress-trends" className="progress-section">
         <h2 className="ui-section-label">Trends</h2>
         <TrendTiles d={week} today={today} onBodyweight={() => navigate('/body/bodyweight')} />
-        {week.volume.changePct !== null && (
+        {week.volume.lastWeekLb > 0 && week.volume.changePct !== null && (
           <p className="ui-caption">Volume last week: {whole(toDisplay(week.volume.lastWeekLb, data.unit))} {data.unit}.</p>
         )}
       </section>
@@ -216,7 +222,7 @@ export function MetricPage({ metricId }: { metricId: string }) {
     const avg = metric.id === 'bodyweight' ? new Map(rollingAverage(asc).map((a) => [a.date, a.value])) : null;
     return asc.map((e) => ({
       date: e.date,
-      values: avg ? [toShown(metric.kind, e.value, unit), toShown(metric.kind, avg.get(e.date)!, unit)] : [toShown(metric.kind, e.value, unit)],
+      values: avg ? [toShown(metric.kind, e.value, unit), Math.round(toShown(metric.kind, avg.get(e.date)!, unit) * 10) / 10] : [toShown(metric.kind, e.value, unit)],
     }));
   }, [data]);
 
@@ -490,7 +496,7 @@ export function PhotosPage() {
             <button
               className="btn-danger"
               onClick={async () => {
-                if (window.confirm('Delete this photo? This cannot be undone.') && (await attempt(() => deletePhoto(db, shown.id), setError))) setOpen(null);
+                if ((await confirmSheet({ title: 'Delete this photo?', body: "This can't be undone.", confirm: 'Delete photo', danger: true })) && (await attempt(() => deletePhoto(db, shown.id), setError))) setOpen(null);
               }}
             >
               Delete

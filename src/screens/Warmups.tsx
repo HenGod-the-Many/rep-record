@@ -17,6 +17,7 @@ import {
   updateMove,
 } from '../db/warmups';
 import { navigate } from '../router';
+import { confirmSheet } from '../ui/overlays';
 import { attempt, ErrorText, Header, RenameField, RoundsStepper } from './common';
 import { Icon } from '../ui/icons';
 import { MoreMenu } from '../ui/components';
@@ -147,10 +148,8 @@ export function WarmupEdit({ warmupId }: { warmupId: string }) {
   const { w, used, dateCopies } = data;
   const remove = async () => {
     const where = [...used, ...(dateCopies ? [`${dateCopies} edited ${dateCopies === 1 ? 'date' : 'dates'}`] : [])];
-    const msg = where.length
-      ? `Delete ${w.name}? It will be removed from ${where.join(', ')}. Past workouts keep it.`
-      : `Delete ${w.name}?`;
-    if (window.confirm(msg) && (await attempt(() => deleteWarmup(db, w.id), setError))) navigate('/warmups');
+    const body = where.length ? `It will be removed from ${where.join(', ')}. Past workouts keep it.` : undefined;
+    if ((await confirmSheet({ title: `Delete ${w.name}?`, body, confirm: 'Delete warm-up', danger: true })) && (await attempt(() => deleteWarmup(db, w.id), setError))) navigate('/warmups');
   };
   return (
     <div className="screen">

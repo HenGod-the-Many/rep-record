@@ -6,7 +6,7 @@ export/import for backup. Primary device is an iPhone (Safari / home-screen app)
 
 ## Where things are
 
-- Status of work items: `docs/queue.md` (start here). Requirements: `docs/requirements.md`. Test plan: `docs/verification-plan.md`. Decisions: `docs/decisions/`. Journal: `docs/journal.md`. Parked ideas: `docs/ideas.md`.
+- Status of work items: `docs/queue.md` (start here). Requirements: `docs/requirements.md`. Test plan: `docs/verification-plan.md`. User tests: `docs/user-tests.md`. Decisions: `docs/decisions/`. Journal: `docs/journal.md`. Parked ideas: `docs/ideas.md`.
 - To start a session: "Use the work-item skill on the next item in `docs/queue.md`".
 - App source: `src/` (data layer in `src/db/`)
 
@@ -16,6 +16,7 @@ export/import for backup. Primary device is an iPhone (Safari / home-screen app)
 - `npm test`: unit tests (Vitest + fake-indexeddb)
 - `npm run build`: type-check and production build
 - `npm run check`: everything (type-check, tests, build); must pass before a PR
+- `npm run e2e`: user tests in a real browser (`e2e/`, about a minute); run before a PR that touches a screen
 
 ## Rules for this project
 

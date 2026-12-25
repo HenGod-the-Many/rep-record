@@ -8,6 +8,7 @@ import { Header } from './common';
 import { BackupSection } from './Backup';
 import { BodyMetricsSection } from './Body';
 import { ScreenCheck } from './ScreenCheck';
+import { barShown, BARS, barToLb, getLoggingPrefs, REST_CHOICES, restLabel, setLoggingPref } from '../db/prefs';
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from '../theme';
 
 const THEMES: { value: ThemeChoice; label: string }[] = [
@@ -60,6 +61,58 @@ function ProgressionSection({ unit }: { unit: Unit }) {
   );
 }
 
+/** While you train (W-31): rest timer, screen, plates. */
+function LoggingSection({ unit }: { unit: Unit }) {
+  const prefs = useLiveQuery(() => getLoggingPrefs(db), []);
+  if (!prefs) return null;
+  const canStayOn = 'wakeLock' in navigator;
+  return (
+    <section aria-label="During a workout">
+      <h2>During a workout</h2>
+      <div className="field" role="group" aria-label="Rest timer">
+        <span>Rest timer: starts when you tick a set</span>
+        <div className="segmented five">
+          {REST_CHOICES.map((s) => (
+            <button key={s} className={prefs.restSeconds === s ? 'active' : ''} aria-pressed={prefs.restSeconds === s} onClick={() => setLoggingPref(db, 'restSeconds', s)}>
+              {restLabel(s)}
+            </button>
+          ))}
+        </div>
+        <p className="ui-caption">An exercise can have its own rest: Library → Exercises, tap it, then Edit.</p>
+      </div>
+      {prefs.restSeconds > 0 && (
+        <label className="switch-label">
+          <input type="checkbox" checked={prefs.restSound} onChange={(e) => setLoggingPref(db, 'restSound', e.target.checked)} />
+          <span>
+            Sound when the rest is over
+            <span className="ui-caption switch-note">Only while Rep Record is on the screen. iPhone doesn't let a web app sound in the background.</span>
+          </span>
+        </label>
+      )}
+      {canStayOn && (
+        <label className="switch-label">
+          <input type="checkbox" checked={prefs.keepAwake} onChange={(e) => setLoggingPref(db, 'keepAwake', e.target.checked)} />
+          <span>Keep the screen on during a workout</span>
+        </label>
+      )}
+      <div className="field plates-field" role="group" aria-label="Plates">
+        <span>Show the plates for each side on barbell lifts</span>
+        <div className="segmented">
+          <button className={prefs.barLb === 0 ? 'active' : ''} aria-pressed={prefs.barLb === 0} onClick={() => setLoggingPref(db, 'barLb', 0)}>Off</button>
+          {BARS[unit].map((b) => {
+            const on = prefs.barLb > 0 && barShown(prefs.barLb, unit) === b;
+            return (
+              <button key={b} className={on ? 'active' : ''} aria-pressed={on} onClick={() => setLoggingPref(db, 'barLb', barToLb(b, unit))}>
+                {b} {unit} bar
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Settings() {
   const weekStart = useLiveQuery(() => getWeekStart(db), []);
   const unit = useLiveQuery(() => getUnit(db), []);
@@ -98,6 +151,7 @@ export function Settings() {
         </select>
       </label>
       <ProgressionSection unit={unit ?? 'lb'} />
+      <LoggingSection unit={unit ?? 'lb'} />
       <BodyMetricsSection />
       <BackupSection />
       <ScreenCheck />

@@ -66,10 +66,14 @@ export function weekdayName(day: number): string {
   return WEEKDAY_SHORT[day];
 }
 
-/** "Wed 18 Nov". */
-export function formatDate(date: string): string {
-  const [, m, d] = date.split('-').map(Number);
-  return `${WEEKDAY_SHORT[weekday(date)]} ${d} ${MONTH[m - 1]}`;
+/** Dates further from today than this show their year, so last year's November isn't read as this one. */
+const YEAR_AFTER_DAYS = 300;
+
+/** "Wed 18 Nov", or "Tue 18 Nov 2025" when it is not from the last year or so. */
+export function formatDate(date: string, today: string = todayLocal()): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const year = Math.abs(daysBetween(date, today)) > YEAR_AFTER_DAYS ? ` ${y}` : '';
+  return `${WEEKDAY_SHORT[weekday(date)]} ${d} ${MONTH[m - 1]}${year}`;
 }
 
 /** "November 2026". */
@@ -86,6 +90,24 @@ export const TIME_SLOTS: { value: string; label: string; minutes: number }[] = [
   { value: 'evening', label: 'Evening', minutes: 18 * 60 },
   { value: 'night', label: 'Night', minutes: 21 * 60 },
 ];
+
+/** The part of the day it is now, for a workout added on the spot. */
+export function slotNow(now: Date = new Date()): string {
+  const h = now.getHours();
+  return h < 11 ? 'morning' : h < 15 ? 'noon' : h < 20 ? 'evening' : 'night';
+}
+
+/** "17:05" now, as a custom time. */
+export function clockNow(now: Date = new Date()): string {
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
+
+/** A date and time of day on the phone's own clock, as epoch milliseconds. */
+export function localTimestamp(date: string, time: string): number {
+  const [y, m, d] = date.split('-').map(Number);
+  const minutes = Math.min(timeSortKey(time), 23 * 60);
+  return new Date(y, m - 1, d, Math.floor(minutes / 60), minutes % 60).getTime();
+}
 
 export function isClockTime(time: string): boolean {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(time);

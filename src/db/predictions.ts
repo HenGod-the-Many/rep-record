@@ -2,7 +2,7 @@ import type { Exercise, PlanExercise, Session, SetLog, SplitDay, WorkoutDB } fro
 import { getSplitDays } from './schedule';
 import { getEntries } from './plans';
 import { planBlocks } from './groups';
-import { activeExerciseId, orderedEntries, workoutUnits } from './logging';
+import { activeExerciseId, orderedEntries, sessionEntries, workoutUnits } from './logging';
 import { paceFrom, predictWorkout, timeLeftMs, type Pace, type PlannedSlot } from './timing';
 
 /**
@@ -24,7 +24,7 @@ export async function loadPace(db: WorkoutDB, today: string, exclude?: string): 
   const bySession = new Map<string, SetLog[]>();
   for (const l of logs) bySession.set(l.sessionId, [...(bySession.get(l.sessionId) ?? []), l]);
   const history = sessions
-    .filter((s) => s.startedAt > 0 && s.id !== exclude && !(s.finishedAt === null && s.date === today))
+    .filter((s) => s.startedAt > 0 && !s.loggedLater && s.id !== exclude && !(s.finishedAt === null && s.date === today))
     .sort(newestFirst)
     .map((session) => {
       const sets = (bySession.get(session.id) ?? []).sort((a, b) => a.loggedAt - b.loggedAt);
@@ -64,6 +64,20 @@ export function predictEntries(entries: PlanExercise[], exercises: Map<string, E
 export async function predictPlan(db: WorkoutDB, planId: string, today: string): Promise<PlanPrediction> {
   const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]));
   return predictEntries(await getEntries(db, planId), exercises, await loadPace(db, today));
+}
+
+/** A workout logged after the day (W-31): how long it probably took, from its exercises and your pace. */
+export async function estimateSession(db: WorkoutDB, sessionId: string, today: string): Promise<number> {
+  const session = await db.sessions.get(sessionId);
+  if (!session) return 0;
+  const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]));
+  const logs = await db.setLogs.where('sessionId').equals(sessionId).toArray();
+  // Only what was really done, at the number of sets it was done for.
+  const done = (await sessionEntries(db, session)).flatMap((e) => {
+    const sets = logs.filter((l) => l.planExerciseId === e.id).length;
+    return sets ? [{ ...e, exerciseId: activeExerciseId(session, e), targetSets: sets }] : [];
+  });
+  return done.length ? predictEntries(done, exercises, await loadPace(db, today, sessionId)).totalMs : 0;
 }
 
 /** Every plan's predicted total, by plan id (one-date copies included, under their own id). */

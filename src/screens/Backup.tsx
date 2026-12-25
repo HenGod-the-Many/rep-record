@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { setsCsv } from '../db/csv';
+import { todayLocal } from '../db/dates';
 import { db } from '../db/db';
 import {
   BackupError,
@@ -60,6 +62,34 @@ export function BackupSection() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const [sheet, setSheet] = useState<File | null>(null);
+  const makeCsv = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const file = new File([await setsCsv(db)], `rep-record-sets-${todayLocal()}.csv`, { type: 'text/csv' });
+      if (navigator.canShare?.({ files: [file] })) setSheet(file);
+      else {
+        download(file);
+        setMessage({ text: 'Spreadsheet downloaded.' });
+      }
+    } catch (e) {
+      setMessage({ text: `The spreadsheet could not be made: ${String(e instanceof Error ? e.message : e)}`, error: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const shareCsv = (file: File) => {
+    navigator
+      .share({ files: [file], title: file.name })
+      .then(() => setSheet(null))
+      .catch((e: unknown) => {
+        if (e instanceof DOMException && e.name === 'AbortError') return;
+        setSheet(null);
+        download(file);
+      });
   };
 
   const share = (file: File) => {
@@ -157,6 +187,10 @@ export function BackupSection() {
           </div>
         </div>
       )}
+      <button className="btn-secondary block" onClick={() => (sheet ? shareCsv(sheet) : void makeCsv())} disabled={busy}>
+        {sheet ? 'Save spreadsheet file' : 'Export sets as a spreadsheet (CSV)'}
+      </button>
+      <p className="small-print muted">For looking at your sets in Numbers or Excel. Only the backup file above can restore the app.</p>
       {message && (
         <p className={message.error ? 'error' : 'small-print'} role="status">
           {message.text}

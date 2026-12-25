@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { entriesFor, toShown } from '../db/body';
-import { minutesExercised, planAdherence, weekPrCount, weekStreak, weeklyVolume } from '../db/home';
+import { formatDate } from '../db/dates';
+import { minutesExercised, planAdherence, weekPrCount, weekStreak, weeklyVolume, type WeeklyVolume } from '../db/home';
 import { finishedWorkouts, weekRange } from '../db/stats';
 import { getUnit, toDisplay, type Unit } from '../db/units';
 import { MetricTile, SegmentBar, StatStrip } from '../ui/components';
@@ -17,7 +18,7 @@ export interface WeekNumbers {
   done: number;
   minutes: number;
   streak: number;
-  volume: { volumeLb: number; lastWeekLb: number; changePct: number | null };
+  volume: WeeklyVolume;
   adherence: { done: number; scheduled: number } | null;
   bodyweight: { value: number; date: string } | null;
 }
@@ -80,10 +81,10 @@ export function TrendTiles({ d, today, onBodyweight, onTrend }: { d: WeekNumbers
         value={whole(toDisplay(vol.volumeLb, unit))}
         unit={unit}
         caption={
-          vol.changePct === null ? 'nothing last week to compare' : (
+          vol.changePct === null ? (vol.lastWeekLb > 0 ? `last week ${whole(toDisplay(vol.lastWeekLb, unit))}` : 'nothing last week to compare') : (
             <span className={vol.changePct > 0 ? 'ui-good' : undefined}>
               {vol.changePct > 0 ? '▲ +' : vol.changePct < 0 ? '▼ ' : ''}
-              {vol.changePct}% on last week
+              {vol.changePct}% on last week{vol.upTo ? ` by ${formatDate(vol.upTo).slice(0, 3)}` : ''}
             </span>
           )
         }

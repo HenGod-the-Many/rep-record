@@ -18,6 +18,10 @@ export interface Exercise {
   hasDistance?: boolean;
   /** Activities: MET value for the calorie estimate. */
   met?: number;
+  /** Your own set-up reminder, shown while logging: "Seat 4, narrow grip" (W-31). */
+  setupNote?: string;
+  /** Rest after a set of this exercise, in seconds; 0 = no rest timer. Missing or null = the setting (W-31). */
+  restSeconds?: number | null;
 }
 
 export interface Plan {
@@ -163,6 +167,16 @@ export interface Session {
   timeOverrideMs?: number;
   /** Exercise times set by hand in this workout, exercise id -> ms (W-26). Missing = worked out. */
   exerciseTimeOverrides?: Record<string, number>;
+  /**
+   * Logged after the day itself (W-31): there was no live timer, so `loggedAt` only
+   * keeps the order, the workout's time is an estimate, and none of its times
+   * count toward your averages or pace.
+   */
+  loggedLater?: boolean;
+  /** Put on the day by starting it on the spot (W-31), so discarding it takes it off again. */
+  startedNow?: boolean;
+  /** Exercises added to this workout only (W-31). Shaped like plan slots; the saved workout is unchanged. */
+  extraEntries?: PlanExercise[];
 }
 
 /** One pause of the workout timer (W-25), as epoch milliseconds. */

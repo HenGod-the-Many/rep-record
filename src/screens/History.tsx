@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type ExerciseKind } from '../db/db';
 import { addDays, formatDate, timeLabel, todayLocal } from '../db/dates';
 import { chartPoints, exerciseHistory, records, type ChartPoint, type Mark } from '../db/history';
-import { displayNumber, formatWeight, getUnit, type Unit } from '../db/units';
+import { displayNumber, formatWeight, getUnit, toDisplay, type Unit } from '../db/units';
 import { Header } from './common';
 import { navigate } from '../router';
 import { LineChart, type Point } from './LineChart';
@@ -37,7 +37,8 @@ const SERIES: Record<ExerciseKind, { label: string; weight: boolean; unit: strin
 /** Chart points in the unit shown: weights converted to kg when that is the setting. */
 function shownPoints(points: ChartPoint[], kind: ExerciseKind, unit: Unit): Point[] {
   const w = SERIES[kind][0].weight;
-  return points.map((p) => ({ date: p.date, values: p.values.map((v) => (v === null || !w ? v : Number(displayNumber(v, unit)))) }));
+  // The second line of a weight exercise is the 1-rep max estimate: whole numbers.
+  return points.map((p) => ({ date: p.date, values: p.values.map((v, i) => (v === null || !w ? v : i === 1 ? Math.round(toDisplay(v, unit)) : Number(displayNumber(v, unit)))) }));
 }
 
 function MarkLine({ label, mark, text }: { label: string; mark: Mark | null; text: (m: Mark) => string }) {
@@ -81,6 +82,8 @@ export function History({ exerciseId, back }: { exerciseId: string; back: string
   const from = addDays(todayLocal(), -91);
   const shown = all ? points : points.filter((p) => p.date >= from);
   const wt = (lb: number) => formatWeight(lb, unit);
+  // An estimate to a hundredth of a pound says more than it knows.
+  const about = (lb: number) => `${Math.round(toDisplay(lb, unit))} ${unit}`;
 
   return (
     <div className="screen">
@@ -102,7 +105,7 @@ export function History({ exerciseId, back }: { exerciseId: string; back: string
             {kind === 'weight' && (
               <>
                 <MarkLine label="Heaviest" mark={r.heaviest} text={(m) => `${wt(m.value)} × ${m.reps}`} />
-                <MarkLine label="Best est. 1-rep max" mark={r.bestE1rm} text={(m) => `${wt(m.value)} (${wt(m.weightLb!)} × ${m.reps})`} />
+                <MarkLine label="Best est. 1-rep max" mark={r.bestE1rm} text={(m) => `${about(m.value)} (${wt(m.weightLb!)} × ${m.reps})`} />
               </>
             )}
             {kind === 'bodyweight' && (

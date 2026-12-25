@@ -16,11 +16,14 @@ import {
   recentPrs,
   setCardShown,
   liftingTotals,
+  setsByMuscle,
   weekRange,
   type CardInfo,
+  type MuscleSets,
 } from '../db/stats';
 import { displayNumber, getUnit, toDisplay, type Unit } from '../db/units';
 import { navigate } from '../router';
+import { recordWeight } from '../format';
 import { attempt, ErrorText } from './common';
 
 interface CardView {
@@ -29,6 +32,7 @@ interface CardView {
   sub: string;
   empty: string;
   list?: { text: string; sub: string; to: string }[];
+  muscles?: MuscleSets[];
   to: string;
 }
 
@@ -61,6 +65,8 @@ async function buildCard(info: CardInfo, ctx: Ctx): Promise<CardView> {
       const n = (await ctx.totals()).sets;
       return { info, big: n ? String(n) : null, sub: 'Lifting sets logged', empty: 'No sets this week', to: '/calendar' };
     }
+    case 'muscles-week':
+      return { info, big: null, sub: '', empty: 'No sets this week', muscles: await setsByMuscle(db, wk.from, wk.to), to: '/calendar' };
     case 'volume-week': {
       const lb = (await ctx.totals()).volumeLb;
       return {
@@ -79,7 +85,7 @@ async function buildCard(info: CardInfo, ctx: Ctx): Promise<CardView> {
         sub: '',
         empty: 'No new records yet. A first session sets the starting mark.',
         list: prs.map((p) => ({
-          text: `${p.name} · ${p.record === 'heaviest' ? 'heaviest' : 'est. 1-rep max'} ${cardWeight(p.valueLb, unit)}`,
+          text: `${p.name} · ${p.record === 'heaviest' ? 'heaviest' : 'est. 1-rep max'} ${recordWeight(p, unit)}`,
           sub: formatDate(p.date),
           to: `/exercises/${p.exerciseId}/history?back=${encodeURIComponent('/body')}`,
         })),
@@ -118,6 +124,28 @@ async function buildCard(info: CardInfo, ctx: Ctx): Promise<CardView> {
       };
     }
   }
+}
+
+/** Sets per muscle this week as bars, with last week's number beside each (W-31). */
+function MuscleBars({ rows }: { rows: MuscleSets[] }) {
+  const most = Math.max(1, ...rows.map((r) => Math.max(r.sets, r.before)));
+  return (
+    <>
+      <ul className="muscle-list">
+        {rows.map((r) => (
+          <li key={r.muscle}>
+            <span className="muscle-name">{r.muscle}</span>
+            <span className="muscle-track" aria-hidden="true">
+              <span className="muscle-fill" style={{ width: `${(r.sets / most) * 100}%` }} />
+              {r.before > 0 && <span className="muscle-before" style={{ left: `${(r.before / most) * 100}%` }} />}
+            </span>
+            <span className="muscle-sets" aria-label={`${r.sets} sets, ${r.before} last week`}>{r.sets}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="ui-caption">The line on each bar is last week.</p>
+    </>
+  );
 }
 
 /** The cards at the top of the Stats tab (W-12), with Edit cards. */
@@ -178,7 +206,12 @@ export function StatsCards() {
       {data.cards.length === 0 && <p className="muted">No cards shown. Tap Edit cards to pick some.</p>}
       <div className="stat-cards">
         {data.cards.map((c) =>
-          c.list ? (
+          c.muscles ? (
+            <div key={c.info.id} className="card stat-card wide">
+              <div className="stat-label">{c.info.label}</div>
+              {c.muscles.length === 0 ? <p className="muted small-print">{c.empty}</p> : <MuscleBars rows={c.muscles} />}
+            </div>
+          ) : c.list ? (
             <div key={c.info.id} className="card stat-card wide">
               <div className="stat-label">{c.info.label}</div>
               {c.list.length === 0 ? (
@@ -189,7 +222,7 @@ export function StatsCards() {
                     <li key={i}>
                       <button className="pr-row" onClick={() => navigate(p.to)}>
                         <span>{p.text}</span>
-                        <span className="muted">{p.sub}</span>
+                        <span className="muted pr-date">{p.sub}</span>
                       </button>
                     </li>
                   ))}

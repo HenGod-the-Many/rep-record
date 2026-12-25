@@ -153,13 +153,13 @@ describe('Home: weekly volume (R-16.4)', () => {
     const db = await freshDb();
     await workout(db, '2026-11-17', [['Bench press', [w(100, 10), w(100, 10)]]]); // 2000
     await workout(db, '2026-11-10', [['Bench press', [w(100, 8), w(100, 8)]]]); // 1600
-    expect(await weeklyVolume(db, TODAY)).toEqual({ volumeLb: 2000, lastWeekLb: 1600, changePct: 25 });
+    expect(await weeklyVolume(db, TODAY)).toEqual({ volumeLb: 2000, lastWeekLb: 1600, changePct: 25, upTo: '2026-11-18' });
   });
 
   it('no change figure when last week had no volume', async () => {
     const db = await freshDb();
     await workout(db, '2026-11-17', [['Bench press', [w(100, 10)]]]);
-    expect(await weeklyVolume(db, TODAY)).toEqual({ volumeLb: 1000, lastWeekLb: 0, changePct: null });
+    expect(await weeklyVolume(db, TODAY)).toEqual({ volumeLb: 1000, lastWeekLb: 0, changePct: null, upTo: null });
   });
 });
 

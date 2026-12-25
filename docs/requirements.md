@@ -308,7 +308,29 @@ sick days; future days can be marked for rest.
 | R-20.5 A rest day (not a sick day) shows 2 to 4 recovery suggestions, worked out on the phone from the last 7 days of training and that day's note | should | Test, Demonstration | W-30 | accepted | src/db/sickrest.test.ts (19 tests; breaking the sick rules fails 5); docs/evidence/w30/. No independent review. Not seen on the iPhone |
 | R-20.6 The marks go into backups and come back on restore | should | Test | W-30 | accepted | src/db/sickrest.test.ts (19 tests; breaking the sick rules fails 5); docs/evidence/w30/. No independent review. Not seen on the iPhone |
 
-Totals: 31 must, 78 should, 2 could, 1 later.
+## KF-21 Do everyday things without thinking about the app
+
+Added 2026-12-23 from Taylor's request: "I want this app to be easy and
+desireable to use… use whatever industry standard ui and app features." Found
+by [user tests](user-tests.md) and by comparing with other workout apps. No spec.
+
+| Requirement | Priority | Method | Item | Status | Evidence |
+|---|---|---|---|---|---|
+| R-21.1 From Home, any saved workout or an empty one starts in two taps; an empty one can be kept as a workout afterwards | should | Test | W-31 | built | src/db/usertest.test.ts; e2e/new-user.spec.ts. Not seen on the iPhone |
+| R-21.2 Ticking a set starts a rest timer (off, or 1 to 3 minutes; an exercise can have its own); it can be made longer, shorter or skipped, survives leaving the app, waits for the whole round in a superset, and makes a sound at the end while the app is open | should | Test, Demonstration | W-31 | built | e2e/lifter.spec.ts. The sound was not heard. Not seen on the iPhone |
+| R-21.3 A set that beats every earlier one says so when it is ticked | should | Test | W-31 | built | src/db/usertest.test.ts; e2e/lifter.spec.ts. Not seen on the iPhone |
+| R-21.4 Finish says when planned sets are missing, and then shows time, sets, weight lifted, records and last time | should | Test, Demonstration | W-31 | built | src/db/usertest.test.ts; e2e/new-user.spec.ts. Not seen on the iPhone |
+| R-21.5 A workout can be discarded and a set deleted, each with Undo | should | Test | W-31 | built | src/db/usertest.test.ts; e2e/mistakes.spec.ts. Not seen on the iPhone |
+| R-21.6 An open workout is one tap away from every screen, and still offered the next morning | should | Test | W-31 | built | src/db/usertest.test.ts; e2e/mistakes.spec.ts. Not seen on the iPhone |
+| R-21.7 A workout can be logged for a day gone by; its time is an estimate and leaves averages and pace alone | should | Test | W-31 | built | src/db/usertest.test.ts; e2e/mistakes.spec.ts. Not seen on the iPhone |
+| R-21.8 An exercise can be added to one workout only, and one that doesn't exist can be made on the way | should | Test | W-31 | built | src/db/usertest.test.ts; e2e/lifter.spec.ts, new-user.spec.ts. Not seen on the iPhone |
+| R-21.9 Barbell sets show the plates for each side, for the bar chosen in Settings | should | Test | W-31 | built | src/db/usertest.test.ts; e2e/new-user.spec.ts. Not seen on the iPhone |
+| R-21.10 An impossible weight, rep count or time is refused, and the message shows at the set | should | Test | W-31 | built | src/db/usertest.test.ts; e2e/mistakes.spec.ts. Not seen on the iPhone |
+| R-21.11 Back returns to the place you left; a card that folds never moves the set you are tapping | should | Test | W-31 | built | e2e/lifter.spec.ts (Chromium; Safari holds its place differently). Not seen on the iPhone |
+| R-21.12 Progress shows sets by muscle and every past workout, a chart point can be read by tapping, and all sets can be saved as a spreadsheet | should | Test, Demonstration | W-31 | built | src/db/usertest.test.ts; e2e/looking-back.spec.ts. Not seen on the iPhone |
+| R-21.13 Every screen fits a 320 px phone and 135% text, and passes the automatic WCAG 2.2 AA checks in light and dark | should | Test | W-31 | built | e2e/every-screen.spec.ts. Not seen on the iPhone |
+
+Totals: 31 must, 91 should, 2 could, 1 later.
 
 ## Riskiest assumption
 
@@ -322,7 +344,7 @@ plan needs a backup or sync design. Tested by W-02, right after the skeleton.
 - Accounts, sign-in, multiple users, cloud sync or cloud backup (JSON export is the backup)
 - Reading Apple Health directly, until the W-13 spike shows a way (KF-12)
 - Nutrition or calorie tracking (the calorie tip is shown as text only)
-- Rest timer and interval timers (warm-up routines moved into scope as KF-14 on 2026-11-18; supersets and circuits as KF-15 on 2026-11-24)
+- Interval timers (the rest timer moved into scope as R-21.2 on 2026-12-23; warm-up routines moved into scope as KF-14 on 2026-11-18; supersets and circuits as KF-15 on 2026-11-24)
 - Android-specific testing (it should work, but only iPhone is checked)
 
 ## Assumptions to confirm

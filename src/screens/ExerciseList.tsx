@@ -5,6 +5,7 @@ import { listExercises } from '../db/exercises';
 import { navigate } from '../router';
 import { LibraryTop } from './Library';
 import { KIND_LABEL } from '../format';
+import { matches, MuscleChips } from './MuscleChips';
 
 export function groupByMuscle(list: Exercise[]): [string, Exercise[]][] {
   const groups = new Map<string, Exercise[]>();
@@ -18,12 +19,11 @@ export function groupByMuscle(list: Exercise[]): [string, Exercise[]][] {
 export function ExerciseList() {
   const [search, setSearch] = useState('');
   const [showArchived, setShowArchived] = useState(false);
+  const [muscle, setMuscle] = useState<string | null>(null);
   const all = useLiveQuery(() => listExercises(db, { includeArchived: showArchived }), [showArchived]);
 
   const term = search.trim().toLowerCase();
-  const shown = (all ?? []).filter(
-    (e) => !term || `${e.name} ${e.muscleGroup} ${e.equipment}`.toLowerCase().includes(term),
-  );
+  const shown = (all ?? []).filter((e) => matches(e, term, muscle));
 
   return (
     <div className="screen">
@@ -43,6 +43,7 @@ export function ExerciseList() {
         onChange={(e) => setSearch(e.target.value)}
         aria-label="Search exercises"
       />
+      <MuscleChips exercises={all ?? []} value={muscle} onChange={setMuscle} />
       <label className="toggle">
         <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
         Show archived

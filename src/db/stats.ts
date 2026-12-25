@@ -12,7 +12,8 @@ import { getWeekStart } from './schedule';
 
 export type CardId = string;
 export const CARDS_KEY = 'statsCards';
-export const DEFAULT_CARDS: CardId[] = ['workouts-week', 'sets-week', 'recent-prs', 'bodyweight'];
+/** W-31: this week's workouts and bodyweight are already at the top of Progress, so the first cards add something new. */
+export const DEFAULT_CARDS: CardId[] = ['muscles-week', 'recent-prs', 'sets-week', 'workouts-month'];
 
 export interface CardInfo {
   id: CardId;
@@ -24,6 +25,7 @@ const FIXED: CardInfo[] = [
   { id: 'workouts-week', label: 'Workouts this week' },
   { id: 'workouts-month', label: 'Workouts this month' },
   { id: 'sets-week', label: 'Sets this week' },
+  { id: 'muscles-week', label: 'Sets by muscle this week' },
   { id: 'volume-week', label: 'Volume this week' },
   { id: 'recent-prs', label: 'Recent PRs' },
   { id: 'activities-week', label: 'Activities this week' },
@@ -121,6 +123,31 @@ export async function volumeBetween(db: WorkoutDB, from: string, to: string): Pr
   return (await liftingTotals(db, from, to)).volumeLb;
 }
 
+export interface MuscleSets {
+  muscle: string;
+  sets: number;
+  /** The same muscle the week (or range) before. */
+  before: number;
+}
+
+/** Lifting sets per muscle group in a week, most first, beside the week before (W-31). */
+export async function setsByMuscle(db: WorkoutDB, from: string, to: string): Promise<MuscleSets[]> {
+  const muscles = new Map((await db.exercises.toArray()).map((e) => [e.id, e.muscleGroup || 'Other']));
+  const tally = async (a: string, b: string) => {
+    const out = new Map<string, number>();
+    for (const l of (await liftingSetsBetween(db, a, b)).sets) {
+      const m = muscles.get(l.exerciseId)!;
+      out.set(m, (out.get(m) ?? 0) + 1);
+    }
+    return out;
+  };
+  const now = await tally(from, to);
+  const before = await tally(addDays(from, -7), addDays(to, -7));
+  return [...new Set([...now.keys(), ...before.keys()])]
+    .map((muscle) => ({ muscle, sets: now.get(muscle) ?? 0, before: before.get(muscle) ?? 0 }))
+    .sort((a, b) => b.sets - a.sets || b.before - a.before || a.muscle.localeCompare(b.muscle));
+}
+
 export interface PrEvent {
   exerciseId: string;
   name: string;
@@ -128,6 +155,64 @@ export interface PrEvent {
   /** Which record: the heaviest weight, or the best estimated 1-rep max. */
   record: 'heaviest' | 'e1rm';
   valueLb: number;
+}
+
+export interface Marks {
+  heaviest: number;
+  e1rm: number;
+}
+
+/** The heaviest weight and best estimated 1-rep max in some sets (0 = none). */
+export function marksOf(logs: Pick<SetLog, 'parts'>[]): Marks {
+  let heaviest = 0;
+  let e1rm = 0;
+  for (const l of logs) {
+    for (const p of l.parts) {
+      if (!p.weightLb || !p.reps || p.reps < 1) continue;
+      heaviest = Math.max(heaviest, p.weightLb);
+      e1rm = Math.max(e1rm, epley(p.weightLb, p.reps) ?? 0);
+    }
+  }
+  return { heaviest, e1rm };
+}
+
+/**
+ * The marks a weight exercise stood at before this workout (W-31), or null when
+ * there is no earlier workout to beat (a first session sets the starting mark).
+ */
+export async function marksBefore(db: WorkoutDB, sessionId: string, exerciseId: string): Promise<Marks | null> {
+  const current = await db.sessions.get(sessionId);
+  if (!current) return null;
+  const logs = (await db.setLogs.where('exerciseId').equals(exerciseId).toArray()).filter((l) => l.sessionId !== sessionId);
+  const sessions = new Map((await db.sessions.bulkGet([...new Set(logs.map((l) => l.sessionId))])).filter((s): s is Session => !!s).map((s) => [s.id, s]));
+  const earlier = logs.filter((l) => {
+    const s = sessions.get(l.sessionId);
+    return !!s && (s.date < current.date || (s.date === current.date && s.startedAt < current.startedAt));
+  });
+  return earlier.length ? marksOf(earlier) : null;
+}
+
+export type RecordKind = 'heaviest' | 'e1rm';
+
+/**
+ * Which sets of a workout set a new record as they were done (W-31). A set
+ * counts only if it beats the earlier workouts and the sets before it here, so
+ * repeating the same weight four times is one record, not four.
+ */
+export function recordSets(before: Marks | null, sets: Pick<SetLog, 'id' | 'parts' | 'loggedAt'>[]): Map<string, RecordKind[]> {
+  const out = new Map<string, RecordKind[]>();
+  if (!before) return out;
+  let { heaviest, e1rm } = before;
+  for (const l of [...sets].sort((a, b) => a.loggedAt - b.loggedAt)) {
+    const m = marksOf([l]);
+    const kinds: RecordKind[] = [];
+    if (m.heaviest > heaviest) kinds.push('heaviest');
+    if (m.e1rm > e1rm) kinds.push('e1rm');
+    if (kinds.length) out.set(l.id, kinds);
+    heaviest = Math.max(heaviest, m.heaviest);
+    e1rm = Math.max(e1rm, m.e1rm);
+  }
+  return out;
 }
 
 /**
@@ -156,15 +241,7 @@ export async function recentPrs(db: WorkoutDB, limit = 5): Promise<PrEvent[]> {
     let heaviest = 0;
     let best = 0;
     ordered.forEach(([sid, ls], i) => {
-      let h = 0;
-      let e = 0;
-      for (const l of ls) {
-        for (const p of l.parts) {
-          if (!p.weightLb || !p.reps || p.reps < 1) continue;
-          h = Math.max(h, p.weightLb);
-          e = Math.max(e, epley(p.weightLb, p.reps) ?? 0);
-        }
-      }
+      const { heaviest: h, e1rm: e } = marksOf(ls);
       const date = sessions.get(sid)!.date;
       const name = exercises.get(exId)!.name;
       if (i > 0 && h > heaviest) events.push({ exerciseId: exId, name, date, record: 'heaviest', valueLb: h });

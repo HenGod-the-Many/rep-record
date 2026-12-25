@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Exercise, type ExerciseKind, type PlanExercise, type Session, type SetLog, type SetPart } from '../db/db';
 import { formatDate, timeLabel, todayLocal } from '../db/dates';
-import { getEntries } from '../db/plans';
 import {
   activeExerciseId,
   adjustSet,
   changeWeightAt,
   deleteSet,
+  discardSession,
   finishSession,
   isPaused,
   pauseTimer,
@@ -17,7 +17,10 @@ import {
   orderedEntries,
   workoutUnits,
   prefillFor,
+  removeExtraExercise,
   reopenSession,
+  restoreSession,
+  sessionEntries,
   slotDone,
   setDifficulty,
   setExerciseTime,
@@ -28,12 +31,13 @@ import {
   swapForSession,
   topUpWarmup,
   totalReps,
+  undoDeleteSet,
   updateSetParts,
   type Prefill,
 } from '../db/logging';
 import { displayNumber, formatWeight, parseWeight, quickDrop, stepWeight, type Unit } from '../db/units';
 import { formatTargets } from '../format';
-import { navigate } from '../router';
+import { currentPath, goBack, navigate } from '../router';
 import { WorkoutNote } from './Journal';
 import { WarmupCard } from './Warmups';
 import { ActivityCard } from './ActivityCard';
@@ -44,8 +48,16 @@ import { groupLabel } from '../db/groups';
 import type { GroupKind } from '../db/db';
 import { exerciseTimes, MAX_GAP_MS, pausedMs, timerMs, type Pace } from '../db/timing';
 import { TimeEdit } from './TimeEdit';
-import { aboutDuration, loadPace, sessionTimeLeft } from '../db/predictions';
+import { aboutDuration, estimateSession, loadPace, sessionTimeLeft } from '../db/predictions';
 import { adviceLine, cardAdviceFor, isActionable, type Advice } from '../db/progression';
+import { getLoggingPrefs, platesText, restFor, type LoggingPrefs } from '../db/prefs';
+import { marksBefore, recordSets } from '../db/stats';
+import { sessionProgress } from '../db/summary';
+import { readySound, startRest, stopRest } from '../rest';
+import { prefersLessMotion } from '../scroll';
+import { MoreMenu } from '../ui/components';
+import { askSheet, confirmSheet, toast } from '../ui/overlays';
+import { useWakeLock } from '../wakeLock';
 
 /** W-28: green for add weight or add reps, amber for a reset. */
 const hintClass = (a: Advice) => (a.kind === 'reset' ? ' reset' : ' ready');
@@ -85,16 +97,78 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
   const data = useLiveQuery(async () => {
     const session = await db.sessions.get(sessionId);
     if (!session) return null;
-    const entries = session.planId ? await getEntries(db, session.planId) : [];
+    const entries = await sessionEntries(db, session);
     const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]));
     const logs = await db.setLogs.where('sessionId').equals(sessionId).toArray();
     const unitSetting = await db.settings.get('unit');
     const unit: Unit = unitSetting?.value === 'kg' ? 'kg' : 'lb';
     // Your pace from other workouts, for the time left under the timer (W-22, R-17.11).
     const pace = await loadPace(db, todayLocal(), sessionId);
-    return { session, entries, exercises, logs, unit, pace };
+    return { session, entries, exercises, logs, unit, pace, prefs: await getLoggingPrefs(db) };
   }, [sessionId]);
   const [error, setError] = useState<string | null>(null);
+  const screen = useRef<HTMLDivElement>(null);
+  /** Bumped when an exercise is finished with a tap, to bring the next one into view. */
+  const [toNext, setToNext] = useState(0);
+  useEffect(() => {
+    if (!toNext) return;
+    anchor.current = null;
+    const show = () => {
+      const next = screen.current?.querySelector('.log-current') ?? screen.current?.querySelector('.finish');
+      next?.scrollIntoView({ block: next.classList.contains('finish') ? 'center' : 'start', behavior: prefersLessMotion() ? 'auto' : 'smooth' });
+    };
+    show();
+    // The folded card above gets its "next time" line a moment later, which moves everything down: settle once more.
+    const again = window.setTimeout(show, 450);
+    const stop = () => window.clearTimeout(again);
+    window.addEventListener('pointerdown', stop, { once: true });
+    return () => {
+      stop();
+      window.removeEventListener('pointerdown', stop);
+    };
+  }, [toNext]);
+  /**
+   * A finished card above folds when a set is logged further down, which would
+   * pull the set just tapped out from under your finger (Safari doesn't hold the
+   * place by itself). Remember where the tapped card was, and put it back there.
+   */
+  const anchor = useRef<{ el: Element; top: number; scroll: number; height: number } | null>(null);
+  const holdPlace = (e: { target: EventTarget }) => {
+    const el = (e.target as Element).closest?.('.set-row, .log-unit');
+    const box = el?.closest('.content');
+    anchor.current = el && box ? { el, top: el.getBoundingClientRect().top, scroll: box.scrollTop, height: box.scrollHeight } : null;
+  };
+  const loaded = !!data;
+  useEffect(() => {
+    const page = screen.current;
+    const box = page?.closest('.content');
+    if (!loaded || !page || !box) return;
+    const keep = () => {
+      const a = anchor.current;
+      if (!a?.el.isConnected) return;
+      if (box.scrollHeight !== a.height) {
+        // Something folded or grew: put the card back where it was.
+        const moved = a.el.getBoundingClientRect().top - a.top;
+        if (Math.abs(moved) > 1) box.scrollTop += moved;
+        a.top = a.el.getBoundingClientRect().top;
+        a.height = box.scrollHeight;
+      } else {
+        // Only scrolled: the place to hold moves by just that much. Measuring the card again here
+        // would take a line that has just appeared above it for scrolling, and keep the jump.
+        a.top -= box.scrollTop - a.scroll;
+      }
+      a.scroll = box.scrollTop;
+    };
+    // Told after the new layout and before it is drawn, so nothing is seen to jump.
+    const sizes = new ResizeObserver(keep);
+    sizes.observe(page);
+    box.addEventListener('scroll', keep, { passive: true });
+    return () => {
+      sizes.disconnect();
+      box.removeEventListener('scroll', keep);
+    };
+  }, [loaded]);
+  useWakeLock(!!data && data.session.finishedAt === null && !data.session.loggedLater && data.prefs.keepAwake);
   /** Plan slot id -> folded. Only on screen; nothing is saved. */
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   /** Slots already done when the screen opened; they start folded. */
@@ -109,7 +183,8 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
       </div>
     );
   }
-  const { session, entries, exercises, logs, unit, pace } = data;
+  const { session, entries, exercises, logs, unit, pace, prefs } = data;
+  const extras = new Set((session.extraEntries ?? []).map((e) => e.id));
   const entryIds = new Set(entries.map((e) => e.id));
   const orphans = logs.filter((l) => !l.planExerciseId || !entryIds.has(l.planExerciseId));
   const ordered = orderedEntries(session, entries);
@@ -147,7 +222,10 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
             moveUp: i > 0 ? () => move(id, -1) : undefined,
             moveDown: i < units.length - 1 ? () => move(id, 1) : undefined,
             onFold: u.done ? () => setFold(id, true) : undefined,
-            onComplete: () => setFold(id, true),
+            onComplete: () => {
+              setFold(id, true);
+              setToNext((n) => n + 1);
+            },
           };
           const first = u.members[0].entry;
           const kind = first.groupKind ?? 'superset';
@@ -167,7 +245,7 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
             );
           }
           return (
-            <GroupCard key={id} session={session} members={u.members} kind={kind} rounds={rounds} logs={logs} exercises={exercises} unit={unit} controls={groupControls} exTimes={exTimes} />
+            <GroupCard key={id} session={session} members={u.members} kind={kind} rounds={rounds} logs={logs} exercises={exercises} unit={unit} controls={groupControls} exTimes={exTimes} prefs={prefs} onLogged={(m, n) => restAfter(m, n, u.members)} />
           );
         }
         const { entry, exId, ex, own, done } = u.members[0];
@@ -187,7 +265,11 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
           moveUp: i > 0 ? () => move(id, -1) : undefined,
           moveDown: i < units.length - 1 ? () => move(id, 1) : undefined,
           onFold: done ? () => setFold(id, true) : undefined,
-          onComplete: () => setFold(id, true),
+          onComplete: () => {
+            setFold(id, true);
+            setToNext((n) => n + 1);
+          },
+          onRemove: extras.has(id) && own.length === 0 ? () => attempt(() => removeExtraExercise(db, session.id, id), setError) : undefined,
         };
         if (ex.kind === 'activity') {
           return (
@@ -216,23 +298,97 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
             unit={unit}
             controls={controls}
             timeMs={exTimes?.get(exId)}
+            prefs={prefs}
+            onLogged={(n) => restAfter(u.members[0], n, u.members)}
           />
         );
   };
+  /**
+   * Start the rest after a new set (W-31). In a superset or circuit the rest comes
+   * after the round, not between its exercises; after the workout's last set there is none.
+   */
+  const restAfter = (m: (typeof slots)[number], setNumber: number, members: (typeof slots)[number][]) => {
+    if (session.finishedAt !== null || session.loggedLater) return;
+    const has = (x: (typeof slots)[number]) => x === m || (x.ex.kind === 'activity' ? x.own.length > 0 : x.own.some((l) => l.setNumber === setNumber));
+    if (!members.every(has)) return;
+    const left = slots.some((s) => {
+      if (s !== m) return !s.done;
+      return new Set([...s.own.map((l) => l.setNumber), setNumber]).size < Math.max(1, s.entry.targetSets);
+    });
+    const seconds = Math.max(...members.filter((x) => x.ex.kind !== 'activity').map((x) => restFor(x.ex, prefs)));
+    if (left && seconds > 0) startRest(session.id, m.ex.name, seconds);
+    else stopRest(session.id);
+  };
+
+  const discard = async () => {
+    const n = await db.setLogs.where('sessionId').equals(session.id).count(); // fresh: a set may have been ticked a moment ago
+    const what = session.finishedAt === null ? 'Discard' : 'Delete';
+    if (n > 0 && !(await confirmSheet({ title: `${what} this workout?`, body: `${session.planName}, ${formatDate(session.date)}: its ${n} logged ${n === 1 ? 'set' : 'sets'} will be removed.`, confirm: `${what} workout`, danger: true, cancel: 'Keep it' }))) return;
+    await attempt(async () => {
+      const gone = await discardSession(db, session.id);
+      stopRest(session.id);
+      goBack(back.startsWith('/done/') ? '/today' : back);
+      if (gone) toast(`${session.planName} ${what === 'Discard' ? 'discarded' : 'deleted'}`, { label: 'Undo', run: () => void attempt(() => restoreSession(db, gone), (m) => m && toast(m)) });
+    }, setError);
+  };
+
+  const finish = async () => {
+    // Read fresh: the last set may have been ticked a moment ago.
+    const { done, target } = await sessionProgress(db, session);
+    const count = await db.setLogs.where('sessionId').equals(session.id).count();
+    if (count === 0) {
+      const a = await askSheet({
+        title: 'Nothing logged yet',
+        body: 'Finish it anyway to mark the day done, or discard it if it was started by mistake.',
+        choices: [{ value: 'finish', label: 'Finish anyway' }, { value: 'discard', label: 'Discard workout', tone: 'danger' }],
+        cancel: 'Keep going',
+      });
+      if (a === 'discard') return discard();
+      if (a !== 'finish') return;
+    } else if (done < target) {
+      const left = target - done;
+      if (!(await confirmSheet({ title: `Finish ${session.planName}?`, body: `${left} of ${target} planned sets ${left === 1 ? "isn't" : "aren't"} logged. What you did is saved either way.`, confirm: 'Finish workout', cancel: 'Keep going' }))) return;
+    }
+    const ok = await attempt(async () => finishSession(db, session.id, session.loggedLater ? await estimateSession(db, session.id, todayLocal()) : undefined), setError);
+    if (!ok) return;
+    stopRest(session.id);
+    navigate(count === 0 ? '/today' : `/done/${session.id}${session.loggedLater ? `?back=${encodeURIComponent(back)}` : ''}`, { replace: true });
+  };
+
+  const here = currentPath();
+  const addExercise = () => navigate(`/pick?mode=session&session=${session.id}&back=${encodeURIComponent(here)}`);
   // Each exercise's time, shown with Edit time once the workout is finished (W-26).
   const exTimes = session.finishedAt !== null ? exerciseTimes(session, logs, (id) => exercises.get(id)?.kind ?? 'weight') : null;
   // The exercise being worked on now: the first one not yet done.
-  const currentIndex = units.findIndex((u) => !(u.group ? u.done : u.members[0].done));
+  // Once finished there is no "now" to point at.
+  const currentIndex = session.finishedAt !== null ? -1 : units.findIndex((u) => !(u.group ? u.done : u.members[0].done));
   // The timer stops by itself once every target set is ticked (R-17.2), or at Finish.
   const timerStopped = session.finishedAt !== null || (units.length > 0 && units.every((u) => u.done));
 
   return (
-    <div className="screen log-screen">
-      <Header title={session.planName} back={back} />
+    <div className="screen log-screen" ref={screen} onPointerDownCapture={holdPlace}>
+      <Header
+        title={session.planName}
+        back={back}
+        action={
+          <MoreMenu
+            label="More for this workout"
+            items={[
+              { label: 'Add an exercise…', onSelect: addExercise },
+              ...(session.finishedAt !== null ? [{ label: 'Summary', onSelect: () => navigate(`/done/${session.id}?back=${encodeURIComponent(here)}`) }] : []),
+              { label: session.finishedAt === null ? 'Discard workout…' : 'Delete workout…', danger: true, onSelect: () => void discard() },
+            ]}
+          />
+        }
+      />
       <p className="subtitle">
         {timeLabel(session.time)} · {formatDate(session.date)}
       </p>
-      <WorkoutTimer session={session} entries={entries} logs={logs} exercises={exercises} pace={pace} stopped={timerStopped} onError={setError} />
+      {session.loggedLater && session.finishedAt === null ? (
+        <p className="banner">Logged after the day, so there is no timer. Its time will be an estimate you can change.</p>
+      ) : (
+        <WorkoutTimer session={session} entries={entries} logs={logs} exercises={exercises} pace={pace} stopped={timerStopped} onError={setError} />
+      )}
       {session.finishedAt !== null && (
         <div className="banner finished-banner">
           <span>Finished. Changes still save.</span>
@@ -242,7 +398,7 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
         </div>
       )}
       <WarmupCard session={session} />
-      {entries.length === 0 && <p className="banner">This workout has no exercises.</p>}
+      {entries.length === 0 && <p className="banner">Nothing in this workout yet. Add your first exercise and log as you go.</p>}
       {units.map((u, i) => {
         // Same wrapper for every card, so a card never remounts when it stops being the current one.
         return (
@@ -269,14 +425,15 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
           </ul>
         </section>
       )}
+      <button className={`${entries.length === 0 ? 'btn-primary' : 'btn-secondary'} block add-exercise`} onClick={addExercise}>
+        + Add exercise
+      </button>
       <WorkoutNote key={session.id} sessionId={session.id} value={session.journalNote} />
       <ErrorText message={error} />
       {session.finishedAt === null && (
         <button
-          className="btn-primary block finish"
-          onClick={async () => {
-            if (await attempt(() => finishSession(db, session.id), setError)) navigate('/today');
-          }}
+          className={`${entries.length === 0 ? 'btn-secondary' : 'btn-primary'} block finish`}
+          onClick={() => void finish()}
         >
           Finish workout
         </button>
@@ -322,8 +479,8 @@ function WorkoutTimer(props: {
   // No set ticked for 15 minutes: the timer holds there, as that is all that will be counted (answer 9).
   const lastTick = logs.reduce((m, l) => Math.max(m, l.loggedAt), 0);
   const held = !stopped && !paused && lastTick > 0 && at - lastTick - pausedMs(session.pauses, lastTick, at) >= MAX_GAP_MS;
-  const byHand = stopped && session.timeOverrideMs != null;
-  const status = session.finishedAt !== null ? (byHand ? 'Finished · set by hand' : 'Finished') : byHand ? 'Stopped · set by hand' : stopped ? 'Stopped at the last set' : paused ? 'Paused' : held ? 'Held: no set for 15 min' : 'Workout time';
+  const byHand = stopped && session.timeOverrideMs != null && !session.loggedLater;
+  const status = session.loggedLater ? 'Estimated time' : session.finishedAt !== null ? (byHand ? 'Finished · set by hand' : 'Finished') : byHand ? 'Stopped · set by hand' : stopped ? 'Stopped at the last set' : paused ? 'Paused' : held ? 'Held: no set for 15 min' : 'Workout time';
   // Time left from the sets not yet ticked, at your pace (W-22, R-17.11). Hidden once stopped or finished.
   const left = stopped || session.finishedAt !== null || entries.length === 0 ? null : sessionTimeLeft(session, entries, logs, exercises, pace, ms);
   return (
@@ -375,6 +532,8 @@ function GroupCard(props: {
   unit: Unit;
   controls: SlotControls;
   exTimes: Map<string, number> | null;
+  prefs: LoggingPrefs;
+  onLogged: (member: Slot, setNumber: number) => void;
 }) {
   const { session, members, kind, rounds, logs, unit, controls } = props;
   const [picked, setPicked] = useState<number | null>(null);
@@ -459,6 +618,8 @@ function GroupCard(props: {
             onRated={(n) => onRated(n, m.entry.id)}
             ratingOpen={latest === null || latest === m.entry.id}
             timeMs={props.exTimes?.get(m.exId)}
+            prefs={props.prefs}
+            onLogged={(n) => props.onLogged(m, n)}
           />
         ),
       )}
@@ -514,8 +675,11 @@ function ExerciseCard(props: {
   ratingOpen?: boolean;
   /** This exercise's time in a finished workout (W-26); undefined while the workout is open or nothing is logged. */
   timeMs?: number;
+  prefs: LoggingPrefs;
+  /** Called after a new set is logged (it starts the rest). */
+  onLogged?: (setNumber: number) => void;
 }) {
-  const { session, entry, exercise, logs, unit, controls, onlySet } = props;
+  const { session, entry, exercise, logs, unit, controls, onlySet, prefs } = props;
   const compact = onlySet !== undefined;
   const [menu, setMenu] = useState(false);
   const kind = exercise.kind;
@@ -546,7 +710,13 @@ function ExerciseCard(props: {
     setRatingAuto(auto);
   };
   const [swapping, setSwapping] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  /** A message, and the set it is about: it shows under that set, where you just tapped (W-31). */
+  const [problem, setProblem] = useState<{ text: string; set: number | null } | null>(null);
+  const setError = (text: string | null, set: number | null = null) => setProblem(text === null ? null : { text, set });
+  // Records as they happen (W-31): what this exercise stood at before today.
+  const before = useLiveQuery(() => (kind === 'weight' ? marksBefore(db, session.id, exercise.id) : null), [session.id, exercise.id, kind]);
+  const recordsHere = recordSets(before ?? null, logs);
+  const barbell = kind === 'weight' && exercise.equipment.trim().toLowerCase() === 'barbell' ? prefs.barLb : 0;
 
   const byNumber = new Map(logs.map((l) => [l.setNumber, l]));
   const maxLogged = logs.reduce((m, l) => Math.max(m, l.setNumber), 0);
@@ -559,12 +729,12 @@ function ExerciseCard(props: {
    * pre-fill from last time. With no history (first time) an untouched row
    * copies the set above it, so set 2 onward is still one tap.
    */
-  const partsOf = (n: number): SetPart[] => {
+  const partsOf = (n: number, lastTime = prefill): SetPart[] => {
     const log = byNumber.get(n);
     if (log) return log.parts;
     const d = drafts.current.get(draftKey(n));
     if (d) return [d];
-    const p: Prefill | undefined = prefill?.[n - 1];
+    const p: Prefill | undefined = lastTime?.[n - 1];
     if (p) {
       // After a failure last time there may be nothing to copy: aim for the plan's target
       // (for timed exercises repMax is seconds).
@@ -574,18 +744,20 @@ function ExerciseCard(props: {
       return [{ weightLb: p.weightLb, reps, seconds }];
     }
     if (n > 1) {
-      const above = partsOf(n - 1);
+      const above = partsOf(n - 1, lastTime);
       return [{ ...above[0], reps: above[0].reps === null ? null : totalReps(above) }];
     }
     return [EMPTY];
   };
 
-  const run = (fn: () => Promise<unknown>) => attempt(fn, setError);
+  const run = (fn: () => Promise<unknown>, set: number | null = null) => attempt(fn, (m) => setError(m, set));
 
   /** One ± tap on part i of a row: on a logged set it changes the saved value; on an unlogged row, the draft. */
   const stepRow = (n: number, change: (p: SetPart) => SetPart, i = 0) => {
     const log = byNumber.get(n);
-    if (log) return run(() => adjustSet(db, log.id, change, i));
+    if (log) return run(() => adjustSet(db, log.id, change, i), n);
+    // Last time's numbers are still on their way: a step from nothing would wipe them out.
+    if (prefill === undefined && !drafts.current.has(draftKey(n))) return;
     return setRow(n, change(partsOf(n)[0]));
   };
 
@@ -595,8 +767,9 @@ function ExerciseCard(props: {
    */
   const setRow = (n: number, part: SetPart, i?: number) => {
     const log = byNumber.get(n);
-    if (log) return run(() => updateSetParts(db, log.id, i === undefined ? [part] : log.parts.map((p, j) => (j === i ? part : p))));
+    if (log) return run(() => updateSetParts(db, log.id, i === undefined ? [part] : log.parts.map((p, j) => (j === i ? part : p))), n);
     drafts.current.set(draftKey(n), part);
+    if (problem?.set === n) setProblem(null);
     rerender((x) => x + 1);
     return Promise.resolve(true);
   };
@@ -614,11 +787,16 @@ function ExerciseCard(props: {
     rerender((x) => x + 1);
   };
 
-  const log = async (n: number, parts = partsOf(n), extraFields: { toFailure?: boolean } = {}) => {
-    const ok = await run(() =>
-      logSet(db, { sessionId: session.id, exerciseId: exercise.id, planExerciseId: entry.id, setNumber: n, parts, ...extraFields }),
+  const log = async (n: number, given?: SetPart[], extraFields: { toFailure?: boolean } = {}) => {
+    readySound(); // straight from the tap, or iPhone won't let the end of the rest make a sound
+    // A quick tap can beat last time's numbers to the screen: wait for them instead of calling the set empty.
+    const parts = given ?? partsOf(n, prefill ?? (await prefillFor(db, session.id, exercise.id, 30)));
+    const ok = await run(
+      () => logSet(db, { sessionId: session.id, exerciseId: exercise.id, planExerciseId: entry.id, setNumber: n, parts, ...extraFields }),
+      n,
     );
     if (ok) {
+      props.onLogged?.(n);
       drafts.current.delete(draftKey(n));
       setRating(n, true);
     }
@@ -637,6 +815,16 @@ function ExerciseCard(props: {
     if (ok) setMode(null);
   };
 
+  const removeSet = (setId: string, n: number) =>
+    run(async () => {
+      const gone = await deleteSet(db, setId);
+      if (!gone) return;
+      // Taking back the set just done takes back its rest too.
+      const others = await db.setLogs.where('sessionId').equals(session.id).toArray();
+      if (!others.some((l) => l.loggedAt > gone.loggedAt)) stopRest(session.id);
+      toast(`Set ${n} of ${exercise.name} deleted`, { label: 'Undo', run: () => void run(() => undoDeleteSet(db, gone)) });
+    }, n);
+
   const lastLine = (n: number) => {
     const p = prefill?.[n - 1];
     if (!p) return n === 1 && !prefill?.length ? `target ${formatTargets(entry, kind, unit)}` : '';
@@ -647,6 +835,9 @@ function ExerciseCard(props: {
   };
 
   const repHint = entry.repMin === entry.repMax ? `${entry.repMin}` : `${entry.repMin}–${entry.repMax}`;
+  /** The first − or + on an empty box starts from the target, not from zero (W-31). */
+  const stepFrom = (v: number | null, d: number, least: number) => (v === null ? Math.max(least, entry.repMin) : Math.max(least, v + d));
+  const nextOpen = openRows[0];
 
   return (
     <section className={compact ? 'group-member' : 'card exercise-card'}>
@@ -660,7 +851,7 @@ function ExerciseCard(props: {
         <div className="ex-actions">
           <button
             className="btn-secondary small-btn"
-            onClick={() => navigate(`/exercises/${exercise.id}/history?back=${encodeURIComponent(`/log/${session.id}`)}`)}
+            onClick={() => navigate(`/exercises/${exercise.id}/history?back=${encodeURIComponent(currentPath())}`)}
           >
             History
           </button>
@@ -669,6 +860,11 @@ function ExerciseCard(props: {
           </button>
         </div>
       </div>
+      {exercise.setupNote && (
+        <button className="setup-note" aria-label={`Set-up note for ${exercise.name}: ${exercise.setupNote}. Change`} onClick={() => navigate(`/exercises/${exercise.id}?back=${encodeURIComponent(currentPath())}`)}>
+          {exercise.setupNote}
+        </button>
+      )}
       {!compact && shown && progressText && (
         <div className="progress-row">
           <p className={`progress-hint${hintClass(shown.advice)}`}>{progressText}</p>
@@ -732,6 +928,7 @@ function ExerciseCard(props: {
                       <span className="row-sub">
                         {lastLine(n) || formatTargets(entry, kind, unit)}
                         {logged?.toFailure && <span className="tag fail-tag">to failure</span>}
+                        {logged && recordsHere.has(logged.id) && <RecordTag />}
                       </span>
                     </span>
                     <button className="icon-btn more-btn" aria-expanded={menu} aria-label={`More for ${exercise.name}`} onClick={() => setMenu(!menu)}>
@@ -744,11 +941,12 @@ function ExerciseCard(props: {
                     <span className="set-last">
                       {lastLine(n)}
                       {logged?.toFailure && <span className="tag fail-tag">to failure</span>}
+                      {logged && recordsHere.has(logged.id) && <RecordTag />}
                     </span>
                   </>
                 )}
                 {logged && (
-                  <button className="icon-btn" aria-label={`Delete set ${n}`} onClick={() => run(() => deleteSet(db, logged.id))}>
+                  <button className="icon-btn" aria-label={`Delete set ${n}`} onClick={() => removeSet(logged.id, n)}>
                     <Icon name="bin" size={20} />
                   </button>
                 )}
@@ -833,7 +1031,7 @@ function ExerciseCard(props: {
                       unitLabel="s"
                       display={part.seconds === null ? '' : String(part.seconds)}
                       placeholder={repHint}
-                      onStep={(d) => stepRow(n, (p) => ({ ...p, seconds: Math.max(5, (p.seconds ?? 0) + d * 5) }))}
+                      onStep={(d) => stepRow(n, (p) => ({ ...p, seconds: stepFrom(p.seconds, d * 5, 5) }))}
                       onCommit={(t) => setRow(n, { ...part, seconds: wholeOrNull(t) })}
                     />
                   ) : (
@@ -842,11 +1040,16 @@ function ExerciseCard(props: {
                       unitLabel="reps"
                       display={part.reps === null ? '' : String(part.reps)}
                       placeholder={repHint}
-                      onStep={(d) => stepRow(n, (p) => ({ ...p, reps: Math.max(1, (p.reps ?? 0) + d) }))}
+                      onStep={(d) => stepRow(n, (p) => ({ ...p, reps: stepFrom(p.reps, d, 1) }))}
                       onCommit={(t) => setRow(n, { ...part, reps: wholeOrNull(t) })}
                     />
                   )}
                 </div>
+              )}
+
+              {problem?.set === n && <ErrorText message={problem.text} />}
+              {(compact ? n === onlySet && !logged : n === nextOpen) && platesText(part.weightLb, barbell, unit) && (
+                <p className="plates-line">{platesText(part.weightLb, barbell, unit)}</p>
               )}
 
               {logged && (
@@ -873,8 +1076,8 @@ function ExerciseCard(props: {
                   aria-label={`${MODE_LABEL[mode.kind]}: set ${n}`}
                   onClick={() => {
                     if (mode.kind === 'weight') {
-                      if (totalReps(parts) < 1) return setError('Enter the reps for that set first.');
-                      if (kind === 'weight' && parts[0].weightLb === null) return setError('Enter the weight for that set first.');
+                      if (totalReps(parts) < 1) return setError('Enter the reps for that set first.', compact ? onlySet : null);
+                      if (kind === 'weight' && parts[0].weightLb === null) return setError('Enter the weight for that set first.', compact ? onlySet : null);
                       setMode({ kind: 'weight', step: 'rep', setNumber: n });
                     } else setMode({ kind: mode.kind, step: 'value', setNumber: n });
                     setError(null);
@@ -890,7 +1093,7 @@ function ExerciseCard(props: {
 
       {compact && menu && (
         <div className="member-menu">
-          <button className="btn-secondary" onClick={() => navigate(`/exercises/${exercise.id}/history?back=${encodeURIComponent(`/log/${session.id}`)}`)}>History</button>
+          <button className="btn-secondary" onClick={() => navigate(`/exercises/${exercise.id}/history?back=${encodeURIComponent(currentPath())}`)}>History</button>
           <button className="btn-secondary" aria-expanded={swapping} onClick={() => setSwapping(!swapping)}>Swap</button>
           {kind !== 'timed' && (
             <>
@@ -898,8 +1101,8 @@ function ExerciseCard(props: {
                 className="btn-secondary"
                 onClick={() => {
                   const parts = partsOf(onlySet!);
-                  if (totalReps(parts) < 1) return setError('Enter the reps for that set first.');
-                  if (kind === 'weight' && parts[0].weightLb === null) return setError('Enter the weight for that set first.');
+                  if (totalReps(parts) < 1) return setError('Enter the reps for that set first.', compact ? onlySet : null);
+                  if (kind === 'weight' && parts[0].weightLb === null) return setError('Enter the weight for that set first.', compact ? onlySet : null);
                   setError(null);
                   setMenu(false);
                   setMode({ kind: 'weight', step: 'rep', setNumber: onlySet! });
@@ -950,6 +1153,7 @@ function ExerciseCard(props: {
         <button className="btn-secondary add-set" onClick={() => setExtra(extra + 1)}>
           + Set
         </button>
+        {controls?.onRemove && <button className="ui-text-btn danger" onClick={controls.onRemove}>Remove</button>}
       </div>}
       {props.timeMs !== undefined && (
         <TimeEdit
@@ -961,9 +1165,14 @@ function ExerciseCard(props: {
           onSave={(ms) => run(() => setExerciseTime(db, session.id, exercise.id, ms))}
         />
       )}
-      <ErrorText message={error} />
+      {problem && problem.set === null && <ErrorText message={problem.text} />}
     </section>
   );
+}
+
+/** Marks a set that beat every earlier one (W-31). */
+function RecordTag() {
+  return <span className="tag record-tag">New record</span>;
 }
 
 function wholeOrNull(text: string): number | null {
@@ -983,8 +1192,10 @@ function Stepper(props: {
 }) {
   const [text, setText] = useState(props.display);
   const [focused, setFocused] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (!focused) setText(props.display);
+    // Asked of the page, not of `focused`: typing can start before this first runs, and it must never wipe that.
+    if (document.activeElement !== input.current) setText(props.display);
   }, [props.display, focused]);
   return (
     <div className={`stepper-box${props.wide ? ' wide' : ''}`}>
@@ -993,6 +1204,7 @@ function Stepper(props: {
       </button>
       <label className="step-value">
         <input
+          ref={input}
           inputMode="decimal"
           aria-label={props.label}
           value={text}

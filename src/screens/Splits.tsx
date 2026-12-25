@@ -17,6 +17,7 @@ import {
 } from '../db/schedule';
 import { DEFAULT_TIME } from '../db/seed';
 import { navigate } from '../router';
+import { confirmSheet } from '../ui/overlays';
 import { withUndo } from '../undo';
 import { attempt, ErrorText, Header, RenameField } from './common';
 import { MoreMenu } from '../ui/components';
@@ -119,7 +120,7 @@ export function SplitEdit({ splitId }: { splitId: string }) {
   const saveCycle = async () => {
     if (cycle === null) return;
     const n = toDays(Number(cycle), cycleUnit);
-    if (n < split.cycleDays && !window.confirm(`Shorten the cycle to ${n} days? Days ${n + 1} to ${split.cycleDays} will be removed.`)) return;
+    if (n < split.cycleDays && !(await confirmSheet({ title: `Shorten the cycle to ${n} days?`, body: `Days ${n + 1} to ${split.cycleDays} will be removed.`, confirm: 'Shorten', danger: true }))) return;
     if (await attempt(() => setCycleLength(db, splitId, n), setError)) setCycle(null);
   };
   const addWorkout = async (dayId: string, current: { planId: string; time: string }[]) => {
@@ -136,12 +137,8 @@ export function SplitEdit({ splitId }: { splitId: string }) {
   };
   const remove = async () => {
     const ranges = schedules.map((s) => `${formatDate(s.startDate)} – ${formatDate(addDays(s.startDate, s.lengthDays - 1))}`);
-    const warning = ranges.length
-      ? `Delete the program "${split.name}"?
-
-It is on your calendar (${ranges.join('; ')}). Those planned days will be removed too. You can undo right after.`
-      : `Delete the program "${split.name}"?`;
-    if (!window.confirm(warning)) return;
+    const body = ranges.length ? `It is on your calendar (${ranges.join('; ')}). Those planned days will be removed too. You can undo right after.` : 'Its workouts are kept. You can undo right after.';
+    if (!(await confirmSheet({ title: `Delete ${split.name}?`, body, confirm: 'Delete program', danger: true }))) return;
     if (await attempt(() => withUndo(`Deleted ${split.name}`, () => deleteSplit(db, splitId)), setError)) navigate('/splits');
   };
 

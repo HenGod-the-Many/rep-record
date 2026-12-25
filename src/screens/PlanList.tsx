@@ -4,6 +4,7 @@ import { db, type Folder, type Plan } from '../db/db';
 import { createPlan } from '../db/plans';
 import { createFolder, deleteFolder, duplicateFolder, listFolders, moveFolder, plansInFolder, renameFolder } from '../db/folders';
 import { navigate } from '../router';
+import { confirmSheet } from '../ui/overlays';
 import { attempt, ErrorText, RenameField } from './common';
 import { MoreMenu } from '../ui/components';
 import { LibraryTop } from './Library';
@@ -120,7 +121,7 @@ function FolderGroup(props: {
 
   const remove = async () => {
     const what = plans.length === 0 ? 'It is empty.' : `Its ${plans.length} workout${plans.length === 1 ? '' : 's'} will be kept, outside any folder.`;
-    if (!window.confirm(`Delete the folder "${folder.name}"? ${what}`)) return;
+    if (!(await confirmSheet({ title: `Delete the folder ${folder.name}?`, body: what, confirm: 'Delete folder', danger: true }))) return;
     await run(() => deleteFolder(db, folder.id));
   };
   const copy = async () => {

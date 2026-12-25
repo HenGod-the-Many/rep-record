@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import { formatDate, timeLabel } from '../db/dates';
+import { addDays, formatDate, timeLabel } from '../db/dates';
 import { findSession, startOrResume } from '../db/logging';
+import { startNow } from '../db/startNow';
 import { getEntries } from '../db/plans';
 import { aboutMinutes } from '../db/averages';
 import { planPredictions } from '../db/predictions';
@@ -12,6 +13,8 @@ import { navigate } from '../router';
 import { HeroCard, IconButton, LargeTitle, ListRow, MainAction, SecondaryButton, TextButton } from '../ui/components';
 import { attempt, ErrorText } from './common';
 import { BackupReminder } from './DayView';
+import { StartSheet } from './StartSheet';
+import { dismissToast } from '../ui/overlays';
 import { DayNoteSection } from './Journal';
 import { DayMarkCard, KIND_NAME, MarkChooser, useDayKind } from './DayMark';
 import { UndoBar } from './pickers';
@@ -40,19 +43,22 @@ export function Home({ today }: { today: string }) {
         };
       }),
     );
-    return { day, workouts, predictions: await planPredictions(db, today) };
+    // Nothing on the calendar from here on: offer a program (W-31).
+    const programAhead = (await db.schedules.toArray()).some((s) => addDays(s.startDate, s.lengthDays) > today);
+    return { day, workouts, programAhead, predictions: await planPredictions(db, today) };
   }, [today]);
   const week = useWeekNumbers(today);
   const [error, setError] = useState<string | null>(null);
   const [addingWeight, setAddingWeight] = useState(false);
   const [weightText, setWeightText] = useState('');
   const [choosing, setChoosing] = useState(false);
+  const [starting, setStarting] = useState(false);
   const kind = useDayKind(today);
 
   const gear = <IconButton icon="gear" label="Settings" onClick={() => navigate('/settings')} />;
   const title = <LargeTitle context={formatDate(today)} title="Today" action={gear} />;
   if (!data || !week || kind === undefined) return <div className="screen">{title}</div>;
-  const { day, workouts, predictions } = data;
+  const { day, workouts, programAhead, predictions } = data;
   const { unit } = week;
   const editToday = () => navigate(`/day/${today}?back=${encodeURIComponent('/today')}`);
   const toProgress = (t: WeekTarget) => navigate(`/body?focus=${t}`);
@@ -64,7 +70,17 @@ export function Home({ today }: { today: string }) {
   const start = async (w: (typeof workouts)[number]) => {
     if (w.session) return navigate(`/log/${w.session.id}`);
     let id = '';
-    if (await attempt(async () => { id = await startOrResume(db, { date: today, planId: w.planId, time: w.time, plannedTimes: w.plannedTimes }); }, setError)) {
+    if (await attempt(async () => { id = await startOrResume(db, { date: today, planId: w.planId, time: w.time, plannedTimes: w.plannedTimes, today }); }, setError)) {
+      dismissToast();
+      navigate(`/log/${id}`);
+    }
+  };
+  /** A saved workout, or an empty one, put on today and started (W-31). */
+  const startAny = async (planId: string | null) => {
+    setStarting(false);
+    let id = '';
+    if (await attempt(async () => { id = await startNow(db, today, planId); }, setError)) {
+      dismissToast();
       navigate(`/log/${id}`);
     }
   };
@@ -106,8 +122,15 @@ export function Home({ today }: { today: string }) {
         <HeroCard
           context={workouts.length ? 'All done today' : day.scheduled || day.overridden ? 'Rest day' : 'Nothing planned'}
           name={workouts.length ? 'Nice work' : day.scheduled || day.overridden ? 'Rest' : 'Free day'}
-          facts={workouts.length ? `${workouts.length} ${workouts.length === 1 ? 'workout' : 'workouts'} finished` : 'Add a workout if you want one.'}
-        />
+          facts={workouts.length ? `${workouts.length} ${workouts.length === 1 ? 'workout' : 'workouts'} finished` : day.scheduled || day.overridden ? 'Nothing planned today.' : 'Start a workout whenever you like.'}
+        >
+          {/* The main thing to do on an empty day; an offer, not a push, on a rest day or once you are done. */}
+          {day.scheduled || day.overridden || workouts.length ? (
+            <button className="ui-hero-quiet" onClick={() => setStarting(true)}>{workouts.length ? 'Start another workout' : 'Start a workout anyway'}</button>
+          ) : (
+            <MainAction onClick={() => setStarting(true)}>Start a workout</MainAction>
+          )}
+        </HeroCard>
       )}
       {others.length > 0 && (
         <div className="home-others">
@@ -121,6 +144,12 @@ export function Home({ today }: { today: string }) {
           ))}
         </div>
       )}
+      {!programAhead && !kind && (
+        <div className="home-program">
+          <ListRow title="Follow a program" caption="Pick one, and it plans your days for you" onClick={() => navigate('/splits')} />
+        </div>
+      )}
+      {starting && <StartSheet onPick={(id) => void startAny(id)} onClose={() => setStarting(false)} />}
       {kind && <DayMarkCard date={today} kind={kind} />}
       {choosing && !kind && <MarkChooser date={today} onDone={() => setChoosing(false)} />}
       <div className="home-edit">
