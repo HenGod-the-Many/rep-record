@@ -12,6 +12,7 @@ import { confirmSheet } from '../ui/overlays';
 import { attempt, ErrorText, Header, RenameField, RoundsStepper } from './common';
 import { Icon } from '../ui/icons';
 import { MoreMenu } from '../ui/components';
+import { ChoiceRow } from '../ui/ChoiceRow';
 import { getUnit } from '../db/units';
 import { PlanWarmupChoice } from './Warmups';
 import { warmupIdFor } from '../db/warmups';
@@ -26,17 +27,16 @@ function PlanFolderChoice({ planId, value }: { planId: string; value: string | n
   const folders = useLiveQuery(() => listFolders(db), []);
   const [error, setError] = useState<string | null>(null);
   return (
-    <label className="field">
-      <span>Folder</span>
-      <select className="select" value={value ?? ''} onChange={(e) => attempt(() => setPlanFolder(db, planId, e.target.value || null), setError)}>
-        <option value="">Not in a folder</option>
-        {(folders ?? []).map((f) => (
-          <option key={f.id} value={f.id}>{f.name}</option>
-        ))}
-      </select>
-      {folders && folders.length === 0 && <span className="small-print muted">Make folders at the bottom of Library → Workouts.</span>}
+    <>
+      <ChoiceRow
+        title="Folder"
+        about={folders?.length ? undefined : 'Make a folder in the Library, at the bottom of Workouts.'}
+        choices={[{ value: '', label: 'None' }, ...(folders ?? []).map((f) => ({ value: f.id, label: f.name }))]}
+        value={value ?? ''}
+        onChange={(id) => void attempt(() => setPlanFolder(db, planId, id || null), setError)}
+      />
       <ErrorText message={error} />
-    </label>
+    </>
   );
 }
 
@@ -138,8 +138,6 @@ export function PlanDetail({ planId, backTo }: { planId: string; backTo?: string
           )}
         </div>
       )}
-      <PlanWarmupChoice planId={plan.id} value={data.warmupId} />
-      {!plan.hidden && <PlanFolderChoice planId={plan.id} value={plan.folderId} />}
       {renaming === null ? null : (
         <RenameField label="Workout name" initial={renaming} onSave={(n) => renamePlan(db, planId, n)} onClose={() => setRenaming(null)} onError={setError} />
       )}
@@ -147,15 +145,19 @@ export function PlanDetail({ planId, backTo }: { planId: string; backTo?: string
 
       {entries.length === 0 && <p className="muted">No exercises yet.</p>}
       {entries.length > 0 && data.prediction && (
-        <p className="prediction-line">
-          <strong>Predicted {aboutMinutes(data.prediction.totalMs)}</strong>
-          {data.usually !== undefined && <span className="muted"> · Usually took {aboutMinutes(data.usually)}</span>}
+        <p className="subtitle">
+          Predicted {aboutMinutes(data.prediction.totalMs)}
+          {data.usually !== undefined && <span>, usually {aboutMinutes(data.usually)}</span>}
         </p>
       )}
       <PlanEntries planId={planId} entries={entries} exercises={exercises} unit={data.unit ?? 'lb'} prediction={data.prediction} />
       <button className="btn-primary block" onClick={() => navigate(`/pick?mode=add&plan=${planId}`)}>
         + Add exercise
       </button>
+      <section className="plan-options" aria-label="Options">
+        <PlanWarmupChoice planId={plan.id} value={data.warmupId} />
+        {!plan.hidden && <PlanFolderChoice planId={plan.id} value={plan.folderId} />}
+      </section>
     </div>
   );
 }
@@ -204,15 +206,15 @@ function PlanEntries(props: { planId: string; entries: PlanExercise[]; exercises
           }}
         >
           <span className="row-main">
-            {selectable && <span className={`pick-box${selected ? ' on' : ''}`} aria-hidden="true">{selected ? '✓' : ''}</span>}
+            {selectable && <span className={`pick-box${selected ? ' on' : ''}`} aria-hidden="true">{selected && <Icon name="check" size={16} strong />}</span>}
             <span className="entry-num">{label ?? i + 1}</span>
             {ex?.name ?? 'Unknown exercise'}
             {ex?.archived && <span className="tag">archived</span>}
           </span>
           <span className="row-sub">
             {ex ? formatTargets(entry, ex.kind, unit) : ''}
-            {prediction?.perEntry.has(entry.id) && ` · ${aboutMinutes(prediction.perEntry.get(entry.id)!)}`}
-            {alts.length > 0 && ` · or ${alts.join(', ')}`}
+            {prediction?.perEntry.has(entry.id) && `, ${aboutMinutes(prediction.perEntry.get(entry.id)!)}`}
+            {alts.length > 0 && `, or ${alts.join(', ')}`}
           </span>
         </button>
         {picking === null && (
@@ -240,7 +242,7 @@ function PlanEntries(props: { planId: string; entries: PlanExercise[]; exercises
             <li key={b.key} className="group-block">
               <div className="group-block-head">
                 <span>
-                  <strong>{groupLabel(b.kind)}</strong> · {b.rounds} rounds
+                  <strong>{groupLabel(b.kind)}</strong>, {b.rounds} rounds
                 </span>
                 {picking === null && (
                   <button className="btn-secondary small-btn" aria-expanded={editing === b.key} onClick={() => setEditing(editing === b.key ? null : b.key)}>

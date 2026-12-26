@@ -20,41 +20,27 @@ import { navigate } from '../router';
 import { confirmSheet } from '../ui/overlays';
 import { attempt, ErrorText, Header, RenameField, RoundsStepper } from './common';
 import { Icon } from '../ui/icons';
-import { MoreMenu } from '../ui/components';
-import { LibraryTop } from './Library';
+import { ListRow, MoreMenu } from '../ui/components';
+import { ChoiceRow } from '../ui/ChoiceRow';
+import { LibraryTop, NewSheet } from './Library';
 
 /** Plans tab → Warm-ups: the list of routines (W-16). */
 export function WarmupList() {
   const warmups = useLiveQuery(() => listWarmups(db), []);
-  const [name, setName] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const add = async () => {
-    let id = '';
-    if (await attempt(async () => { id = await createWarmup(db, name); }, setError)) {
-      setName('');
-      navigate(`/warmups/${id}`);
-    }
-  };
+  const [adding, setAdding] = useState(false);
   return (
     <div className="screen">
-      <LibraryTop part="warmups" />
+      <LibraryTop part="warmups" addLabel="New warm-up" onAdd={() => setAdding(true)} />
       <p className="small-print muted">Attach a warm-up to a workout and it comes first when you start that workout.</p>
       <ul className="list">
         {(warmups ?? []).map((w) => (
           <li key={w.id}>
-            <button className="row" onClick={() => navigate(`/warmups/${w.id}`)}>
-              <span className="row-main">{w.name}</span>
-              <span className="row-sub">{w.moves.length} {w.moves.length === 1 ? 'move' : 'moves'}</span>
-            </button>
+            <ListRow title={w.name} caption={`${w.moves.length} ${w.moves.length === 1 ? 'move' : 'moves'}${(w.rounds ?? 1) > 1 ? `, ${w.rounds} rounds` : ''}`} onClick={() => navigate(`/warmups/${w.id}`)} />
           </li>
         ))}
       </ul>
       {warmups && warmups.length === 0 && <p className="muted">No warm-ups yet.</p>}
-      <div className="inline-form">
-        <input placeholder="New warm-up name" aria-label="New warm-up name" value={name} onChange={(e) => setName(e.target.value)} />
-        <button className="btn-primary" onClick={add}>Create</button>
-      </div>
-      <ErrorText message={error} />
+      {adding && <NewSheet title="New warm-up" label="New warm-up name" onCreate={async (name) => navigate(`/warmups/${await createWarmup(db, name)}`)} onClose={() => setAdding(false)} />}
     </div>
   );
 }
@@ -214,53 +200,33 @@ export function PlanWarmupChoice({ planId, value }: { planId: string; value: str
   const warmups = useLiveQuery(() => listWarmups(db), []);
   const [error, setError] = useState<string | null>(null);
   return (
-    <label className="field">
-      <span>Warm-up</span>
-      <select className="select" value={value ?? ''} onChange={(e) => attempt(() => setPlanWarmup(db, planId, e.target.value || null), setError)}>
-        <option value="">None</option>
-        {(warmups ?? []).map((w) => (
-          <option key={w.id} value={w.id}>{w.name}</option>
-        ))}
-      </select>
-      <span className="small-print muted">
-        Build warm-ups under <button className="link" onClick={() => navigate('/warmups')}>Library → Warm-ups</button>.
-      </span>
+    <>
+      <ChoiceRow
+        title="Warm-up"
+        about="It comes first when you start this workout. Make more in the Library, under Warm-ups."
+        choices={[{ value: '', label: 'None' }, ...(warmups ?? []).map((w) => ({ value: w.id, label: w.name }))]}
+        value={value ?? ''}
+        onChange={(id) => void attempt(() => setPlanWarmup(db, planId, id || null), setError)}
+      />
       <ErrorText message={error} />
-    </label>
+    </>
   );
 }
 
-/** In the logging screen: the warm-up first, each move one tap to check off; folds when all are done. */
-export function WarmupCard({ session }: { session: Session }) {
+/** The warm-up's moves, each one tap to check off, round by round. */
+export function WarmupMoves({ session }: { session: Session }) {
   const moves = session.warmupMoves ?? [];
   const rounds = session.warmupRounds ?? 1;
   const checked = new Set(session.warmupChecked ?? []);
-  const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (moves.length === 0) return null;
-  // Round r's move i is position r * moves.length + i (W-19).
-  const total = moves.length * rounds;
-  const done = Array.from({ length: total }, (_, i) => i).every((i) => checked.has(i));
-  if (done && !open) {
-    return (
-      <section className="card warmup-done">
-        <span>✓ Warm-up done</span>
-        <button className="link" onClick={() => setOpen(true)}>Show</button>
-      </section>
-    );
-  }
   return (
-    <section className="card warmup-card" aria-label="Warm-up">
-      <div className="card-title">
-        Warm-up
-        <span className="row-sub">{[...checked].filter((i) => i < total).length} of {total}</span>
-        {done && <button className="link" onClick={() => setOpen(false)}>Hide</button>}
-      </div>
+    <>
       {Array.from({ length: rounds }, (_, r) => (
         <div key={r}>
           {rounds > 1 && <div className="group-title">Round {r + 1} of {rounds}</div>}
           <ul className="warmup-moves">
             {moves.map((m, i) => {
+              // Round r's move i is position r * moves.length + i (W-19).
               const at = r * moves.length + i;
               return (
                 <li key={at}>
@@ -270,7 +236,7 @@ export function WarmupCard({ session }: { session: Session }) {
                     aria-label={rounds > 1 ? `${m.name}, round ${r + 1}` : undefined}
                     onClick={() => attempt(() => toggleWarmupMove(db, session.id, at), setError)}
                   >
-                    <span className="tick" aria-hidden>{checked.has(at) ? '✓' : ''}</span>
+                    <span className="tick" aria-hidden>{checked.has(at) && <Icon name="check" size={18} strong />}</span>
                     <span className="warmup-name">{m.name}</span>
                     <span className="muted">{moveAmount(m)}</span>
                   </button>
@@ -281,6 +247,32 @@ export function WarmupCard({ session }: { session: Session }) {
         </div>
       ))}
       <ErrorText message={error} />
+    </>
+  );
+}
+
+/** In the list of every set: the warm-up first; it folds when all its moves are done. */
+export function WarmupCard({ session }: { session: Session }) {
+  const total = (session.warmupMoves?.length ?? 0) * (session.warmupRounds ?? 1);
+  const checked = [...new Set(session.warmupChecked ?? [])].filter((i) => i < total).length;
+  const [open, setOpen] = useState(false);
+  if (total === 0) return null;
+  const done = checked === total;
+  if (done && !open) {
+    return (
+      <section className="card warmup-done">
+        <span><span className="step-mark done"><Icon name="check" size={15} strong /></span> Warm-up done</span>
+        <button className="ui-text-btn" onClick={() => setOpen(true)}>Show</button>
+      </section>
+    );
+  }
+  return (
+    <section className="card warmup-card" aria-label="Warm-up">
+      <div className="section-head">
+        <div className="card-title">Warm-up <span className="row-sub">{checked} of {total}</span></div>
+        {done && <button className="ui-text-btn" onClick={() => setOpen(false)}>Hide</button>}
+      </div>
+      <WarmupMoves session={session} />
     </section>
   );
 }

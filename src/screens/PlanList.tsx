@@ -6,13 +6,15 @@ import { createFolder, deleteFolder, duplicateFolder, listFolders, moveFolder, p
 import { navigate } from '../router';
 import { confirmSheet } from '../ui/overlays';
 import { attempt, ErrorText, RenameField } from './common';
-import { MoreMenu } from '../ui/components';
-import { LibraryTop } from './Library';
+import { ListRow, MoreMenu, SecondaryButton } from '../ui/components';
+import { Icon } from '../ui/icons';
+import { LibraryTop, NewSheet } from './Library';
+import { programWorkouts } from '../db/schedule';
 import { aboutMinutes } from '../db/averages';
 import { planPredictions } from '../db/predictions';
 import { todayLocal } from '../db/dates';
 
-type Counted = Plan & { count: number; predictedMs?: number };
+type Counted = Plan & { count: number; predictedMs?: number; /** The weekdays it is on in your program. */ days?: string };
 
 /** Folders left open, kept while the app runs so coming back from a plan keeps them open. */
 const openFolders: Record<string, boolean> = {};
@@ -25,10 +27,13 @@ export function PlanList() {
     for (const e of entries) counts.set(e.planId, (counts.get(e.planId) ?? 0) + 1);
     const withCount = (ps: Plan[]): Counted[] => ps.map((p) => ({ ...p, count: counts.get(p.id) ?? 0, predictedMs: predicted.get(p.id) }));
     const inFolders = await Promise.all(folders.map(async (f) => ({ folder: f, plans: withCount(await plansInFolder(db, f.id)) })));
-    return { inFolders, loose: withCount(await plansInFolder(db, null)) };
+    const program = await programWorkouts(db, todayLocal());
+    const days = new Map(program.map((p) => [p.planId, p.days]));
+    const mine = withCount((await db.plans.bulkGet(program.map((p) => p.planId))).filter((p): p is Plan => !!p && !p.hidden)).map((p) => ({ ...p, days: days.get(p.id) }));
+    const loose = withCount(await plansInFolder(db, null)).filter((p) => !days.has(p.id));
+    return { inFolders, mine, loose };
   }, []);
-  const [name, setName] = useState('');
-  const [folderName, setFolderName] = useState('');
+  const [adding, setAdding] = useState<'workout' | 'folder' | null>(null);
   const [open, setOpenState] = useState<Record<string, boolean>>(() => ({ ...openFolders }));
   const setOpen = (change: (o: Record<string, boolean>) => Record<string, boolean>) =>
     setOpenState((o) => {
@@ -36,28 +41,20 @@ export function PlanList() {
       Object.assign(openFolders, next);
       return next;
     });
-  const [error, setError] = useState<string | null>(null);
-
-  const add = async () => {
-    let id = '';
-    if (await attempt(async () => { id = await createPlan(db, name); }, setError)) {
-      setName('');
-      navigate(`/plans/${id}`);
-    }
-  };
-  const addFolder = async () => {
-    let id = '';
-    if (await attempt(async () => { id = await createFolder(db, folderName); }, setError)) {
-      setFolderName('');
-      setOpen((o) => ({ ...o, [id]: true }));
-    }
-  };
-
   const folders = data?.inFolders ?? [];
+  const mine = data?.mine ?? [];
+  const loose = data?.loose ?? [];
   return (
     <div className="screen">
-      <LibraryTop part="workouts" />
+      <LibraryTop part="workouts" addLabel="New workout" onAdd={() => setAdding('workout')} />
 
+      {mine.length > 0 && (
+        <>
+          <h2 className="group-title">In your program</h2>
+          <PlanRows plans={mine} />
+        </>
+      )}
+      {folders.length > 0 && <h2 className="group-title">Folders</h2>}
       {folders.map(({ folder, plans }, i) => (
         <FolderGroup
           key={folder.id}
@@ -71,34 +68,40 @@ export function PlanList() {
         />
       ))}
 
-      {folders.length > 0 && <div className="group-title">Not in a folder</div>}
-      <PlanRows plans={data?.loose ?? []} />
+      {loose.length > 0 && (mine.length > 0 || folders.length > 0) && <h2 className="group-title">Others</h2>}
+      <PlanRows plans={loose} />
 
-      <div className="inline-form">
-        <input placeholder="New workout name" value={name} onChange={(e) => setName(e.target.value)} aria-label="New workout name" />
-        <button className="btn-primary" onClick={add}>Create</button>
-      </div>
-      <div className="inline-form">
-        <input placeholder="New folder name" value={folderName} onChange={(e) => setFolderName(e.target.value)} aria-label="New folder name" />
-        <button className="btn-secondary" onClick={addFolder}>New folder</button>
-      </div>
-      <ErrorText message={error} />
+      <SecondaryButton onClick={() => setAdding('folder')}>New folder</SecondaryButton>
+      {adding === 'workout' && (
+        <NewSheet title="New workout" label="New workout name" placeholder="Name, e.g. Push" onCreate={async (name) => navigate(`/plans/${await createPlan(db, name)}`)} onClose={() => setAdding(null)} />
+      )}
+      {adding === 'folder' && (
+        <NewSheet
+          title="New folder"
+          label="New folder name"
+          onCreate={async (name) => {
+            const id = await createFolder(db, name);
+            setOpen((o) => ({ ...o, [id]: true }));
+          }}
+          onClose={() => setAdding(null)}
+        />
+      )}
     </div>
   );
 }
 
 function PlanRows({ plans }: { plans: Counted[] }) {
+  if (!plans.length) return null;
   return (
     <ul className="list">
       {plans.map((p) => (
         <li key={p.id}>
-          <button className="row" onClick={() => navigate(`/plans/${p.id}`)}>
-            <span className="row-main">{p.name}</span>
-            <span className="row-sub">
-              {p.count} exercise{p.count === 1 ? '' : 's'}
-              {p.predictedMs !== undefined ? ` · ${aboutMinutes(p.predictedMs)}` : ''}
-            </span>
-          </button>
+          <ListRow
+            title={p.name}
+            caption={`${p.count} exercise${p.count === 1 ? '' : 's'}${p.predictedMs !== undefined ? `, ${aboutMinutes(p.predictedMs)}` : ''}`}
+            end={p.days || undefined}
+            onClick={() => navigate(`/plans/${p.id}`)}
+          />
         </li>
       ))}
     </ul>
@@ -130,13 +133,13 @@ function FolderGroup(props: {
   };
 
   return (
-    <section className={`card folder${open ? ' open' : ''}`}>
+    <section className={`folder${open ? ' open' : ''}`}>
       <button className="folder-head" aria-expanded={open} onClick={props.onToggle}>
-        <span className="folder-icon" aria-hidden="true">{open ? '▾' : '▸'}</span>
         <span className="row-main">{folder.name}</span>
         <span className="row-sub">
           {plans.length} workout{plans.length === 1 ? '' : 's'}
         </span>
+        <span className="folder-icon"><Icon name="chevron-right" size={18} strong /></span>
       </button>
       {open && (
         <>

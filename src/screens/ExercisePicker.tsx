@@ -88,7 +88,7 @@ export function ExercisePicker({ query }: { query: URLSearchParams }) {
     <li key={e.id}>
       <button className="row" onClick={() => choose(e.id)}>
         <span className="row-main">{e.name}</span>
-        <span className="row-sub">{e.equipment || '—'}</span>
+        {e.equipment && <span className="row-sub">{e.equipment}</span>}
       </button>
     </li>
   );
@@ -109,13 +109,13 @@ export function ExercisePicker({ query }: { query: URLSearchParams }) {
       {recent.length > 0 && (
         <section>
           <h2 className="group-title">Done lately</h2>
-          <ul className="list">{recent.map(row)}</ul>
+          <ul className="list picks">{recent.map(row)}</ul>
         </section>
       )}
       {groupByMuscle(shown).map(([group, items]) => (
         <section key={group}>
           <h2 className="group-title">{group}</h2>
-          <ul className="list">{items.map(row)}</ul>
+          <ul className="list picks">{items.map(row)}</ul>
         </section>
       ))}
       {exercises && shown.length === 0 && <p className="muted">No exercises match.</p>}

@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { isClockTime, TIME_SLOTS } from '../db/dates';
 import { listPlans } from '../db/plans';
+import { Icon } from '../ui/icons';
 import { dismissUndo, undoLast, usePendingUndo } from '../undo';
 
 /** Native picker of the user's plans (one-date copies are not listed). */
@@ -49,7 +50,7 @@ export function TimeSelect(props: { value: string; onChange: (time: string) => v
   );
 }
 
-/** "Moved Mon 16 Nov · Undo" after a calendar change. */
+/** "Moved Mon 16 Nov, Undo" after a calendar change. */
 export function UndoBar() {
   const pending = usePendingUndo();
   if (!pending) return null;
@@ -60,7 +61,7 @@ export function UndoBar() {
         Undo
       </button>
       <button className="undo-close" aria-label="Dismiss" onClick={dismissUndo}>
-        ✕
+        <Icon name="close" size={20} />
       </button>
     </div>
   );

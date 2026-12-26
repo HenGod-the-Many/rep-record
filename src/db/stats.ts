@@ -13,7 +13,7 @@ import { getWeekStart } from './schedule';
 export type CardId = string;
 export const CARDS_KEY = 'statsCards';
 /** W-31: this week's workouts and bodyweight are already at the top of Progress, so the first cards add something new. */
-export const DEFAULT_CARDS: CardId[] = ['muscles-week', 'recent-prs', 'sets-week', 'workouts-month'];
+export const DEFAULT_CARDS: CardId[] = ['recent-prs', 'muscles-week', 'sets-week', 'workouts-month'];
 
 export interface CardInfo {
   id: CardId;
@@ -27,7 +27,7 @@ const FIXED: CardInfo[] = [
   { id: 'sets-week', label: 'Sets this week' },
   { id: 'muscles-week', label: 'Sets by muscle this week' },
   { id: 'volume-week', label: 'Volume this week' },
-  { id: 'recent-prs', label: 'Recent PRs' },
+  { id: 'recent-prs', label: 'Latest records' },
   { id: 'activities-week', label: 'Activities this week' },
 ];
 
@@ -267,4 +267,13 @@ export async function metricCard(db: WorkoutDB, metricId: string): Promise<{ met
   if (!metric) return null;
   const e = await latestEntry(db, metricId);
   return e ? { metric, value: e.value, date: e.date } : { metric, value: null, date: null };
+}
+
+/** The heaviest weight ever done on each exercise, in pounds (history follows the exercise). */
+export async function bestWeights(db: WorkoutDB): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  await db.setLogs.each((l) => {
+    for (const p of l.parts) if (p.weightLb && p.reps && p.weightLb > (out.get(l.exerciseId) ?? 0)) out.set(l.exerciseId, p.weightLb);
+  });
+  return out;
 }

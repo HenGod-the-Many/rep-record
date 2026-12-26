@@ -26,12 +26,12 @@ export function WorkoutLog() {
       {all?.length === 0 && <p className="banner">Workouts appear here once you finish one.</p>}
       {months.map(([m, list]) => (
         <section key={m} className="progress-section">
-          <h2 className="ui-section-label">{formatMonth(m)} · {count(m)}</h2>
+          <div className="section-head"><h2 className="ui-section-label">{formatMonth(m)}</h2><span className="ui-caption">{count(m)} {count(m) === 1 ? 'workout' : 'workouts'}</span></div>
           {list.map((w) => (
             <ListRow
               key={w.sessionId}
               title={w.name}
-              caption={`${formatDate(w.date)} · ${w.sets} ${w.sets === 1 ? 'set' : 'sets'}${w.finished ? '' : ' · not finished'}`}
+              caption={`${formatDate(w.date)}, ${w.sets} ${w.sets === 1 ? 'set' : 'sets'}${w.finished ? '' : ', not finished'}`}
               value={w.minutes ? `${w.minutes} min` : undefined}
               onClick={() => navigate(`/log/${w.sessionId}?back=${encodeURIComponent('/workouts')}`)}
             />

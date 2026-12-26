@@ -1,0 +1,257 @@
+/* Logging a workout (W-32): one set at a time, resting, and the list of every set. */
+
+/* ---------- one set at a time ---------- */
+.log-focus { min-height: 100%; display: flex; flex-direction: column; }
+.focus-top { flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 -10px 0 0; }
+.focus-top .header-back { flex: none; }
+.focus-bar { flex: 1; min-width: 0; display: flex; gap: 5px; }
+.focus-bar span { flex: 1; min-width: 3px; height: 8px; border-radius: 4px; background: var(--line); }
+.focus-bar .done { background: var(--bar); }
+.focus-bar .now { background: var(--half); }
+.focus-clock { flex: none; display: flex; align-items: center; gap: 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.focus-clock.paused { color: var(--sub); }
+.focus-top .ui-more { margin-left: -8px; }
+
+.focus-set, .focus-rest, .focus-middle { flex: 1; display: flex; flex-direction: column; }
+.focus-middle { justify-content: center; gap: 12px; text-align: center; }
+.focus-head { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 14px; }
+.focus-name { margin: 0; font-size: 1.82rem; line-height: 1.08; letter-spacing: -0.025em; text-align: center; overflow-wrap: anywhere; text-wrap: balance; }
+.focus-scroll > .focus-name { margin: 16px 0 14px; }
+.focus-where { margin: 6px 0 0; color: var(--sub); font-size: 1.06rem; text-align: center; }
+.focus-last { min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--sub); font-size: 0.94rem; text-decoration: underline; text-decoration-color: var(--field); text-underline-offset: 4px; }
+.focus-head .note { margin-top: 10px; text-align: left; }
+button.note { cursor: pointer; min-height: 44px; }
+.focus-numbers { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 18px; padding: 18px 0; }
+
+/* The bar as you load it, from one edge of the screen to the other. */
+/* The drawing takes the room the two numbers leave (about 41rem with everything else), and none at all if that is too little. */
+.barbell { --room: calc(var(--app-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 41rem - var(--notes, 0rem)); container-type: size; display: flex; align-items: center; justify-content: center; gap: 2px; height: clamp(0px, var(--room), 112px); margin: 0 calc(-1 * var(--gutter)); overflow: hidden; }
+.barbell > span { flex: none; }
+.focus-set:has(.note) { --notes: 4.4rem; }
+@container (max-height: 52px) { .barbell > span { display: none; } }
+.barbell .iron { border-radius: 5px; background: var(--iron); }
+.barbell .sleeve { width: 34px; height: 11px; border-radius: 2px; background: var(--steel); }
+.barbell .collar { width: 7px; height: 24px; border-radius: 2px; background: var(--steel-edge); }
+.barbell .shaft { flex: 0 1 118px; min-width: 40px; height: 7px; background: var(--steel); }
+
+.big-step { display: grid; grid-template-columns: 60px minmax(0, 1fr) 60px; align-items: start; gap: 4px; }
+.big-btn { width: 60px; height: 60px; margin-top: 12px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--soft); }
+.big-value { display: block; text-align: center; }
+.big-value input:not([type='checkbox']) {
+  display: block; width: 100%; height: auto; min-height: 84px; padding: 0; border: 0; border-radius: 20px; background: none; text-align: center;
+  font-size: min(5.65rem, calc((100vw - 184px) / (var(--chars) * 0.58))); line-height: 0.92; font-weight: 700; letter-spacing: -0.05em; font-variant-numeric: tabular-nums;
+}
+.big-value input::placeholder { color: var(--sub); }
+.big-under { display: block; margin-top: 6px; color: var(--sub); overflow-wrap: anywhere; }
+
+.focus-foot { flex: none; margin-top: auto; padding-top: 12px; }
+.focus-done { min-height: 72px; font-size: 1.41rem; font-weight: 750; }
+.focus-links { display: flex; justify-content: space-around; flex-wrap: wrap; gap: 0 8px; margin-top: 8px; }
+.focus-scroll { flex: 1; display: flex; flex-direction: column; }
+.did-list .row { flex-direction: row; justify-content: space-between; align-items: center; }
+
+/* On short screens the numbers matter more than the drawing. */
+@media (max-height: 680px) { .focus-numbers { gap: 4px; padding: 6px 0; } }
+@media (max-height: 640px) {
+  .big-value input:not([type='checkbox']) { min-height: 64px; font-size: min(4.2rem, calc((100vw - 184px) / (var(--chars) * 0.58))); }
+  .big-btn { margin-top: 2px; }
+  .focus-done { min-height: 60px; }
+}
+
+/* ---------- resting ---------- */
+.focus-rest { align-items: center; gap: 14px; padding-top: 14px; }
+.focus-rest .plate { width: min(18.6rem, 84vw, 38vh); flex: none; }
+.rest-hub {
+  position: relative; width: 56%; height: 56%; border-radius: 50%; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--sub);
+}
+.rest-big { font-size: min(3.65rem, 15vw); line-height: 1; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.plate-arc { transition: stroke-dashoffset 250ms linear; }
+.did { width: 100%; }
+.did-one { text-align: center; }
+.did-one + .did-one { margin-top: 10px; }
+.did-line { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; max-width: 100%; padding: 0 6px; background: none; border: 0; font-size: 1.24rem; font-weight: 500; text-align: center; overflow-wrap: anywhere; }
+.did-line b { white-space: nowrap; }
+.did-ask { margin: 4px 0 8px; font-weight: 650; }
+.effort { max-width: 460px; margin: 0 auto; }
+.effort-row { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; margin: 0 -10px; }
+.effort-row button { min-width: 0; height: 48px; padding: 0; border: 0; border-radius: 24px; background: none; font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.effort-row button.on { background: var(--ink); color: var(--bg); }
+.effort-ends { display: flex; justify-content: space-between; color: var(--sub); font-size: 0.88rem; }
+.rest-next { width: 100%; margin-top: auto; text-align: center; }
+.rest-up { margin: 0 0 14px; font-size: 1.12rem; }
+.rest-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.rest-actions button { min-height: 64px; padding: 6px 10px; font-size: 1.12rem; }
+
+/* ---------- the workout as a plain list (Full list, and a day on Home) ---------- */
+.plan-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.plan-list > li + li { border-top: 1px solid var(--line); }
+.plan-row, .plan-list > li > button {
+  width: 100%; min-height: 56px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 8px 0; background: none; border: 0; text-align: left;
+}
+.plan-row { grid-template-columns: minmax(0, 1fr) auto; }
+.plan-name { font-weight: 550; overflow-wrap: anywhere; }
+[aria-current='step'] .plan-name { font-weight: 750; }
+.plan-sets { max-width: 48vw; color: var(--sub); text-align: right; font-size: 0.94rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.plan-sets.did { color: var(--ink); }
+.plan-sets.best { color: var(--ink); font-weight: 700; }
+.plan-group { display: block; padding-top: 12px; color: var(--sub); font-size: 0.88rem; }
+.step-mark { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--field); }
+.step-mark.done { border-color: var(--done); background: var(--done); color: var(--on-done); }
+.step-mark.now { border-color: var(--ring); border-width: 8px; }
+
+/* ---------- every exercise with all its sets ---------- */
+.workout-timer {
+  position: sticky; top: -8px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+  margin: 0 0 4px; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.timer-text { display: grid; grid-template-columns: auto auto; column-gap: 12px; align-items: baseline; min-width: 0; }
+.timer-label { grid-column: 1 / -1; color: var(--sub); font-size: 0.88rem; }
+.timer-clock { font-size: 1.82rem; line-height: 1.1; font-weight: 750; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.workout-timer.paused .timer-clock { color: var(--sub); }
+.timer-left { color: var(--sub); }
+.timer-button { display: inline-flex; align-items: center; gap: 6px; }
+.finished-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0; padding-right: 8px; }
+.finished-banner .btn-secondary { background: var(--bg); }
+.one-at-a-time { width: 100%; margin: 12px 0; }
+.time-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.exercise-card .time-edit { margin-top: 12px; }
+.workout-timer .time-edit.editing { flex-basis: 100%; }
+.time-edit-value { font-variant-numeric: tabular-nums; }
+.by-hand { color: var(--sub); font-size: 0.88rem; }
+.time-edit-button { min-height: 44px; }
+.time-field { display: flex; align-items: center; gap: 6px; }
+.time-field input:not([type='checkbox']) { width: 84px; padding: 0 12px; text-align: center; }
+
+.log-unit > .card { margin: 0; }
+/* What you're on now stands on a soft panel; everything quiet inside it turns to the page's colour, so it still shows. */
+.log-current { scroll-margin-top: calc(env(safe-area-inset-top) + 88px); padding: 10px 0; }
+.log-current > .card { margin: 0 -10px; padding: 18px 14px; border: 0; border-radius: 26px; background: var(--soft); --soft: var(--bg); }
+.log-current .stepper-box, .log-current .btn-secondary, .log-current .diff-chip { background: var(--bg); }
+.log-current .note { background: var(--bg); }
+.log-current + .log-unit > .card { border-top: 0; }
+.exercise-card .card-title { margin-bottom: 2px; }
+.fold-head { width: 100%; min-height: 44px; padding: 0; background: none; border: 0; text-align: left; }
+.fold-mark { margin-left: auto; color: var(--sub); transform: rotate(90deg); }
+.fold-mark.up { transform: rotate(-90deg); }
+.folded-card { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--line); text-align: left; }
+.folded-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.folded-advice { display: block; }
+.ex-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.ex-head[hidden] { display: none; }
+.ex-head > div:first-child { min-width: 0; flex: 1; }
+.ex-actions { display: flex; gap: 6px; flex: none; }
+.ex-actions .small-btn { padding: 4px 13px; font-size: 0.88rem; }
+.setup-note { display: block; width: fit-content; max-width: 100%; min-height: 44px; margin: 10px 0 0; padding: 9px 14px 10px; border: 0; border-radius: 4px 18px 18px 18px; background: var(--tint); color: var(--note); font-size: 0.94rem; font-weight: 500; text-align: left; overflow-wrap: anywhere; }
+.log-current .setup-note { background: var(--bg); }
+.progress-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.progress-hint { margin: 4px 0 0; font-size: 0.94rem; color: var(--ink); }
+.progress-row .progress-hint { margin: 0; }
+.group-member .progress-hint { margin: 0 0 4px; }
+
+.set-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.set-row { position: relative; padding: 12px 0; border-top: 1px solid var(--line); }
+.set-row:first-child { border-top: 0; }
+.set-line { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.set-num { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--field); font-size: 0.88rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.set-row.logged .set-num { background: var(--done); border-color: var(--done); color: var(--on-done); }
+.set-last { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--sub); font-size: 0.88rem; overflow-wrap: anywhere; }
+.check-btn { flex: none; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 3px solid var(--field); background: none; color: var(--ink); }
+.check-btn.done { background: var(--done); border-color: var(--done); color: var(--on-done); }
+.set-steppers { display: flex; gap: 8px; margin-top: 8px; }
+.stepper-box { flex: 1; min-width: 0; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; height: max(52px, 3.06rem); border-radius: 26px; background: var(--soft); }
+.stepper-box.wide { flex: 1.2; }
+.step-btn { width: 44px; height: 100%; padding: 0; display: grid; place-items: center; background: none; border: 0; border-radius: 26px; }
+.step-value { position: relative; display: block; min-width: 0; height: 100%; }
+.step-value input:not([type='checkbox']) { width: 100%; height: 100%; min-height: 0; padding: 0 0 0.9rem; border: 0; border-radius: 12px; background: none; text-align: center; font-size: max(16px, 1.3rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+.step-value input::placeholder { font-weight: 500; font-size: max(14px, 0.94rem); }
+.step-unit { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 0.74rem; line-height: 1.1; color: var(--sub); pointer-events: none; }
+.plates-line { margin: 8px 0 0; color: var(--sub); font-size: 0.94rem; font-variant-numeric: tabular-nums; text-align: center; }
+.set-row .error { margin: 8px 0 0; }
+.record-tag { background: var(--done); color: var(--on-done); font-weight: 700; }
+.fail-tag { color: var(--ink); }
+.diff-chip { min-height: 44px; margin-top: 8px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--soft); font-size: 0.88rem; font-weight: 600; }
+.diff-picker { margin-top: 10px; }
+.diff-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.diff-grid button { min-height: 46px; padding: 0; border: 0; border-radius: 23px; background: var(--soft); font-weight: 700; font-variant-numeric: tabular-nums; }
+.diff-grid button.active { background: var(--ink); color: var(--bg); }
+.diff-foot { display: flex; justify-content: space-between; align-items: center; min-height: 32px; margin-top: 4px; font-size: 0.88rem; }
+.diff-foot .link { min-width: 64px; }
+.log-current .check-btn { background: var(--bg); }
+.log-current .check-btn.done { background: var(--done); }
+
+.pick-overlay { position: absolute; inset: 4px 0; z-index: 2; border: 0; border-radius: 22px; background: var(--ink); color: var(--bg); font-size: 1.12rem; font-weight: 700; }
+.change-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.change-buttons .btn-secondary { min-height: 44px; padding: 4px 10px; font-size: 0.94rem; }
+.change-buttons .active { background: var(--ink); color: var(--bg); }
+.change-buttons:empty { display: none; }
+.change-panel { display: grid; gap: 12px; margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.change-panel .inline-form { margin: 0; }
+.change-title { font-weight: 650; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { min-width: 48px; min-height: 48px; padding: 0 12px; border: 0; border-radius: 24px; background: var(--soft); font-weight: 700; font-variant-numeric: tabular-nums; }
+.chips small { font-weight: 500; font-size: 0.88rem; }
+.chips.drops button { flex: 1; }
+.parts-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 12px; }
+.card-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; }
+.card-foot .add-set { margin-left: auto; min-height: 44px; }
+.move-btns { display: flex; margin-left: -10px; }
+.swap-panel { margin: 8px 0 0; }
+.swap-panel .group-title { font-size: 1.12rem; }
+.ex-head + .swap-panel .swap-list, .activity-card .swap-list { max-height: 50vh; overflow-y: auto; }
+
+/* Supersets and circuits */
+.round-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 10px; }
+.round-chips button { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border: 3px solid var(--field); border-radius: 50%; background: none; font-weight: 700; }
+.round-chips button.done { background: var(--done); border-color: var(--done); color: var(--on-done); }
+.round-chips button.active { outline: 3px solid var(--ink); outline-offset: 2px; }
+.round-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; }
+.next-round { min-height: 44px; }
+.group-member { padding: 8px 0; border-top: 1px solid var(--line); }
+.group-member .set-list { margin: 0; }
+.group-member .set-row { padding: 4px 0; }
+.member-label { flex: none; min-width: 30px; font-weight: 700; color: var(--sub); }
+.member-name { flex-direction: column; align-items: flex-start; gap: 0; font-size: 1rem; }
+.member-name > span:first-child { color: var(--ink); font-weight: 650; }
+.member-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.ui-sheet .group-member { border-top: 0; padding: 0; }
+.ui-sheet .member-label { display: none; }
+
+/* Activities */
+.activity-card { --soft-row: var(--soft); }
+.group-card .activity-card { padding: 12px 0; }
+.activity-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.activity-row { display: flex; gap: 8px; margin-top: 6px; }
+.calories-line { margin: 10px 0 0; }
+.more-toggle { margin-top: 4px; }
+.focus-set > .more-toggle { align-self: center; text-decoration: none; color: var(--sub); }
+
+/* ---------- the strip above the tabs: the rest in the list view, or the way back to an open workout ---------- */
+.rest-bar, .open-bar {
+  position: relative; width: calc(100% - 24px); max-width: 616px; min-height: 64px; margin: 0 auto 10px; padding: 8px 10px 8px 20px; display: flex; align-items: center; gap: 8px;
+  overflow: hidden; border: 0; border-radius: 32px; background: var(--card); color: var(--card-ink); text-align: left;
+}
+.rest-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--arc); transform-origin: left; transition: transform 250ms linear; }
+.rest-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rest-bar .timer-label { color: var(--card-sub); }
+.rest-clock { font-size: 1.41rem; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rest-bar button { min-width: 54px; min-height: 48px; padding: 0 12px; border: 0; border-radius: 24px; background: var(--groove); color: var(--card-ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+.rest-bar .rest-skip { background: var(--hub); color: var(--on-hub); }
+.rest-bar :focus-visible, .open-bar:focus-visible { outline-color: var(--card-ink); outline-offset: -5px; }
+.open-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.open-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.open-sub { color: var(--card-sub); font-size: 0.88rem; }
+.open-go { flex: none; display: grid; place-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--hub); color: var(--on-hub); font-weight: 700; }
+.open-bar .icon { display: none; }
+
+@media (max-width: 359px) {
+  .set-steppers { gap: 6px; }
+  .stepper-box { grid-template-columns: 38px minmax(0, 1fr) 38px; }
+  .step-btn { width: 38px; }
+  .ex-head { flex-wrap: wrap; }
+}
+
+/* Room at the end, so Finish workout can be scrolled clear of a message at the bottom. */
+.log-screen { padding-bottom: 72px; }
+
+/* A short screen, or large text: the numbers scroll, Done stays under the thumb. */
+.focus-set .focus-foot { position: sticky; bottom: calc(-1 * (env(safe-area-inset-bottom) + 14px)); padding-bottom: calc(env(safe-area-inset-bottom) + 14px); margin-bottom: calc(-1 * (env(safe-area-inset-bottom) + 14px)); background: var(--bg); }

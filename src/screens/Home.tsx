@@ -1,182 +1,193 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import { addDays, formatDate, timeLabel } from '../db/dates';
-import { findSession, startOrResume } from '../db/logging';
+import { addDays, formatDateLong, timeLabel, weekDates, weekdayLong } from '../db/dates';
+import { dayInfo, daysInShort } from '../db/dayInfo';
+import { RATINGS } from '../db/journal';
+import { workoutSummary } from '../db/summary';
+import { weekPrs } from '../db/home';
 import { startNow } from '../db/startNow';
-import { getEntries } from '../db/plans';
-import { aboutMinutes } from '../db/averages';
-import { planPredictions } from '../db/predictions';
-import { resolveDate } from '../db/schedule';
+import { getWeekStart } from '../db/schedule';
 import { entryOn, parseShown, saveEntry } from '../db/body';
+import { recordWeight } from '../format';
 import { navigate } from '../router';
-import { HeroCard, IconButton, LargeTitle, ListRow, MainAction, SecondaryButton, TextButton } from '../ui/components';
+import { Icon } from '../ui/icons';
+import { IconButton, LargeTitle, ListRow, Plate, WeekRow } from '../ui/components';
+import { dismissToast, Sheet } from '../ui/overlays';
 import { attempt, ErrorText } from './common';
 import { BackupReminder } from './DayView';
+import { DaySheet, OtherWorkouts, useDayActions, workoutFacts } from './DaySheet';
 import { StartSheet } from './StartSheet';
-import { dismissToast } from '../ui/overlays';
-import { DayNoteSection } from './Journal';
-import { DayMarkCard, KIND_NAME, MarkChooser, useDayKind } from './DayMark';
+import { DayNoteFields, RATING_NAME } from './Journal';
+import { KIND_NAME, RecoveryCard } from './DayMark';
 import { UndoBar } from './pickers';
-import { bodyweightText, TrendTiles, useWeekNumbers, WeekStrip, type WeekTarget } from './WeekNumbers';
+import { bodyweightText, useWeekNumbers, type WeekTarget } from './WeekNumbers';
+
+const sets = (n: number) => `${n} ${n === 1 ? 'set' : 'sets'}`;
 
 /**
- * Home (W-20, R-16.4): today's workout with Start, this week's numbers, trends,
- * the day note and the backup reminder. Settings sit behind the gear. Changes
- * to today (add, replace, move, clear) are on today's day screen ("Edit today").
- * Tapping a number or trend opens its detail in Progress.
+ * Home (W-32): today's workout on the plate, the week, and what you did and
+ * wrote in it. The line under the name, or any day of the week, opens that
+ * day's full list. A number opens its detail in Progress.
  */
 export function Home({ today }: { today: string }) {
   const data = useLiveQuery(async () => {
-    const day = await resolveDate(db, today);
-    const workouts = await Promise.all(
-      day.workouts.map(async (w) => {
-        const plannedTimes = day.workouts.filter((x) => x.planId === w.planId).map((x) => x.time);
-        const session = await findSession(db, { date: today, planId: w.planId, time: w.time, plannedTimes });
-        return {
-          ...w,
-          plannedTimes,
-          session,
-          setCount: session ? await db.setLogs.where('sessionId').equals(session.id).count() : 0,
-          plan: await db.plans.get(w.planId),
-          exerciseCount: (await getEntries(db, w.planId)).length,
-        };
-      }),
-    );
+    const dates = weekDates(today, await getWeekStart(db));
+    const sessions = (await db.sessions.where('date').between(dates[0], today, true, true).toArray())
+      .filter((s) => s.finishedAt !== null)
+      .sort((a, b) => (a.date === b.date ? b.startedAt - a.startedAt : a.date < b.date ? 1 : -1));
+    const done = (await Promise.all(sessions.map((s) => workoutSummary(db, s.id)))).filter((s) => s !== null);
+    const notes = (await db.dayNotes.where('date').between(dates[0], today, true, false).toArray()).filter((n) => n.note.trim());
     // Nothing on the calendar from here on: offer a program (W-31).
     const programAhead = (await db.schedules.toArray()).some((s) => addDays(s.startDate, s.lengthDays) > today);
-    return { day, workouts, programAhead, predictions: await planPredictions(db, today) };
+    return { day: await dayInfo(db, today, today), week: await daysInShort(db, dates, today), done, notes, prs: await weekPrs(db, today), programAhead };
   }, [today]);
-  const week = useWeekNumbers(today);
-  const [error, setError] = useState<string | null>(null);
-  const [addingWeight, setAddingWeight] = useState(false);
-  const [weightText, setWeightText] = useState('');
-  const [choosing, setChoosing] = useState(false);
-  const [starting, setStarting] = useState(false);
-  const kind = useDayKind(today);
+  const numbers = useWeekNumbers(today);
+  const [open, setOpen] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<'start' | 'note' | 'weight' | null>(null);
+  const act = useDayActions(today, '/today');
 
-  const gear = <IconButton icon="gear" label="Settings" onClick={() => navigate('/settings')} />;
-  const title = <LargeTitle context={formatDate(today)} title="Today" action={gear} />;
-  if (!data || !week || kind === undefined) return <div className="screen">{title}</div>;
-  const { day, workouts, programAhead, predictions } = data;
-  const { unit } = week;
-  const editToday = () => navigate(`/day/${today}?back=${encodeURIComponent('/today')}`);
+  const corner = <IconButton icon="sliders" label="Settings" onClick={() => navigate('/settings')} />;
+  if (!data || !numbers) return <div className="screen home"><LargeTitle context={formatDateLong(today)} title=" " corner={corner} /></div>;
+  const { day, week, done, notes, prs, programAhead } = data;
+  const { unit, adherence, bodyweight } = numbers;
   const toProgress = (t: WeekTarget) => navigate(`/body?focus=${t}`);
 
-  // A day marked sick or resting offers no workout to start (W-30, R-20.2); started ones still show below.
-  const next = kind ? undefined : workouts.find((w) => !(w.session && w.session.finishedAt !== null));
-  const others = workouts.filter((w) => w !== next && (!kind || w.session));
+  // A day marked sick or resting offers no workout to start (W-30, R-20.2); started ones still show.
+  const { kind } = day;
+  const next = kind ? day.workouts.find((w) => w.state === 'open') : day.workouts.find((w) => w.state !== 'done');
+  const finished = day.workouts.filter((w) => w.state === 'done');
+  const last = finished[finished.length - 1];
+  const others = day.workouts.filter((w) => w !== next && w !== (next ? undefined : last) && (!kind || w.session));
+  const restDay = day.scheduled || day.overridden;
 
-  const start = async (w: (typeof workouts)[number]) => {
-    if (w.session) return navigate(`/log/${w.session.id}`);
-    let id = '';
-    if (await attempt(async () => { id = await startOrResume(db, { date: today, planId: w.planId, time: w.time, plannedTimes: w.plannedTimes, today }); }, setError)) {
-      dismissToast();
-      navigate(`/log/${id}`);
-    }
-  };
+  const title = next ? next.name : kind ? KIND_NAME[kind] : finished.length ? 'Nice work' : restDay ? 'Rest day' : 'Free day';
+  const facts = next
+    ? `${day.workouts.length > 1 ? `${timeLabel(next.time)}, ` : ''}${workoutFacts(next)}`
+    : kind
+      ? day.workouts.length ? `${day.workouts.map((w) => w.name).join(' and ')} skipped` : 'Nothing was planned'
+      : last
+        ? `${last.name} done, ${workoutFacts(last)}`
+        : restDay ? 'Nothing planned today' : 'Start a workout whenever you like';
+
   /** A saved workout, or an empty one, put on today and started (W-31). */
   const startAny = async (planId: string | null) => {
-    setStarting(false);
+    setSheet(null);
     let id = '';
-    if (await attempt(async () => { id = await startNow(db, today, planId); }, setError)) {
+    if (await attempt(async () => { id = await startNow(db, today, planId); }, act.setError)) {
       dismissToast();
       navigate(`/log/${id}`);
     }
   };
 
-  // Opens straight from the tap (no waiting), so iPhone shows the keyboard for the focused box.
-  const openWeight = () => {
-    const e = week.bodyweight?.date === today ? week.bodyweight : null;
-    setWeightText(e ? bodyweightText(e.value, unit) : '');
-    setAddingWeight(true);
-  };
-  const saveWeight = async () => {
-    const current = (await entryOn(db, 'bodyweight', today))?.value ?? null;
-    const ok = await attempt(() => saveEntry(db, 'bodyweight', today, parseShown('weight', weightText, unit, current)), setError);
-    if (ok) setAddingWeight(false);
-  };
+  const note = day.note;
+  const rated = RATINGS.filter((r) => note[r] !== null).map((r) => `${RATING_NAME[r]} ${note[r]}`);
+  const entries = [
+    ...done.map((s) => ({ at: `${s.session.date}:2`, key: s.session.id, name: s.session.planName, data: [Math.round(s.ms / 60_000) ? `${Math.round(s.ms / 60_000)} min` : null, sets(s.sets)].filter(Boolean).join(', '), note: s.session.journalNote.trim(), to: `/done/${s.session.id}?back=/today` })),
+    ...notes.map((n) => ({ at: `${n.date}:1`, key: n.date, name: weekdayLong(n.date), data: '', note: n.note.trim(), to: `/day/${n.date}?back=/today` })),
+  ].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
 
   return (
-    <div className="screen">
-      {title}
+    <div className="screen home">
+      <LargeTitle context={formatDateLong(today)} title={title} corner={corner} />
+      <button className="home-facts" onClick={() => setOpen(today)}>
+        <span>{facts}</span>
+        <Icon name="chevron-right" size={18} strong />
+      </button>
       <BackupReminder />
       <UndoBar />
 
-      {kind ? (
-        <HeroCard context="Not training today" name={KIND_NAME[kind]} facts={workouts.length ? `${workouts.length} planned ${workouts.length === 1 ? 'workout' : 'workouts'} skipped` : undefined} />
-      ) : next ? (
-        <HeroCard
-          context={`${timeLabel(next.time)}${workouts.length > 1 ? ` · ${workouts.indexOf(next) + 1} of ${workouts.length}` : ''}`}
-          name={next.plan?.name ?? 'Deleted workout'}
-          facts={[
-            next.session ? `${next.setCount} ${next.setCount === 1 ? 'set' : 'sets'} logged` : `${next.exerciseCount} ${next.exerciseCount === 1 ? 'exercise' : 'exercises'}`,
-            predictions.has(next.planId) ? aboutMinutes(predictions.get(next.planId)!) : null,
-          ].filter(Boolean).join(' · ')}
-        >
-          <MainAction onClick={() => start(next)} disabled={!next.plan}>
-            {next.session ? 'Resume workout' : 'Start workout'}
-          </MainAction>
-        </HeroCard>
-      ) : (
-        <HeroCard
-          context={workouts.length ? 'All done today' : day.scheduled || day.overridden ? 'Rest day' : 'Nothing planned'}
-          name={workouts.length ? 'Nice work' : day.scheduled || day.overridden ? 'Rest' : 'Free day'}
-          facts={workouts.length ? `${workouts.length} ${workouts.length === 1 ? 'workout' : 'workouts'} finished` : day.scheduled || day.overridden ? 'Nothing planned today.' : 'Start a workout whenever you like.'}
-        >
-          {/* The main thing to do on an empty day; an offer, not a push, on a rest day or once you are done. */}
-          {day.scheduled || day.overridden || workouts.length ? (
-            <button className="ui-hero-quiet" onClick={() => setStarting(true)}>{workouts.length ? 'Start another workout' : 'Start a workout anyway'}</button>
+      <Plate>
+        {next ? (
+          <button className="plate-hub" aria-label={next.state === 'open' ? 'Resume workout' : 'Start workout'} disabled={!next.plan && !next.session} onClick={act.open(next, today)}>
+            {next.state === 'open' ? 'Resume' : 'Start'}
+          </button>
+        ) : last && !kind ? (
+          <button className="plate-hub" aria-label="See what you did today" onClick={() => act.see(last)}><Icon name="check" size={56} strong /></button>
+        ) : !kind && !restDay ? (
+          <button className="plate-hub" aria-label="Start a workout" onClick={() => setSheet('start')}>Start</button>
+        ) : undefined}
+      </Plate>
+      {/* An offer, not a push: on a rest day, on a day off, and once you are done. */}
+      {!next && (kind || restDay || last) && (
+        <div className="home-quiet">
+          {kind ? (
+            <button className="btn-secondary" onClick={() => void act.clearKind(today)}>{kind === 'sick' ? 'Not sick after all' : 'Not resting after all'}</button>
           ) : (
-            <MainAction onClick={() => setStarting(true)}>Start a workout</MainAction>
+            <button className="btn-secondary" onClick={() => setSheet('start')}>{last ? 'Start another workout' : 'Start a workout anyway'}</button>
           )}
-        </HeroCard>
-      )}
-      {others.length > 0 && (
-        <div className="home-others">
-          {others.map((w, i) => (
-            <ListRow
-              key={`${w.planId}-${i}`}
-              title={w.plan?.name ?? 'Deleted workout'}
-              caption={w.session?.finishedAt ? `Done · ${w.setCount} ${w.setCount === 1 ? 'set' : 'sets'}` : timeLabel(w.time)}
-              onClick={w.session ? () => navigate(`/log/${w.session!.id}`) : editToday}
-            />
-          ))}
         </div>
       )}
+      <ErrorText message={act.error} />
+      {others.length > 0 && <OtherWorkouts list={others} onPick={(w) => (w.session ? (w.state === 'done' ? act.see(w) : void act.open(w, today)()) : setOpen(today))} />}
+
+      <WeekRow days={week} today={today} label="This week" onPick={setOpen} />
       {!programAhead && !kind && (
         <div className="home-program">
           <ListRow title="Follow a program" caption="Pick one, and it plans your days for you" onClick={() => navigate('/splits')} />
         </div>
       )}
-      {starting && <StartSheet onPick={(id) => void startAny(id)} onClose={() => setStarting(false)} />}
-      {kind && <DayMarkCard date={today} kind={kind} />}
-      {choosing && !kind && <MarkChooser date={today} onDone={() => setChoosing(false)} />}
-      <div className="home-edit">
-        <SecondaryButton icon="calendar" onClick={editToday}>Edit today</SecondaryButton>
-        {!kind && !choosing && <TextButton onClick={() => setChoosing(true)}>Not training today</TextButton>}
-      </div>
-      <ErrorText message={error} />
+      {kind === 'rest' && <RecoveryCard date={today} />}
 
-      <WeekStrip d={week} onPick={toProgress} />
-
-      <h2 className="ui-section-label">Trends</h2>
-      <TrendTiles d={week} today={today} onBodyweight={openWeight} onTrend={() => toProgress('trends')} />
-
-      {addingWeight && (
-        <div className="card home-weight">
-          <label className="field">
-            <span>Bodyweight today ({unit})</span>
-            <input inputMode="decimal" autoFocus value={weightText} onChange={(e) => setWeightText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && saveWeight()} />
-          </label>
-          <div className="button-row two">
-            <button className="btn-secondary" onClick={saveWeight}>Save</button>
-            <TextButton onClick={() => setAddingWeight(false)}>Cancel</TextButton>
-          </div>
+      <section className="home-week">
+        <h2 className="ui-section-label">This week so far</h2>
+        {entries.map((e) => (
+          <button key={e.key} className="home-entry" onClick={() => navigate(e.to)}>
+            <span className="home-entry-head"><b>{e.name}</b><span>{e.data}</span></span>
+            {e.note && <span className="note">{e.note}</span>}
+          </button>
+        ))}
+        {note.note.trim() || rated.length ? (
+          <button className="home-entry" aria-label={`Change today's note: ${[...rated, note.note.trim()].filter(Boolean).join(', ')}`} onClick={() => setSheet('note')}>
+            <span className="home-entry-head"><b>Today</b><span>{rated.join(', ')}</span></span>
+            {note.note.trim() && <span className="note">{note.note.trim()}</span>}
+          </button>
+        ) : (
+          <button className="note-add" onClick={() => setSheet('note')}>Write a note for today</button>
+        )}
+        <div>
+          <ListRow quiet title="New records" value={prs.length === 1 ? `${prs[0].name}, ${recordWeight(prs[0], unit)}` : prs.length || 'None yet'} onClick={() => toProgress('records')} />
+          <ListRow quiet title="Done this week" value={adherence ? `${adherence.done} of ${adherence.scheduled}` : numbers.done} onClick={() => toProgress('workouts')} />
+          <ListRow quiet title="Weeks in a row" value={numbers.streak} onClick={() => toProgress('trends')} />
+          <ListRow quiet title="Bodyweight" value={bodyweight ? `${bodyweightText(bodyweight.value, unit)} ${unit}` : 'Add it'} onClick={() => setSheet('weight')} />
         </div>
-      )}
+      </section>
 
-      <DayNoteSection date={today} />
+      {open && <DaySheet date={open} today={today} back="/today" onClose={() => setOpen(null)} />}
+      {sheet === 'start' && <StartSheet onPick={(id) => void startAny(id)} onClose={() => setSheet(null)} />}
+      {sheet === 'note' && (
+        <Sheet title="Today's note" scroll onClose={() => setSheet(null)}>
+          <DayNoteFields date={today} />
+          <div className="ui-sheet-actions"><button className="btn-primary" onClick={() => setSheet(null)}>Done</button></div>
+        </Sheet>
+      )}
+      {sheet === 'weight' && <WeightSheet today={today} unit={unit} current={bodyweight?.date === today ? bodyweightText(bodyweight.value, unit) : ''} onClose={() => setSheet(null)} />}
     </div>
+  );
+}
+
+/** Today's bodyweight. The keyboard opens with it. */
+export function WeightSheet({ today, unit, current, onClose }: { today: string; unit: 'lb' | 'kg'; current: string; onClose: () => void }) {
+  const [text, setText] = useState(current);
+  const [error, setError] = useState<string | null>(null);
+  const save = async () => {
+    const before = (await entryOn(db, 'bodyweight', today))?.value ?? null;
+    if (await attempt(() => saveEntry(db, 'bodyweight', today, parseShown('weight', text, unit, before)), setError)) onClose();
+  };
+  return (
+    <Sheet title="Bodyweight today" scroll onClose={onClose}>
+      <label className="field">
+        <span className="visually-hidden">Bodyweight today ({unit})</span>
+        <span className="input-unit">
+          <input data-first inputMode="decimal" enterKeyHint="done" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void save()} />
+          <span aria-hidden="true">{unit}</span>
+        </span>
+      </label>
+      <ErrorText message={error} />
+      <div className="ui-sheet-actions">
+        <button className="btn-primary" onClick={() => void save()}>Save</button>
+        <button className="btn-secondary" onClick={onClose}>Cancel</button>
+      </div>
+    </Sheet>
   );
 }

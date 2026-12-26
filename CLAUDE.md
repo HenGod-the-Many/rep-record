@@ -24,6 +24,8 @@ export/import for backup. Primary device is an iPhone (Safari / home-screen app)
   `SetLog.exerciseId`, never on a plan or split ID.
 - Exercises are archived, never deleted.
 - Weights are stored in pounds; the display unit is a setting.
+- The look follows `docs/design/design-system.md`. Colours are written only in
+  `src/palettes.css`, and `src/ui/palette.test.ts` measures them.
 
 ## Git workflow
 

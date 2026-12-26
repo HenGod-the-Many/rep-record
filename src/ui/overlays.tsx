@@ -26,8 +26,13 @@ function store<T>(initial: T) {
 
 /* ---------- sheet ---------- */
 
-/** A sheet from the bottom of the screen. The browser keeps focus inside it and closes it on Escape. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/**
+ * A sheet from the bottom of the screen. The browser keeps focus inside it and
+ * closes it on Escape. `tall` takes almost the whole screen and scrolls, with a
+ * close button beside its title; `scroll` is for a short one that may still
+ * outgrow the screen; `above` sits over the title.
+ */
+export function Sheet({ title, sub, onClose, tall, scroll, above, children }: { title: string; sub?: ReactNode; onClose: () => void; tall?: boolean; scroll?: boolean; above?: ReactNode; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -36,6 +41,8 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     if (!el) return;
     const from = document.activeElement as HTMLElement | null;
     if (!el.open) el.showModal();
+    // A box to type in gets the keyboard at once (iPhone only allows it straight from the tap that opened the sheet).
+    el.querySelector<HTMLElement>('[data-first]')?.focus();
     return () => {
       el.close();
       if (from?.isConnected) from.focus({ preventScroll: true });
@@ -44,7 +51,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   return (
     <dialog
       ref={box}
-      className="ui-sheet"
+      className={tall ? 'ui-sheet tall' : 'ui-sheet'}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
@@ -54,8 +61,13 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         if (e.target === e.currentTarget) close.current(); // the dimmed part around the sheet
       }}
     >
-      <div className="ui-sheet-body">
-        <h2 className="ui-sheet-title" tabIndex={-1}>{title}</h2>
+      <div className={tall || scroll ? 'ui-sheet-body scroll' : 'ui-sheet-body'}>
+        {above}
+        <div className="ui-sheet-head">
+          <h2 className="ui-sheet-title" tabIndex={-1}>{title}</h2>
+          {tall && <button className="ui-sheet-close" aria-label="Close" onClick={onClose}><Icon name="close" size={20} strong /></button>}
+        </div>
+        {sub && <p className="ui-sheet-text">{sub}</p>}
         {children}
       </div>
     </dialog>

@@ -21,7 +21,7 @@ export function BalanceSection({ today, from, to }: { today: string; from: strin
 
   return (
     <section id="progress-balance" className="progress-section" aria-label="Balance">
-      <h2 className="ui-section-label">Balance</h2>
+      <h2 className="ui-section-label">Strength and cardio</h2>
       {nothing ? (
         <p className="ui-caption">No workouts yet.</p>
       ) : (
@@ -46,9 +46,9 @@ export function BalanceSection({ today, from, to }: { today: string; from: strin
               <span>{formatDate(weeks[0].from)}</span>
               <span>This week</span>
             </div>
-            <figcaption className="chart-legend">
-              <span><i style={{ background: 'var(--accent)' }} />Strength</span>
-              <span><i style={{ background: 'var(--chart-2)' }} />Cardio</span>
+            <figcaption className="balance-key">
+              <span><i className="key-strength" />Strength</span>
+              <span><i className="key-cardio" />Cardio</span>
             </figcaption>
           </figure>
           <p className="ui-caption">Overall: {balanceLine(overall)}</p>

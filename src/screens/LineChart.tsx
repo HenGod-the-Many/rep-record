@@ -1,18 +1,12 @@
 import { useState } from 'react';
-import { daysBetween, formatDate } from '../db/dates';
-
-const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** "2 Nov". */
-function shortDate(date: string): string {
-  const [, m, d] = date.split('-').map(Number);
-  return `${d} ${MONTH_SHORT[m - 1]}`;
-}
+import { daysBetween, formatDate, formatDay } from '../db/dates';
 
 export interface Series {
   label: string;
   /** 'line' joins the points, 'dots' shows only points, 'both' does both. */
   style: 'line' | 'dots' | 'both';
+  /** The other one is what to look at. A second series is quiet unless the first one is. */
+  quiet?: boolean;
 }
 
 export interface Point {
@@ -20,8 +14,6 @@ export interface Point {
   /** One value per series, already in the unit shown; null where a series has no value that date. */
   values: (number | null)[];
 }
-
-const COLORS = ['var(--accent)', 'var(--chart-2)'];
 
 /**
  * A small chart drawn as SVG (no chart library), shared by exercise history
@@ -34,7 +26,7 @@ export function LineChart({ points, series, unitLabel, gapDays }: { points: Poin
   const [picked, setPicked] = useState<string | null>(null);
   const W = 340;
   const H = 180;
-  const pad = { l: 44, r: 8, t: 10, b: 24 };
+  const pad = { l: 40, r: 10, t: 10, b: 26 };
   const all = points.flatMap((p) => p.values.filter((v): v is number => v !== null));
   if (points.length === 0 || all.length === 0) return null;
   let lo = Math.min(...all);
@@ -70,6 +62,7 @@ export function LineChart({ points, series, unitLabel, gapDays }: { points: Poin
     return out;
   };
 
+  const look = (i: number) => (series[i].quiet || (i > 0 && !series[0].quiet) ? 'series-2' : 'series-1');
   const at = points.find((p) => p.date === picked) ?? points[points.length - 1];
   const read = (p: Point) => series.map((s, i) => (p.values[i] === null ? null : `${s.label} ${Math.round(p.values[i]! * 100) / 100}${unitLabel ? ` ${unitLabel}` : ''}`)).filter(Boolean).join(', ');
   const pick = (e: { currentTarget: SVGSVGElement; clientX: number }) => {
@@ -86,11 +79,11 @@ export function LineChart({ points, series, unitLabel, gapDays }: { points: Poin
   return (
     <figure className="chart">
       <p className="chart-read" aria-live="polite">
-        <span className="muted">{formatDate(at.date)}</span>
+        <span className="date">{formatDate(at.date)}</span>
         {series.map((s, i) =>
           at.values[i] === null ? null : (
             <strong key={s.label}>
-              <i style={{ background: COLORS[i] }} /> {Math.round(at.values[i]! * 100) / 100}
+              <i className={look(i)} /> {Math.round(at.values[i]! * 100) / 100}
               {unitLabel ? ` ${unitLabel}` : ''}
             </strong>
           ),
@@ -129,25 +122,24 @@ export function LineChart({ points, series, unitLabel, gapDays }: { points: Poin
               runs(si)
                 .filter((r) => r.length > 1)
                 .map((r, ri) => (
-                  <polyline key={ri} fill="none" stroke={COLORS[si]} strokeWidth={2} points={r.map((p) => `${x(p.date)},${y(p.values[si]!)}`).join(' ')} />
+                  <polyline key={ri} className={look(si)} points={r.map((p) => `${x(p.date)},${y(p.values[si]!)}`).join(' ')} />
                 ))}
             {s.style !== 'line' &&
               points
                 .filter((p) => p.values[si] !== null)
-                .map((p) => <circle key={p.date} cx={x(p.date)} cy={y(p.values[si]!)} r={p === at ? 5 : 3} fill={COLORS[si]} />)}
+                .map((p) => <circle key={p.date} cx={x(p.date)} cy={y(p.values[si]!)} r={p === at ? 7 : 4} className={`${look(si)}${p === at ? ' at' : ''}`} />)}
           </g>
         ))}
         {[...new Set(labelIdx)].map((i) => (
           <text key={i} x={x(points[i].date)} y={H - 6} textAnchor={i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'} className="chart-label">
-            {shortDate(points[i].date)}
+            {formatDay(points[i].date)}
           </text>
         ))}
       </svg>
       <figcaption className="chart-legend">
         {series.map((s, i) => (
           <span key={s.label}>
-            <i style={{ background: COLORS[i] }} /> {s.label}
-            {unitLabel ? ` (${unitLabel})` : ''}
+            <i className={look(i)} /> {s.label}
           </span>
         ))}
       </figcaption>

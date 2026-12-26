@@ -64,10 +64,15 @@ export function WorkoutDone({ sessionId, back }: { sessionId: string; back?: str
   const vol = (lb: number) => `${whole(toDisplay(lb, unit))} ${unit}`;
   const here = `/done/${sessionId}${back ? `?back=${encodeURIComponent(back)}` : ''}`;
   const n = data.workoutsThisWeek;
+  const when = `${formatDate(session.date)}, ${timeLabel(session.time).toLowerCase()}`;
   return (
     <div className="screen">
-      {back && <Header title="Summary" back={back} />}
-      <LargeTitle context={`${formatDate(session.date)} · ${timeLabel(session.time)}`} title={session.planName} />
+      {back ? (
+        <>
+          <Header title={session.planName} back={back} />
+          <p className="subtitle">{when}</p>
+        </>
+      ) : <LargeTitle context={when} title={session.planName} />}
       <StatStrip
         stats={[
           { value: minutes ? whole(minutes) : '–', caption: session.loggedLater ? 'minutes (estimate)' : minutes === 1 ? 'minute' : 'minutes' },
@@ -104,7 +109,7 @@ export function WorkoutDone({ sessionId, back }: { sessionId: string; back?: str
           <h2 className="ui-section-label">What you did</h2>
           {exercises.map(({ exercise, logs }) => {
             const text = foldSummary(exercise.name, exercise.kind, logs, unit);
-            return <ListRow key={exercise.id} title={exercise.name} caption={text.startsWith(`${exercise.name} · `) ? text.slice(exercise.name.length + 3) : text} />;
+            return <ListRow key={exercise.id} title={exercise.name} caption={text.startsWith(`${exercise.name}, `) ? text.slice(exercise.name.length + 2) : text} />;
           })}
         </section>
       )}

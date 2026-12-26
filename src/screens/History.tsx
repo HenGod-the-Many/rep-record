@@ -7,7 +7,7 @@ import { displayNumber, formatWeight, getUnit, toDisplay, type Unit } from '../d
 import { Header } from './common';
 import { navigate } from '../router';
 import { LineChart, type Point } from './LineChart';
-import { partsText } from './LogWorkout';
+import { partsText } from './useSets';
 import { caloriesFor, formatDistance, formatDuration, paceOrSpeed } from '../db/activities';
 import type { SetLog } from '../db/db';
 import { aboutMinutes, exerciseAverageMs } from '../db/averages';
@@ -161,7 +161,7 @@ export function History({ exerciseId, back }: { exerciseId: string; back: string
                 {session.date ? formatDate(session.date) : 'Unknown date'}
                 <span className="row-sub">
                   {session.planName}
-                  {session.time ? ` · ${timeLabel(session.time)}` : ''}
+                  {session.time ? `, ${timeLabel(session.time)}` : ''}
                 </span>
               </div>
               <ol className="history-sets">
@@ -178,8 +178,8 @@ export function History({ exerciseId, back }: { exerciseId: string; back: string
                   ) : (
                   <li key={s.id}>
                     <span className="muted">Set {s.setNumber}</span> {partsText(s.parts, kind, unit)}
-                    {s.difficulty !== null && <span className="muted"> · {s.difficulty}/10</span>}
-                    {s.toFailure && <span className="muted"> · to failure</span>}
+                    {s.difficulty !== null && <span className="muted">, {s.difficulty}/10</span>}
+                    {s.toFailure && <span className="muted">, to failure</span>}
                   </li>
                   )
                 ))}

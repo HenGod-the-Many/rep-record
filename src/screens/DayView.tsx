@@ -3,7 +3,7 @@ import { backupOverdue, getLastBackup } from '../db/backup';
 import { getUnit } from '../db/units';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import { formatDate, slotNow, todayLocal } from '../db/dates';
+import { formatDate, formatDateLong, slotNow, todayLocal } from '../db/dates';
 import { dismissToast } from '../ui/overlays';
 import { useToday } from '../useToday';
 import { getEntries } from '../db/plans';
@@ -27,9 +27,9 @@ import { setDayKind } from '../db/journal';
 import { withUndo } from '../undo';
 import { attempt, ErrorText, Header } from './common';
 import { PlanSelect, TimeSelect, UndoBar } from './pickers';
-import { MoreMenu, SecondaryButton, type MenuItem } from '../ui/components';
+import { MoreMenu, Note, SecondaryButton, type MenuItem } from '../ui/components';
+import { Icon } from '../ui/icons';
 
-/** One date's workouts, with quick changes. Used for Today and for any calendar date. */
 /** One line on Today when the last backup is more than 7 days old (W-07). */
 export function BackupReminder() {
   const state = useLiveQuery(async () => ({ overdue: await backupOverdue(db), last: await getLastBackup(db) }), []);
@@ -44,7 +44,8 @@ export function BackupReminder() {
   );
 }
 
-export function DayView({ date, isToday, back }: { date: string; isToday?: boolean; back?: string }) {
+/** Everything you can change about one date: its workouts, their times, and its note. `add` opens on adding a workout. */
+export function DayView({ date, back, add: startAdding }: { date: string; back: string; add?: boolean }) {
   const data = useLiveQuery(async () => {
     const day = await resolveDate(db, date);
     const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]));
@@ -65,7 +66,7 @@ export function DayView({ date, isToday, back }: { date: string; isToday?: boole
     return { day, workouts, exercises, unit: await getUnit(db) };
   }, [date]);
   const [replacing, setReplacing] = useState<number | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(!!startAdding);
   const [newPlan, setNewPlan] = useState('');
   // Adding to today is usually for right now; other days start from the morning.
   const [newTime, setNewTime] = useState(() => (date === todayLocal() ? slotNow() : DEFAULT_TIME));
@@ -76,9 +77,9 @@ export function DayView({ date, isToday, back }: { date: string; isToday?: boole
   // A workout can be started today, or logged afterwards for a day gone by (W-31); not ahead of time.
   const today = useToday();
   const past = date < today;
-  const canLog = isToday || date <= today;
-  const title = isToday ? 'Today' : formatDate(date);
-  const here = isToday ? '/today' : `/day/${date}`;
+  const canLog = date <= today;
+  const title = formatDateLong(date);
+  const here = `/day/${date}?back=${encodeURIComponent(back)}`;
   const dayMenu = (workoutCount: number, overridden: boolean): MenuItem[] => [
     { label: 'Move day…', disabled: workoutCount === 0, onSelect: () => navigate(`/move/${date}?back=${encodeURIComponent(here)}`) },
     ...(overridden ? [{ label: data?.day.scheduled ? 'Reset to the program' : 'Undo changes to this day', onSelect: () => change(`Reset ${formatDate(date)} to the program`, () => resetDate(db, date)) }] : []),
@@ -87,20 +88,14 @@ export function DayView({ date, isToday, back }: { date: string; isToday?: boole
       ? { label: kind === 'sick' ? 'Not sick after all' : 'Not resting after all', onSelect: () => attempt(() => setDayKind(db, date, null), setError) }
       : { label: 'Not training (sick or resting)…', onSelect: () => setChoosing(true) },
   ];
-  const action = isToday ? (
-    <button className="header-link" onClick={() => navigate('/settings')}>
-      Settings
-    </button>
-  ) : undefined;
-
-  if (!data) return <div className="screen"><Header title={title} back={back} action={action} /></div>;
+  if (!data) return <div className="screen"><Header title={title} back={back} /></div>;
   const { day, workouts, exercises } = data;
   const short = formatDate(date);
-  const headerAction = isToday ? action : <MoreMenu label={`More for ${short}`} items={dayMenu(workouts.length, day.overridden)} />;
+  const headerAction = <MoreMenu label={`More for ${short}`} items={dayMenu(workouts.length, day.overridden)} />;
 
   const open = (id: string) => {
     dismissToast();
-    navigate(`/log/${id}${isToday ? '' : `?back=${encodeURIComponent(`${here}${back ? `?back=${encodeURIComponent(back)}` : ''}`)}`}`);
+    navigate(`/log/${id}?back=${encodeURIComponent(here)}`);
   };
   const change = (label: string, fn: () => Promise<unknown>) => attempt(() => withUndo(label, fn), setError);
 
@@ -130,8 +125,6 @@ export function DayView({ date, isToday, back }: { date: string; isToday?: boole
   return (
     <div className="screen">
       <Header title={title} back={back} action={headerAction} />
-      {isToday && <p className="subtitle">{short}</p>}
-      {isToday && <BackupReminder />}
       <UndoBar />
 
       {!day.scheduled && !day.overridden && <p className="banner">Nothing scheduled. Put a program on the calendar from Library → Programs, or add a workout here.</p>}
@@ -143,7 +136,7 @@ export function DayView({ date, isToday, back }: { date: string; isToday?: boole
       )}
 
       {workouts.map((w, i) => (
-        <section className="card" key={`${w.planId}-${i}`}>
+        <section className="card day-part" key={`${w.planId}-${i}`}>
           <div className="card-head">
             <div>
               <div className="card-title">
@@ -152,11 +145,6 @@ export function DayView({ date, isToday, back }: { date: string; isToday?: boole
               </div>
             </div>
             <div className="workout-actions">
-              <TimeSelect
-                label={`Time for ${w.plan?.name ?? 'workout'}`}
-                value={w.time}
-                onChange={(t) => change(`Changed the time on ${short}`, () => setWorkoutTime(db, date, i, t))}
-              />
               <MoreMenu
                 label={`More for ${w.plan?.name ?? 'this workout'}`}
                 items={[
@@ -167,6 +155,11 @@ export function DayView({ date, isToday, back }: { date: string; isToday?: boole
               />
             </div>
           </div>
+          <TimeSelect
+            label={`Time for ${w.plan?.name ?? 'workout'}`}
+            value={w.time}
+            onChange={(t) => change(`Changed the time on ${short}`, () => setWorkoutTime(db, date, i, t))}
+          />
           <ul className="mini-list">
             {/* A started workout lists its exercises in the order they were done (W-17). */}
             {(w.session ? orderedEntries(w.session, w.entries) : w.entries).map((e) => {
@@ -185,8 +178,8 @@ export function DayView({ date, isToday, back }: { date: string; isToday?: boole
           </ul>
           {w.session && w.session.finishedAt !== null ? (
             <div className="done-line">
-              <span className="done-mark">✓ Done · {w.setCount} {w.setCount === 1 ? 'set' : 'sets'}</span>
-              {w.session.journalNote.trim() && <p className="workout-note small-print">{w.session.journalNote}</p>}
+              <span className="done-mark"><span className="step-mark done"><Icon name="check" size={15} strong /></span> Done, {w.setCount} {w.setCount === 1 ? 'set' : 'sets'}</span>
+              {w.session.journalNote.trim() && <Note>{w.session.journalNote}</Note>}
               <button className="btn-secondary" onClick={() => open(w.session!.id)}>View</button>
               {!past && (
                 <button
@@ -201,7 +194,7 @@ export function DayView({ date, isToday, back }: { date: string; isToday?: boole
             </div>
           ) : w.session ? (
             <button className="btn-primary block" onClick={() => open(w.session!.id)}>
-              {past ? 'Finish logging' : 'Resume workout'} · {w.setCount} {w.setCount === 1 ? 'set' : 'sets'} logged
+              {past ? 'Finish logging' : 'Resume workout'}, {w.setCount} {w.setCount === 1 ? 'set' : 'sets'} logged
             </button>
           ) : canLog ? (
             <button

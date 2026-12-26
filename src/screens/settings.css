@@ -1,0 +1,33 @@
+/* Settings (W-32) */
+.settings > section { margin: 0 0 30px; }
+.settings .ui-switch { margin-bottom: 8px; }
+.settings p.ui-caption { margin: 0; }
+.settings .screen-check { margin: 0; }
+
+.colors { display: flex; justify-content: space-between; margin: 10px -6px 0; }
+.colors button { flex: 1; min-width: 0; padding: 0; background: none; border: 0; border-radius: 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 0.88rem; }
+.colors button[aria-checked='true'] { font-weight: 750; }
+.color-disc { width: min(3.53rem, 14vw); aspect-ratio: 1; margin: 6px; border-radius: 50%; background: radial-gradient(closest-side, var(--hub) 0 46%, var(--steel-ring) 48% 54%, var(--plate) 56%); }
+/* The ring round the one that is on is in the page's own ink, not the disc's. */
+.colors { --chosen: var(--ink); --page: var(--bg); }
+.colors button[aria-checked='true'] .color-disc { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--chosen); }
+
+.color-look { margin: 18px 0 0; padding: 16px; border-radius: 28px; box-shadow: inset 0 0 0 2px var(--line); display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 20px; }
+.color-look .plate { width: min(7.8rem, 34vw); }
+.color-look .plate-hub { font-size: 0.94rem; }
+.color-done { display: grid; place-items: center; min-height: 40px; border-radius: var(--pill); background: var(--go); color: var(--on-go); font-weight: 700; }
+.color-look .note { margin-top: 12px; }
+
+/* Here the name is what matters and its value is quiet. */
+.settings .ui-row.quiet .ui-row-title, .choice-row .ui-row.quiet .ui-row-title { color: var(--ink); }
+.settings .ui-row, .choice-row .ui-row { min-height: 56px; }
+
+/* One of a few, in a sheet */
+.choices { margin: 0 0 14px; }
+.choices button { width: 100%; min-height: 60px; padding: 10px 0; display: flex; align-items: center; gap: 14px; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; }
+.choice-mark { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--field); display: grid; place-items: center; }
+.choices button[aria-checked='true'] .choice-mark { background: var(--done); border-color: var(--done); color: var(--on-done); }
+
+.backup-last { display: flex; justify-content: space-between; margin: 0 0 14px; }
+.backup-actions { display: grid; gap: 8px; margin: 0 0 8px; }
+.backup-actions button { min-height: 56px; }

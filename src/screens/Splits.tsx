@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import { addDays, formatDate, timeLabel, todayLocal } from '../db/dates';
+import { addDays, formatDate, todayLocal } from '../db/dates';
 import {
   createSplit,
   deleteSchedule,
@@ -20,9 +20,9 @@ import { navigate } from '../router';
 import { confirmSheet } from '../ui/overlays';
 import { withUndo } from '../undo';
 import { attempt, ErrorText, Header, RenameField } from './common';
-import { MoreMenu } from '../ui/components';
+import { ListRow, MoreMenu } from '../ui/components';
 import { Icon } from '../ui/icons';
-import { LibraryTop } from './Library';
+import { LibraryTop, NewSheet } from './Library';
 import { PlanSelect, TimeSelect, UndoBar } from './pickers';
 import { aboutDuration, cycleWords, planPredictions, predictProgram } from '../db/predictions';
 
@@ -44,44 +44,46 @@ function LengthInput(props: { value: string; unit: Unit; onValue: (v: string) =>
 export function SplitList() {
   const data = useLiveQuery(async () => {
     const [splits, schedules] = await Promise.all([listSplits(db), db.schedules.toArray()]);
-    return splits.map((s) => ({ ...s, scheduled: schedules.filter((x) => x.splitId === s.id).length }));
+    const today = todayLocal();
+    return splits.map((s) => {
+      const own = schedules.filter((x) => x.splitId === s.id);
+      const now = own.some((x) => x.startDate <= today && addDays(x.startDate, x.lengthDays) > today);
+      const next = own.filter((x) => x.startDate > today).sort((a, b) => (a.startDate < b.startDate ? -1 : 1))[0];
+      return { ...s, when: now ? 'on now' : next ? `starts ${formatDate(next.startDate)}` : own.length ? 'finished' : 'not scheduled' };
+    });
   }, []);
-  const [name, setName] = useState('');
+  const [adding, setAdding] = useState(false);
   const [len, setLen] = useState('1');
   const [unit, setUnit] = useState<Unit>('weeks');
-  const [error, setError] = useState<string | null>(null);
 
-  const create = async () => {
-    let id = '';
-    if (await attempt(async () => { id = await createSplit(db, name, toDays(Number(len), unit)); }, setError)) navigate(`/splits/${id}`);
+  const create = async (name: string) => {
+    const id = await createSplit(db, name, toDays(Number(len), unit));
+    navigate(`/splits/${id}`);
   };
 
   return (
     <div className="screen">
-      <LibraryTop part="programs" />
+      <LibraryTop part="programs" addLabel="New program" onAdd={() => setAdding(true)} />
       <UndoBar />
+      <p className="small-print muted">A program plans your days: which workout on which day, for as long as you like.</p>
       <ul className="list">
         {(data ?? []).map((s) => (
           <li key={s.id}>
-            <button className="row" onClick={() => navigate(`/splits/${s.id}`)}>
-              <span className="row-main">{s.name}</span>
-              <span className="row-sub">
-                {s.cycleDays % 7 === 0 ? `${s.cycleDays / 7}-week` : `${s.cycleDays}-day`} cycle
-                {s.scheduled > 0 ? ` · on the calendar` : ' · not scheduled'}
-              </span>
-            </button>
+            <ListRow
+              title={s.name}
+              caption={`${s.cycleDays % 7 === 0 ? `${s.cycleDays / 7}-week` : `${s.cycleDays}-day`} cycle`}
+              end={s.when}
+              onClick={() => navigate(`/splits/${s.id}`)}
+            />
           </li>
         ))}
       </ul>
-      <div className="card">
-        <div className="card-title">New program</div>
-        <div className="stack">
-          <input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} aria-label="New program name" />
+      {adding && (
+        <NewSheet title="New program" label="New program name" onCreate={create} onClose={() => setAdding(false)}>
           <LengthInput label="Cycle length" value={len} unit={unit} onValue={setLen} onUnit={setUnit} />
-          <button className="btn-primary" onClick={create}>Create</button>
-        </div>
-      </div>
-      <ErrorText message={error} />
+          <p className="small-print muted">How long before it repeats. Most are 1 week.</p>
+        </NewSheet>
+      )}
     </div>
   );
 }
@@ -163,15 +165,14 @@ export function SplitEdit({ splitId }: { splitId: string }) {
       )}
       <ErrorText message={error} />
 
-      <h2 className="group-title">Cycle: {split.cycleDays} days</h2>
-      {predicted.totalMs > 0 && (
-        <p className="prediction-line">
-          <strong>Predicted {aboutDuration(predicted.totalMs)} {cycleWords(split.cycleDays)}</strong>
+      <div className="section-head cycle-line">
+        <p>
+          <strong>Repeats every {split.cycleDays} days</strong>
+          {predicted.totalMs > 0 && <span className="ui-caption">Predicted {aboutDuration(predicted.totalMs)} {cycleWords(split.cycleDays)}</span>}
         </p>
-      )}
-      {cycle === null ? (
-        <button className="btn-secondary block" onClick={() => { setCycle(String(split.cycleDays)); setCycleUnit('days'); }}>Change cycle length</button>
-      ) : (
+        {cycle === null && <button className="btn-secondary small-btn" onClick={() => { setCycle(String(split.cycleDays)); setCycleUnit('days'); }}>Change</button>}
+      </div>
+      {cycle !== null && (
         <div className="stack">
           <LengthInput label="Cycle length" value={cycle} unit={cycleUnit} onValue={setCycle} onUnit={setCycleUnit} />
           <div className="button-row two">
@@ -183,20 +184,19 @@ export function SplitEdit({ splitId }: { splitId: string }) {
 
       <ul className="list">
         {days.map((d) => (
-          <li key={d.id} className="card">
-            <div className="card-title">
-              Day {d.dayIndex + 1}
-              {predicted.perDay.has(d.id) && <span className="muted"> · {aboutDuration(predicted.perDay.get(d.id)!)}</span>}
+          <li key={d.id} className="program-day">
+            <div className="section-head">
+              <h3>
+                Day {d.dayIndex + 1}
+                <span className="ui-caption">{d.workouts.length === 0 ? 'Rest' : predicted.perDay.has(d.id) ? aboutDuration(predicted.perDay.get(d.id)!) : ''}</span>
+              </h3>
+              {addingTo !== d.id && <button className="icon-btn" aria-label={`Add a workout to day ${d.dayIndex + 1}`} onClick={() => { setAddingTo(d.id); setNewPlan(''); }}><Icon name="plus" size={22} strong /></button>}
             </div>
-            {d.workouts.length === 0 && <p className="muted small-print">Rest</p>}
             {d.workouts.map((w, i) => (
               <div className="workout-line" key={i}>
                 <span>
-                  <strong>{names.get(w.planId) ?? 'Deleted workout'}</strong>{' '}
-                  <span className="muted">
-                    · {timeLabel(w.time)}
-                    {d.workouts.length > 1 && perPlan.has(w.planId) && ` · ${aboutDuration(perPlan.get(w.planId)!)}`}
-                  </span>
+                  <strong>{names.get(w.planId) ?? 'Deleted workout'}</strong>
+                  {d.workouts.length > 1 && perPlan.has(w.planId) && <span className="muted">, {aboutDuration(perPlan.get(w.planId)!)}</span>}
                 </span>
                 <span className="workout-actions">
                   <TimeSelect
@@ -214,8 +214,8 @@ export function SplitEdit({ splitId }: { splitId: string }) {
                 </span>
               </div>
             ))}
-            {addingTo === d.id ? (
-              <div className="stack">
+            {addingTo === d.id && (
+              <div className="stack program-add">
                 <PlanSelect label={`Workout for day ${d.dayIndex + 1}`} value={newPlan} onChange={setNewPlan} />
                 <TimeSelect label="Time" value={newTime} onChange={setNewTime} />
                 <div className="button-row two">
@@ -223,8 +223,6 @@ export function SplitEdit({ splitId }: { splitId: string }) {
                   <button className="btn-secondary" onClick={() => setAddingTo(null)}>Cancel</button>
                 </div>
               </div>
-            ) : (
-              <button className="btn-secondary block" onClick={() => { setAddingTo(d.id); setNewPlan(''); }}>+ Add workout</button>
             )}
           </li>
         ))}
@@ -236,7 +234,7 @@ export function SplitEdit({ splitId }: { splitId: string }) {
         {schedules.map((s) => (
           <li key={s.id} className="alt-row">
             <span>
-              {formatDate(s.startDate)} – {formatDate(addDays(s.startDate, s.lengthDays - 1))}
+              {formatDate(s.startDate)} to {formatDate(addDays(s.startDate, s.lengthDays - 1))}
             </span>
             <MoreMenu
               label={`More for ${formatDate(s.startDate)}`}
@@ -245,8 +243,8 @@ export function SplitEdit({ splitId }: { splitId: string }) {
           </li>
         ))}
       </ul>
-      <div className="card">
-        <div className="card-title">Schedule this program</div>
+      <div className="schedule-new">
+        <h2 className="group-title">Schedule this program</h2>
         <div className="stack">
           <label className="field">
             <span>Start date (day 1 of the cycle)</span>

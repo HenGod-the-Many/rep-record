@@ -7,7 +7,7 @@ whole program runs again with one command.
 
 ## Run it
 
-- `npm run e2e`: builds the app and runs every test (33 tests, about a minute).
+- `npm run e2e`: builds the app and runs every test (58 tests, about a minute).
 - `npx playwright test mistakes`: one file. Add `--headed` to watch, or
   `--ui` to step through.
 - A failed test leaves a screenshot in `screenshots-tmp/e2e/`.
@@ -23,11 +23,11 @@ on Monday 21 December 2026 at 5:30 pm. Any error in the page fails the test.
 | Person | File | What they try |
 |---|---|---|
 | **Sam**, first day | `new-user.spec.ts` | Start a workout with nothing set up. Tick an empty set. Start with no plan, make an exercise that is missing, keep the result as a workout. Start by mistake and leave nothing behind. Follow a program |
-| **Jordan**, five days a week | `lifter.spec.ts` | Tick through an exercise with one hand. Rest between sets, leave the screen, reload. Beat a record. Look at History mid-workout. Add an exercise for today. Superset. Run |
-| **Riley**, makes mistakes | `mistakes.spec.ts` | Start the wrong workout. Delete a set. Type 99999. Finish too early. Forget to finish until morning. Log a workout from another day. Open a day that hasn't come |
-| **Casey**, looks back | `looking-back.spec.ts` | Progress, every past workout, a point on a chart, sets as a spreadsheet, a backup onto a new phone |
-| **Alex**, small phone or large text | `every-screen.spec.ts` | All 21 screens at 320 px wide, and at 135% text: nothing off the side |
-| **Morgan**, uses VoiceOver or needs contrast | `every-screen.spec.ts` | All 21 screens, a running workout and its sheets against the automatic WCAG 2.2 AA checks, light and dark |
+| **Jordan**, five days a week | `lifter.spec.ts` | Go through an exercise one set at a time, then with all its sets on the screen. Tap Done twice. Do another exercise first. Swap one. Rest, leave the screen, reload. Beat a record. Look at History mid-workout. Add an exercise for today. Superset. Run |
+| **Riley**, makes mistakes | `mistakes.spec.ts` | Start the wrong workout. Delete a set, or find it was one rep short. Type 99999. Finish too early. Forget to finish until morning. Log a workout from another day. Open a day that hasn't come |
+| **Casey**, looks back | `looking-back.spec.ts` | Pick a day on Home. Write a note. Follow one lift. Change the colour. Progress, every past workout, a point on a chart, sets as a spreadsheet, a backup onto a new phone |
+| **Alex**, small phone or large text | `every-screen.spec.ts` | All 22 screens at 320 px wide, and at 135% text: nothing off the side, and Done always within reach |
+| **Morgan**, uses VoiceOver or needs contrast | `every-screen.spec.ts` | All 22 screens, a running workout and the sheets against the automatic WCAG 2.2 AA checks, light and dark, and the main ones in every colour |
 | **Kai**, basement gym | `offline.spec.ts` | Open the app and log with no signal |
 
 ## What this can't show
@@ -35,7 +35,7 @@ on Monday 21 December 2026 at 5:30 pm. Any error in the page fails the test.
 Only a phone can show these. Worth a look on the iPhone after a release:
 
 1. Tick a set: does the sound play when the rest ends, over music, with the app open?
-2. Does the screen stay on during a workout?
+2. Does the screen stay on during a workout? One set at a time: is Done easy to reach with one hand, and is anything cut off?
 3. Tick the last set of an exercise: does the next one slide into place smoothly?
 4. Swipe back from History: is the workout where you left it?
 5. VoiceOver through one set.

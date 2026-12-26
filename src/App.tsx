@@ -11,7 +11,7 @@ import { Home } from './screens/Home';
 import { MoveDay } from './screens/MoveDay';
 import { Calendar } from './screens/Calendar';
 import { SplitEdit, SplitList } from './screens/Splits';
-import { Settings } from './screens/Settings';
+import { BodySettings, Settings } from './screens/Settings';
 import { LogWorkout } from './screens/LogWorkout';
 import { History } from './screens/History';
 import { WarmupEdit, WarmupList } from './screens/Warmups';
@@ -19,6 +19,7 @@ import { BodyList, MetricPage, PhotosPage } from './screens/Body';
 import { WorkoutDone } from './screens/WorkoutDone';
 import { WorkoutLog } from './screens/WorkoutLog';
 import { WorkoutBar } from './screens/WorkoutBar';
+import { useFocusView } from './logView';
 import { useScrollMemory } from './scroll';
 import { Overlays } from './ui/overlays';
 import { useToday } from './useToday';
@@ -57,10 +58,12 @@ function Screen() {
   if (section === 'splits') return <SplitList />;
   if (section === 'calendar') {
     const m = query.get('m');
-    return <Calendar month={m && /^\d{4}-\d{2}$/.test(m) ? m : today.slice(0, 7)} />;
+    const d = query.get('d');
+    return <Calendar month={m && /^\d{4}-\d{2}$/.test(m) ? m : today.slice(0, 7)} date={d && DATE.test(d) ? d : undefined} />;
   }
-  if (section === 'day' && id && DATE.test(id)) return <DayView date={id} back={back ?? `/calendar?m=${id.slice(0, 7)}`} />;
+  if (section === 'day' && id && DATE.test(id)) return <DayView date={id} add={query.has('add')} back={back ?? `/calendar?m=${id.slice(0, 7)}&d=${id}`} />;
   if (section === 'move' && id && DATE.test(id)) return <MoveDay date={id} back={back ?? `/day/${id}`} />;
+  if (section === 'settings' && id === 'body') return <BodySettings />;
   if (section === 'settings') return <Settings />;
   if (section === 'body' && id === 'photos') return <PhotosPage />;
   if (section === 'body' && id) return <MetricPage metricId={id} />;
@@ -77,9 +80,10 @@ export function App() {
   const active = tabFor(parts, query);
   const updateReady = useUpdateReady();
   const content = useRef<HTMLElement>(null);
+  const bare = useFocusView();
   useScrollMemory(content);
   return (
-    <div className="app">
+    <div className={bare ? 'app bare' : 'app'}>
       {updateReady && (
         <div className="update-bar" role="status">
           <span>A new version of Rep Record is ready.</span>
@@ -91,9 +95,9 @@ export function App() {
       </main>
       <div className="dock">
         <Overlays />
-        <WorkoutBar parts={parts} />
+        <WorkoutBar parts={parts} bare={bare} />
       </div>
-      <nav className="tabbar" aria-label="Sections">
+      {!bare && <nav className="tabbar" aria-label="Sections">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -101,11 +105,11 @@ export function App() {
             aria-current={active === t.key ? 'page' : undefined}
             onClick={() => navigate(tabPath(t.key, lastLibraryPath()))}
           >
-            <Icon name={t.icon} strong={active === t.key} />
+            <Icon name={t.icon} filled={active === t.key} size={25} />
             <span>{t.label}</span>
           </button>
         ))}
-      </nav>
+      </nav>}
     </div>
   );
 }

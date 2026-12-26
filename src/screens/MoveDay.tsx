@@ -139,7 +139,7 @@ export function MoveDay({ date, back }: { date: string; back: string }) {
                 const changed = preview.before[i].label !== preview.after[i].label;
                 return (
                   <tr key={d} className={changed ? 'changed' : ''}>
-                    <td>{formatDate(d)}</td>
+                    <td aria-label={formatDate(d)}>{weekdayName(weekday(d))} {Number(d.slice(8))}</td>
                     <td className={preview.before[i].workouts.length ? '' : 'muted'}>{preview.before[i].label}</td>
                     <td className={preview.after[i].workouts.length ? '' : 'muted'}>{preview.after[i].label}</td>
                   </tr>

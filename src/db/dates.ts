@@ -76,11 +76,28 @@ export function formatDate(date: string, today: string = todayLocal()): string {
   return `${WEEKDAY_SHORT[weekday(date)]} ${d} ${MONTH[m - 1]}${year}`;
 }
 
+const MONTH_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WEEKDAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
 /** "November 2026". */
 export function formatMonth(month: string): string {
-  const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const [y, m] = month.split('-').map(Number);
-  return `${names[m - 1]} ${y}`;
+  return `${MONTH_LONG[m - 1]} ${y}`;
+}
+
+export const weekdayLongName = (day: number) => WEEKDAY_LONG[day];
+/** "Wednesday". */
+export const weekdayLong = (date: string) => WEEKDAY_LONG[weekday(date)];
+
+/** "Wednesday 18 November", with the year when it is not from the last year or so. */
+export function formatDateLong(date: string, today: string = todayLocal()): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return `${weekdayLong(date)} ${d} ${MONTH_LONG[m - 1]}${Math.abs(daysBetween(date, today)) > YEAR_AFTER_DAYS ? ` ${y}` : ''}`;
+}
+
+/** "18 Nov", for a date beside something else. */
+export function formatDay(date: string, today: string = todayLocal()): string {
+  return formatDate(date, today).slice(4);
 }
 
 /** Named parts of the day, with the clock time used to order them. */
