@@ -1,19 +1,18 @@
 /**
- * The one icon set (design system section 4): inline stroke SVG, 24 x 24,
- * 1.8 stroke (2 when `strong`), round caps, currentColor. Decorative by
- * default (aria-hidden): the button around an icon carries the label.
+ * The one icon set: inline stroke SVG, 24 x 24, stroke 2 (2.6 when `strong`),
+ * round caps, currentColor. Decorative by default (aria-hidden): the button
+ * around an icon carries the label.
  */
 export type IconName =
-  | 'home' | 'calendar' | 'library' | 'progress' | 'gear' | 'play' | 'plus' | 'minus' | 'check'
+  | 'home' | 'calendar' | 'library' | 'progress' | 'sliders' | 'play' | 'plus' | 'minus' | 'check'
   | 'more' | 'chevron-right' | 'chevron-left' | 'bin' | 'arrow-up' | 'arrow-down' | 'drag' | 'search' | 'close' | 'pause';
 
 const PATHS: Record<IconName, string> = {
-  home: 'M3 10.5 12 3l9 7.5M5.5 9v11h13V9M10 20v-6h4v6',
-  calendar: 'M4 6.5h16V20H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4',
-  library: 'M5 4h3.5v16H5zM10.5 4H14v16h-3.5zM15.8 5.2l3.3-.9 3.4 15.4-3.3.9z',
-  progress: 'M4 20h16M6.5 20v-6M11 20V9M15.5 20v-9M20 20V5',
-  // Teeth and hole share the centre (12, 12).
-  gear: 'M15.2 12a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 0 1 6.4 0zM10.02 5.91L10.07 3.62A8.6 8.6 0 0 1 13.93 3.62L13.98 5.91A6.4 6.4 0 0 1 14.91 6.30L16.56 4.71A8.6 8.6 0 0 1 19.29 7.44L17.70 9.09A6.4 6.4 0 0 1 18.09 10.02L20.38 10.07A8.6 8.6 0 0 1 20.38 13.93L18.09 13.98A6.4 6.4 0 0 1 17.70 14.91L19.29 16.56A8.6 8.6 0 0 1 16.56 19.29L14.91 17.70A6.4 6.4 0 0 1 13.98 18.09L13.93 20.38A8.6 8.6 0 0 1 10.07 20.38L10.02 18.09A6.4 6.4 0 0 1 9.09 17.70L7.44 19.29A8.6 8.6 0 0 1 4.71 16.56L6.30 14.91A6.4 6.4 0 0 1 5.91 13.98L3.62 13.93A8.6 8.6 0 0 1 3.62 10.07L5.91 10.02A6.4 6.4 0 0 1 6.30 9.09L4.71 7.44A8.6 8.6 0 0 1 7.44 4.71L9.09 6.30A6.4 6.4 0 0 1 10.02 5.91Z',
+  home: 'M4 11l8-7 8 7v9h-5.5v-5h-5v5H4z',
+  calendar: 'M4 6h16v14H4zM4 10.5h16M8.5 3.5V7M15.5 3.5V7',
+  library: 'M5 4h4v16H5zM9 4h4v16H9zM14.5 5l3.6-1 3.4 15.2-3.6 1z',
+  progress: 'M4 20V13h4v7M10 20V9h4v11M16 20V4h4v16M3 20h18',
+  sliders: 'M4 7h9M19 7h1M4 17h1M11 17h9M19 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM11 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
   play: 'M7 4.5v15l12.5-7.5z',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
@@ -30,18 +29,21 @@ const PATHS: Record<IconName, string> = {
   pause: 'M8.5 5v14M15.5 5v14',
 };
 
+/** A tab's icon when it is the open one: filled in. */
+const FILLED: Partial<Record<IconName, string>> = { calendar: 'M4 6h16v14H4zM8.5 3.5V7M15.5 3.5V7' };
+
 /** Dots read better as round dots with a heavier stroke. */
 const DOTS: Partial<Record<IconName, true>> = { more: true, drag: true };
 
-export function Icon({ name, size = 24, strong = false, className }: { name: IconName; size?: number; strong?: boolean; className?: string }) {
-  const width = DOTS[name] ? 3 : strong ? 2 : 1.8;
+export function Icon({ name, size = 24, strong = false, filled = false, className }: { name: IconName; size?: number; strong?: boolean; filled?: boolean; className?: string }) {
+  const width = DOTS[name] ? 3 : strong ? 2.6 : 2;
   return (
     <svg
       className={className ? `icon ${className}` : 'icon'}
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill={name === 'play' ? 'currentColor' : 'none'}
+      fill={filled || name === 'play' ? 'currentColor' : 'none'}
       stroke="currentColor"
       strokeWidth={width}
       strokeLinecap="round"
@@ -49,7 +51,7 @@ export function Icon({ name, size = 24, strong = false, className }: { name: Ico
       aria-hidden="true"
       focusable="false"
     >
-      <path d={PATHS[name]} />
+      <path d={(filled && FILLED[name]) || PATHS[name]} />
     </svg>
   );
 }

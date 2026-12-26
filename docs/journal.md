@@ -2,6 +2,47 @@
 
 Newest first.
 
+## 2026-12-26: W-32, the new look
+
+- **Taylor** couldn't say what was wrong with the look, only that it was. Tappable mock-ups worked: five rounds, each answered in a sentence or two (all in [decision 0010](decisions/0010-one-colour-one-set-at-a-time.md)).
+- **Built:** `src/palettes.css` (five colours, light and dark), Figtree, one set at a time (`LogFocus.tsx`), a day's full list (`DaySheet.tsx`, `src/db/dayInfo.ts`), one lift on Progress (`LiftCard.tsx`), and every other screen. `styles.css` split by area. Set logic moved out of the cards into `useSets.ts`, shared by both logging views.
+- **Found while testing, fixed:** the set could jump again after switching views (the code that holds the place was never attached); 99999 lb drew so many plates that Done moved away from the finger; a message covered Done; on a small phone the barbell pushed the reps under Done; "Next: set 2" after a superset didn't say of what; planned days were too faint (2.4 : 1, now 3.1).
+- **User tests:** 25 more (58). The old ones for the list view still run there; the same things are now also checked one set at a time.
+- **First run on GitHub (#108): 53 of 58 in both engines.** All five failures were the test, not the app: it tapped "I'm ready" within 0.3 s of Done, which the app takes for a double tap. The test now waits as long as a person would (6 of 24 tries failed before, 0 of 36 after).
+- **Checks:** 534 unit tests, 58 user tests in Chromium. In WebKit (Ubuntu's WebKitGTK) the main screens and one logged set look and work the same, light and dark; the whole program runs there on GitHub with the pull request. Not seen on the iPhone.
+
+## 2026-12-25: W-31, what Safari's engine found
+
+- **First WebKit run on GitHub (#107): 28 of 31 passed.** The three failures:
+  - **The set you tap jumped** when a card above folded. Real, about one time in three: the code that holds the place took its own scroll for the user's. It now tells scrolling and layout changes apart. 0 of 50 tries after the fix, 12 of 32 before.
+  - **No warning for 99999.** Not a Safari problem: a number box reset itself just after it appeared, wiping anything typed in that instant. Fixed; a person would hardly have hit it.
+  - **Reload with no signal.** The browser's "offline" switch, not the app: with the server really shut down it works in WebKit. The test now does that.
+- **WebKit without GitHub:** Ubuntu's `webkit2gtk-driver` package runs a real WebKit in a cloud session (Playwright can't drive it, a small WebDriver script can).
+- Two new tests; both fail on the build before the fix.
+
+## 2026-12-23 (evening): W-31 user tests and everyday workout features
+
+- **Taylor asked** for a full use test of the whole app, fixes for everything found, and what people expect of a workout app. No spec; the list is in [user-tests.md](user-tests.md).
+- **How:** used v0.14.0, then the new build, in a real browser at iPhone size the way different people would; wrote down 23 problems and fixed them; then turned that into seven people in `e2e/` (31 tests, `npm run e2e`) with a pull-request workflow.
+- **Data:** only new optional fields, so no database upgrade, and old backups still restore: `Exercise.setupNote`, `restSeconds`; `Session.loggedLater`, `extraEntries`, `startedNow`.
+- **Scope:** the rest timer was out of scope; Taylor's request brings it in, with Off in Settings.
+- **The tests found bugs too:** ✓ tapped before last time's numbers had loaded, and a jump when a card folded just after scrolling.
+- **New dev tools:** `@playwright/test`, `playwright-core` (both 1.63.0, which match the browser in cloud sessions), `@axe-core/playwright`, `@types/node`. Nothing new in the app itself.
+- **Comparison with other apps** is from general knowledge and search results; the makers' own pages could not be opened from here.
+- **Checks:** `npm run check` 501 tests; `npm run e2e` 31; contrast 0 failing. No independent review. Not seen on the iPhone.
+
+## 2026-12-23 (later): stale timer question closed; re-check reminder
+
+- The W-25 note still asked whether ticking a set should resume a paused timer. Taylor said yes again, but it was already decided on 2026-11-29 and built in #71 (`logSet` closes an open pause). Note corrected; no code change.
+- A one-off scheduled task on 2027-01-13 reminds Taylor to send a fresh backup for the W-22 accuracy re-check (`scripts/timing-report.mjs --predict`).
+
+## 2026-12-23: v0.14.0 released
+
+- On Taylor's "Release it": release PR #104 (dev into main, merge commit `9ccf167`). The Pages deploy run 51237646688 succeeded. This session can't reach the live site, so the bundle wasn't checked.
+- Contains W-30 (sick and rest days) and the 17 December docs (decision 0009, ideas log). W-30 is Accepted under decision 0009; R-20.x accepted.
+- **Tag `v0.14.0` not on GitHub:** the git proxy cut off the tag push (three tries) and the API refused it. Added to the queue's housekeeping list for a session on the PC.
+- Fixed stale queue notes: W-23 and W-28 said "not released yet" but went out in v0.13.0.
+
 ## 2026-12-17 (evening): W-30 built
 
 - **Model:** `dayKind` on `DayNote` (no upgrade); `setDayKind`, `dayKinds`; `dayStatuses` gains sick and resting (a finished workout still wins); `planAdherence` leaves out sick days' workouts unless one was finished; `weekStreak` lets a sick week hold the streak without adding to it; `src/db/recovery.ts` holds the spec's rules.

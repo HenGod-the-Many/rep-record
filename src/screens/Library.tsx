@@ -1,9 +1,13 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db/db';
 import { navigate } from '../router';
-import { LargeTitle, SegmentedSwitch } from '../ui/components';
+import { AddButton, LargeTitle, SegmentedSwitch } from '../ui/components';
+import { Sheet } from '../ui/overlays';
+import { attempt, ErrorText } from './common';
 
 /**
- * Library (W-20, R-16.5): Programs · Workouts · Exercises · Warm-ups behind one
+ * Library (W-20, R-16.5): Programs, Workouts, Exercises, Warm-ups behind one
  * switch. Each part keeps its old route (/splits, /plans, /exercises,
  * /warmups), so old links still work; only the words on screen changed.
  */
@@ -43,12 +47,40 @@ function remember(part: LibraryPart) {
   }
 }
 
-export function LibraryTop({ part, action }: { part: LibraryPart; action?: ReactNode }) {
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+/** The top of every part: what is in the library, + to make a new one, and the switch between the parts. */
+export function LibraryTop({ part, addLabel, onAdd }: { part: LibraryPart; addLabel: string; onAdd: () => void }) {
   useEffect(() => remember(part), [part]);
+  const has = useLiveQuery(async () => ({ exercises: await db.exercises.filter((e) => !e.archived).count(), workouts: await db.plans.filter((p) => !p.hidden).count() }), []);
   return (
     <>
-      <LargeTitle title="Library" action={action} />
-      <SegmentedSwitch label="Library section" options={OPTIONS} value={part} onChange={(p) => navigate(LIBRARY_PATHS[p], { replace: true })} />
+      <LargeTitle context={has ? `${count(has.exercises, 'exercise')}, ${count(has.workouts, 'workout')}` : ' '} title="Library" action={<AddButton label={addLabel} onClick={onAdd} />} />
+      <div className="library-switch">
+        <SegmentedSwitch label="Library section" options={OPTIONS} value={part} onChange={(p) => navigate(LIBRARY_PATHS[p], { replace: true })} />
+      </div>
     </>
+  );
+}
+
+/** Make something new: a name, anything else it needs, and Create. */
+export function NewSheet({ title, label, placeholder, children, onCreate, onClose }: { title: string; label: string; placeholder?: string; children?: ReactNode; onCreate: (name: string) => Promise<unknown>; onClose: () => void }) {
+  const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const create = async () => {
+    if (await attempt(() => onCreate(name), setError)) onClose();
+  };
+  return (
+    <Sheet title={title} scroll onClose={onClose}>
+      <div className="stack">
+        <input data-first aria-label={label} placeholder={placeholder ?? 'Name'} value={name} enterKeyHint="done" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void create()} />
+        {children}
+        <ErrorText message={error} />
+      </div>
+      <div className="ui-sheet-actions">
+        <button className="btn-primary" onClick={() => void create()}>Create</button>
+        <button className="btn-secondary" onClick={onClose}>Cancel</button>
+      </div>
+    </Sheet>
   );
 }

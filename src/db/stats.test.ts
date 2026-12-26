@@ -3,6 +3,8 @@ import {
   availableCards,
   bodyweightCard,
   chosenCards,
+  DEFAULT_CARDS,
+  saveCards,
   finishedWorkouts,
   metricCard,
   monthRange,
@@ -113,7 +115,8 @@ describe('card numbers (R-11.1)', () => {
 describe('choosing cards (R-11.2)', () => {
   it('defaults, then show, hide and reorder; the choice is kept', async () => {
     const db = await freshDb();
-    expect((await chosenCards(db)).map((c) => c.id)).toEqual(['workouts-week', 'sets-week', 'recent-prs', 'bodyweight']);
+    expect((await chosenCards(db)).map((c) => c.id)).toEqual(DEFAULT_CARDS);
+    await saveCards(db, ['workouts-week', 'sets-week', 'recent-prs', 'bodyweight']);
     await setCardShown(db, 'recent-prs', false);
     await moveCard(db, 'bodyweight', -1);
     await moveCard(db, 'bodyweight', -1);
@@ -125,6 +128,7 @@ describe('choosing cards (R-11.2)', () => {
 
   it('a metric card disappears with its metric and comes back with it', async () => {
     const db = await freshDb();
+    await saveCards(db, ['workouts-week', 'sets-week', 'recent-prs', 'bodyweight']);
     expect((await availableCards(db)).map((c) => c.id)).not.toContain('metric:waist');
     await setMetricEnabled(db, 'waist', true);
     await setCardShown(db, 'metric:waist', true);

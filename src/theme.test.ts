@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { getThemeChoice, parseChoice, resolveTheme, setThemeChoice, THEME_KEY } from './theme';
+import { COLOR_KEY, getColor, getThemeChoice, parseChoice, parseColor, resolveTheme, setColor, setThemeChoice, THEME_KEY } from './theme';
 
 class MemoryStorage {
   private m = new Map<string, string>();
@@ -39,8 +39,25 @@ describe('light and dark (W-20, R-16.2)', () => {
     expect(getThemeChoice()).toBe('auto');
   });
 
-  it('with no storage at all (blocked), it falls back to auto without throwing', () => {
+  it('is lime unless another colour is chosen, and going back to lime clears it (W-32)', () => {
+    (globalThis as { localStorage?: unknown }).localStorage = new MemoryStorage();
+    expect(getColor()).toBe('lime');
+    setColor('blue');
+    expect(localStorage.getItem(COLOR_KEY)).toBe('blue');
+    expect(getColor()).toBe('blue');
+    // Colour and light or dark are chosen apart.
+    setThemeChoice('dark');
+    expect(getColor()).toBe('blue');
+    setColor('lime');
+    expect(localStorage.getItem(COLOR_KEY)).toBeNull();
+    expect(getThemeChoice()).toBe('dark');
+    expect(parseColor('mauve')).toBe('lime');
+  });
+
+  it('with no storage at all (blocked), it falls back to auto and lime without throwing', () => {
     expect(getThemeChoice()).toBe('auto');
+    expect(getColor()).toBe('lime');
     expect(() => setThemeChoice('dark')).not.toThrow();
+    expect(() => setColor('red')).not.toThrow();
   });
 });

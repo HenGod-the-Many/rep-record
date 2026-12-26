@@ -34,7 +34,7 @@ export function foldedByDefault(slotId: string, done: boolean, doneAtOpen: Set<s
 
 /**
  * The one line a finished exercise folds to (W-17):
- * "Bench press · 3 sets · best 185 lb × 8". A set with a mid-set weight
+ * "Bench press, 3 sets, best 185 lb × 8". A set with a mid-set weight
  * change counts its best part.
  */
 export function foldSummary(name: string, kind: ExerciseKind, logs: SetLog[], unit: Unit): string {
@@ -42,7 +42,7 @@ export function foldSummary(name: string, kind: ExerciseKind, logs: SetLog[], un
   if (kind === 'activity') {
     const l = logs[0];
     const min = Math.round((l?.parts[0]?.seconds ?? 0) / 60);
-    return `${name} · ${min} min${l?.distanceMi ? ` · ${formatDistance(l.distanceMi, unit)}` : ''}`;
+    return `${name}, ${min} min${l?.distanceMi ? `, ${formatDistance(l.distanceMi, unit)}` : ''}`;
   }
   let best: SetPart | null = null;
   for (const l of logs) {
@@ -50,5 +50,5 @@ export function foldSummary(name: string, kind: ExerciseKind, logs: SetLog[], un
       if (!best || better(score(p, kind), score(best, kind))) best = p;
     }
   }
-  return best ? `${name} · ${count} · best ${partText(best, kind, unit)}` : `${name} · ${count}`;
+  return best ? `${name}, ${count}, best ${partText(best, kind, unit)}` : `${name}, ${count}`;
 }

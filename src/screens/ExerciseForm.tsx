@@ -2,29 +2,37 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type ExerciseKind } from '../db/db';
 import { createExercise, loggedSetCount, muscleGroups, setArchived, updateExercise, type ExerciseInput } from '../db/exercises';
-import { navigate } from '../router';
+import { goBack, navigate } from '../router';
+import { handBack } from '../madeExercise';
+import { restLabel } from '../db/prefs';
+import { confirmSheet } from '../ui/overlays';
 import { attempt, ErrorText, Header } from './common';
 import { KIND_LABEL } from '../format';
 
 const EQUIPMENT = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'EZ bar', 'Kettlebell', 'Band'];
 
-export function ExerciseForm({ id, back = '/exercises' }: { id: string | null; back?: string }) {
+/** Rest choices for one exercise; null follows the setting. */
+const RESTS: (number | null)[] = [null, 0, 45, 60, 90, 120, 180, 240, 300];
+
+export function ExerciseForm({ id, back = '/exercises', startName = '' }: { id: string | null; back?: string; startName?: string }) {
   // null = looked up and not found; undefined = still loading.
   const existing = useLiveQuery(async () => (id ? ((await db.exercises.get(id)) ?? null) : null), [id]);
   const groups = useLiveQuery(() => muscleGroups(db), []) ?? [];
-  const [name, setName] = useState('');
+  const [name, setName] = useState(startName);
   const [muscleGroup, setMuscleGroup] = useState('');
   const [equipment, setEquipment] = useState('');
   const [kind, setKind] = useState<ExerciseKind>('weight');
   const [hasDistance, setHasDistance] = useState(true);
   const [met, setMet] = useState('5');
+  const [setupNote, setSetupNote] = useState('');
+  const [rest, setRest] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(id === null);
   /** Editing saves as you change (W-25, R-17.6); "Saved." shows after each save. */
   const [saved, setSaved] = useState(false);
   /** A refused name shows its error right under the name box. */
   const [nameError, setNameError] = useState<string | null>(null);
-  const input = (): ExerciseInput => ({ name, muscleGroup, equipment, kind, ...(kind === 'activity' ? { hasDistance, met: Number(met.replace(',', '.')) } : {}) });
+  const input = (): ExerciseInput => ({ name, muscleGroup, equipment, kind, setupNote, restSeconds: rest, ...(kind === 'activity' ? { hasDistance, met: Number(met.replace(',', '.')) } : {}) });
   // The latest values, so a change still in a box is saved when the screen closes (tapping Back mid-typing).
   const latest = useRef<{ input: ExerciseInput; dirty: boolean } | null>(null);
 
@@ -36,6 +44,8 @@ export function ExerciseForm({ id, back = '/exercises' }: { id: string | null; b
       setKind(existing.kind);
       setHasDistance(existing.hasDistance ?? true);
       setMet(String(existing.met ?? 5));
+      setSetupNote(existing.setupNote ?? '');
+      setRest(existing.restSeconds ?? null);
       setLoaded(true);
     }
   }, [existing, loaded]);
@@ -54,6 +64,8 @@ export function ExerciseForm({ id, back = '/exercises' }: { id: string | null; b
     x.muscleGroup.trim() === existing.muscleGroup &&
     x.equipment.trim() === existing.equipment &&
     x.kind === existing.kind &&
+    (x.setupNote ?? '').trim() === (existing.setupNote ?? '') &&
+    (x.restSeconds ?? null) === (existing.restSeconds ?? null) &&
     (x.kind !== 'activity' || ((x.hasDistance ?? true) === (existing.hasDistance ?? true) && x.met === (existing.met ?? 5)));
   if (id && loaded) latest.current = { input: input(), dirty: !sameAs(input()) };
 
@@ -69,7 +81,11 @@ export function ExerciseForm({ id, back = '/exercises' }: { id: string | null; b
 
   // New exercise: it is created by its button, which says when it exists.
   const create = async () => {
-    if (await attempt(() => createExercise(db, input()), setError)) navigate(back);
+    let made = '';
+    if (!(await attempt(async () => { made = await createExercise(db, input()); }, setError))) return;
+    // Made on the way to choosing one: go back with it chosen.
+    if (back.startsWith('/pick?')) handBack(made);
+    goBack(back);
   };
 
   // Existing exercise: each change is saved when its box is left, or at once for a choice.
@@ -97,7 +113,7 @@ export function ExerciseForm({ id, back = '/exercises' }: { id: string | null; b
     if (id && existing) {
       const n = await loggedSetCount(db, id);
       const what = `${n} logged ${n === 1 ? 'set' : 'sets'}`;
-      if (n > 0 && !window.confirm(`This exercise has ${what}. Changing how it is measured changes how they read. Change it?`)) return;
+      if (n > 0 && !(await confirmSheet({ title: 'Change how it is measured?', body: `This exercise has ${what}. Changing how it is measured changes how they read.`, confirm: 'Change it' }))) return;
       setKind(k);
       await commit({ ...input(), kind: k, ...(k === 'activity' ? { hasDistance, met: Number(met.replace(',', '.')) } : {}) });
     } else setKind(k);
@@ -111,7 +127,7 @@ export function ExerciseForm({ id, back = '/exercises' }: { id: string | null; b
   const toggleArchive = async () => {
     if (!id || !existing) return;
     await setArchived(db, id, !existing.archived);
-    navigate(back);
+    goBack(back);
   };
 
   return (
@@ -119,7 +135,8 @@ export function ExerciseForm({ id, back = '/exercises' }: { id: string | null; b
       <Header
         title={id ? 'Edit exercise' : 'New exercise'}
         back={back}
-        action={id ? <button className="link" onClick={() => navigate(`/exercises/${id}/history`)}>History</button> : undefined}
+        // Not when it was opened from there: Back is already the way.
+        action={id && !back.includes('/history') ? <button className="link" onClick={() => navigate(`/exercises/${id}/history?back=${encodeURIComponent(`/exercises/${id}?back=${encodeURIComponent(back)}`)}`)}>History</button> : undefined}
       />
       {existing?.archived && <p className="banner">This exercise is archived. It is hidden from lists and pickers.</p>}
       <label className="field">
@@ -147,7 +164,7 @@ export function ExerciseForm({ id, back = '/exercises' }: { id: string | null; b
       </label>
       <fieldset className="field">
         <legend>Measured as</legend>
-        <div className="segmented">
+        <div className="segmented four">
           {(Object.keys(KIND_LABEL) as ExerciseKind[]).map((k) => (
             <button key={k} type="button" className={kind === k ? 'active' : ''} aria-pressed={kind === k} onClick={() => void changeKind(k)}>
               {KIND_LABEL[k]}
@@ -167,6 +184,28 @@ export function ExerciseForm({ id, back = '/exercises' }: { id: string | null; b
             <span className="small-print muted">About 3.5 for walking, 7.5 for cycling, 9.8 for running.</span>
           </label>
         </div>
+      )}
+      <label className="field">
+        <span>Set-up note (shown while you log it)</span>
+        <input value={setupNote} onChange={(e) => { setSetupNote(e.target.value); setSaved(false); }} onBlur={onBlur} placeholder="e.g. Seat 4, narrow grip" />
+      </label>
+      {kind !== 'activity' && (
+        <label className="field">
+          <span>Rest after a set</span>
+          <select
+            className="select"
+            value={rest === null ? '' : String(rest)}
+            onChange={(e) => {
+              const v = e.target.value === '' ? null : Number(e.target.value);
+              setRest(v);
+              if (id) void commit({ ...input(), restSeconds: v });
+            }}
+          >
+            {(RESTS.includes(rest) ? RESTS : [...RESTS, rest]).map((r) => (
+              <option key={String(r)} value={r === null ? '' : String(r)}>{r === null ? 'As in Settings' : r === 0 ? 'No rest timer' : restLabel(r)}</option>
+            ))}
+          </select>
+        </label>
       )}
       <ErrorText message={error} />
       {id ? (

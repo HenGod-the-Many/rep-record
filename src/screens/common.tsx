@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { navigate } from '../router';
+import { goBack } from '../router';
 import { ValidationError } from '../db/errors';
 import { Icon } from '../ui/icons';
+
+/** Names up to this long fit on one line at the big size. */
+const SHORT_TITLE = 14;
 
 export function Header(props: { title: string; back?: string; action?: ReactNode }) {
   return (
     <header className="header">
       {props.back ? (
-        <button className="header-back" onClick={() => navigate(props.back!)} aria-label="Back">
-          ‹ Back
+        <button className="header-back" onClick={() => goBack(props.back!)} aria-label="Back">
+          <Icon name="chevron-left" strong />
         </button>
       ) : (
         <span />
       )}
-      <h1>{props.title}</h1>
       <div className="header-action">{props.action}</div>
+      <h1 className={props.title.length > SHORT_TITLE ? undefined : 'short'}>{props.title}</h1>
     </header>
   );
 }
@@ -52,6 +55,8 @@ export interface SlotControls {
   onFold?: () => void;
   /** Called when a set of a finished exercise is rated, to fold it. */
   onComplete?: () => void;
+  /** Present on an exercise added to this workout only, while it has no sets (W-31). */
+  onRemove?: () => void;
 }
 
 /** ▲ ▼ for putting an exercise where it was really done. This workout only. */
@@ -72,7 +77,7 @@ export function CardTitle({ name, controls, children }: { name: string; controls
       <button className="card-title fold-head" aria-expanded={true} aria-label={`${name}: fold`} onClick={controls.onFold}>
         {name}
         {children}
-        <span className="fold-mark" aria-hidden="true">▴</span>
+        <Icon name="chevron-right" size={18} strong className="fold-mark up" />
       </button>
     );
   }

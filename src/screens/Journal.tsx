@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { getDayNote, RATINGS, saveDayNote, setSessionNote, tapDayRating, type Rating } from '../db/journal';
+import { todayLocal } from '../db/dates';
 import { ErrorText } from './common';
 
 /**
@@ -91,10 +92,20 @@ export function WorkoutNote({ sessionId, value }: { sessionId: string; value: st
   );
 }
 
-const LABEL: Record<Rating, string> = { energy: 'Energy', sleep: 'Sleep', soreness: 'Soreness' };
+export const RATING_NAME: Record<Rating, string> = { energy: 'Energy', sleep: 'Sleep', soreness: 'Soreness' };
 
-/** The day note on Today and date pages (R-07.2): three 1–5 ratings and free text, all optional. */
+/** The day note on a date's page (R-07.2). */
 export function DayNoteSection({ date }: { date: string }) {
+  return (
+    <section className="card day-note" aria-label="Day note">
+      <div className="card-title">Day note</div>
+      <DayNoteFields date={date} />
+    </section>
+  );
+}
+
+/** Three 1–5 ratings and free text, all optional. Saves as you go. */
+export function DayNoteFields({ date }: { date: string }) {
   const note = useLiveQuery(() => getDayNote(db, date), [date]);
   const [error, setError] = useState<string | null>(null);
   if (!note) return null;
@@ -104,11 +115,10 @@ export function DayNoteSection({ date }: { date: string }) {
       (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
     );
   return (
-    <section className="card day-note" aria-label="Day note">
-      <div className="card-title">Day note</div>
+    <>
       {RATINGS.map((r) => (
-        <div key={r} className="rating-row" role="group" aria-label={LABEL[r]}>
-          <span className="rating-label">{LABEL[r]}</span>
+        <div key={r} className="rating-row" role="group" aria-label={RATING_NAME[r]}>
+          <span className="rating-label">{RATING_NAME[r]}</span>
           <div className="rating-buttons">
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} className={note[r] === n ? 'active' : ''} aria-pressed={note[r] === n} onClick={() => rate(r, n)}>
@@ -119,8 +129,8 @@ export function DayNoteSection({ date }: { date: string }) {
         </div>
       ))}
       <p className="small-print muted">1 = low, 5 = high. Tap a chosen number again to clear it.</p>
-      <AutoSaveText key={date} label="Notes" value={note.note} placeholder="Anything about today" onSave={(t) => saveDayNote(db, date, { note: t })} />
+      <AutoSaveText key={date} label="Notes" value={note.note} placeholder={date === todayLocal() ? 'Anything about today' : 'Anything about this day'} onSave={(t) => saveDayNote(db, date, { note: t })} />
       <ErrorText message={error} />
-    </section>
+    </>
   );
 }

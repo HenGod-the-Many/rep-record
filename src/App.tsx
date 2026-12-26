@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRoute, navigate } from './router';
 import { ExerciseList } from './screens/ExerciseList';
 import { ExerciseForm } from './screens/ExerciseForm';
@@ -11,11 +11,17 @@ import { Home } from './screens/Home';
 import { MoveDay } from './screens/MoveDay';
 import { Calendar } from './screens/Calendar';
 import { SplitEdit, SplitList } from './screens/Splits';
-import { Settings } from './screens/Settings';
+import { BodySettings, Settings } from './screens/Settings';
 import { LogWorkout } from './screens/LogWorkout';
 import { History } from './screens/History';
 import { WarmupEdit, WarmupList } from './screens/Warmups';
 import { BodyList, MetricPage, PhotosPage } from './screens/Body';
+import { WorkoutDone } from './screens/WorkoutDone';
+import { WorkoutLog } from './screens/WorkoutLog';
+import { WorkoutBar } from './screens/WorkoutBar';
+import { useFocusView } from './logView';
+import { useScrollMemory } from './scroll';
+import { Overlays } from './ui/overlays';
 import { useToday } from './useToday';
 import { applyUpdate, useUpdateReady } from './pwa';
 import { Gallery } from './ui/Gallery';
@@ -39,7 +45,7 @@ function Screen() {
   const today = useToday();
 
   if (section === 'exercises' && id && sub === 'history') return <History exerciseId={id} back={back?.startsWith('/') ? back : '/exercises'} />;
-  if (section === 'exercises' && id) return <ExerciseForm id={id === 'new' ? null : id} back={back?.startsWith('/') ? back : '/exercises'} />;
+  if (section === 'exercises' && id) return <ExerciseForm id={id === 'new' ? null : id} back={back?.startsWith('/') ? back : '/exercises'} startName={query.get('name') ?? ''} />;
   if (section === 'exercises') return <ExerciseList />;
   if (section === 'plans' && id && sub === 'entry' && subId) return <EntryEdit planId={id} entryId={subId} />;
   if (section === 'plans' && id) return <PlanDetail planId={id} backTo={back?.startsWith('/') ? back : undefined} />;
@@ -52,16 +58,20 @@ function Screen() {
   if (section === 'splits') return <SplitList />;
   if (section === 'calendar') {
     const m = query.get('m');
-    return <Calendar month={m && /^\d{4}-\d{2}$/.test(m) ? m : today.slice(0, 7)} />;
+    const d = query.get('d');
+    return <Calendar month={m && /^\d{4}-\d{2}$/.test(m) ? m : today.slice(0, 7)} date={d && DATE.test(d) ? d : undefined} />;
   }
-  if (section === 'day' && id && DATE.test(id)) return <DayView date={id} back={back ?? `/calendar?m=${id.slice(0, 7)}`} />;
+  if (section === 'day' && id && DATE.test(id)) return <DayView date={id} add={query.has('add')} back={back ?? `/calendar?m=${id.slice(0, 7)}&d=${id}`} />;
   if (section === 'move' && id && DATE.test(id)) return <MoveDay date={id} back={back ?? `/day/${id}`} />;
+  if (section === 'settings' && id === 'body') return <BodySettings />;
   if (section === 'settings') return <Settings />;
   if (section === 'body' && id === 'photos') return <PhotosPage />;
   if (section === 'body' && id) return <MetricPage metricId={id} />;
   if (section === 'body') return <BodyList focus={query.get('focus')} />;
   if (import.meta.env.DEV && section === 'ui') return <Gallery />;
   if (section === 'log' && id) return <LogWorkout key={id} sessionId={id} back={back?.startsWith('/') ? back : '/today'} />;
+  if (section === 'done' && id) return <WorkoutDone sessionId={id} back={back?.startsWith('/') ? back : undefined} />;
+  if (section === 'workouts') return <WorkoutLog />;
   return <Home key={today} today={today} />;
 }
 
@@ -69,18 +79,25 @@ export function App() {
   const { parts, query } = useRoute();
   const active = tabFor(parts, query);
   const updateReady = useUpdateReady();
+  const content = useRef<HTMLElement>(null);
+  const bare = useFocusView();
+  useScrollMemory(content);
   return (
-    <div className="app">
+    <div className={bare ? 'app bare' : 'app'}>
       {updateReady && (
         <div className="update-bar" role="status">
           <span>A new version of Rep Record is ready.</span>
           <button className="btn-primary" onClick={applyUpdate}>Update</button>
         </div>
       )}
-      <main className="content">
+      <main className="content" ref={content}>
         <Screen key={parts.join('/')} />
       </main>
-      <nav className="tabbar" aria-label="Sections">
+      <div className="dock">
+        <Overlays />
+        <WorkoutBar parts={parts} bare={bare} />
+      </div>
+      {!bare && <nav className="tabbar" aria-label="Sections">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -88,11 +105,11 @@ export function App() {
             aria-current={active === t.key ? 'page' : undefined}
             onClick={() => navigate(tabPath(t.key, lastLibraryPath()))}
           >
-            <Icon name={t.icon} strong={active === t.key} />
+            <Icon name={t.icon} filled={active === t.key} size={25} />
             <span>{t.label}</span>
           </button>
         ))}
-      </nav>
+      </nav>}
     </div>
   );
 }

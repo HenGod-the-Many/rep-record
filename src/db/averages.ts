@@ -8,7 +8,8 @@ import { averageMs, countedMs, exerciseTimes, type KindOf } from './timing';
  */
 
 const newestFirst = (a: Session, b: Session) => (a.date === b.date ? b.startedAt - a.startedAt : a.date < b.date ? 1 : -1);
-const inProgress = (s: Session, today: string) => s.finishedAt === null && s.date === today;
+/** Not timed (yet): still in progress today, or logged after the day with no real times (W-31). */
+const inProgress = (s: Session, today: string) => !!s.loggedLater || (s.finishedAt === null && s.date === today);
 
 async function kinds(db: WorkoutDB): Promise<KindOf> {
   const map = new Map((await db.exercises.toArray()).map((e) => [e.id, e.kind]));

@@ -1,6 +1,7 @@
 # 0008: Plate design system, four-tab navigation, bundled fonts
 
-Date: 2026-11-25 (UI review step 3)
+Date: 2026-11-25 (UI review step 3). The look (colours, fonts) was replaced by
+[0010](0010-one-colour-one-set-at-a-time.md) on 2026-12-26; the tabs and words stand.
 
 ## Context
 

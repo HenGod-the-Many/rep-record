@@ -1,88 +1,136 @@
+import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import { formatMonth, monthGrid, shiftMonth, todayLocal, weekdayName } from '../db/dates';
-import { getWeekStart, loadCalendar, resolveFrom } from '../db/schedule';
-import { dayStatuses, type DayStatus } from '../db/dayStatus';
+import { formatDate, formatDateLong, formatMonth, monthGrid, shiftMonth, timeLabel, weekdayName } from '../db/dates';
+import { dayInfo, daysInShort, type DayInfo } from '../db/dayInfo';
+import { getWeekStart } from '../db/schedule';
+import { useToday } from '../useToday';
 import { navigate } from '../router';
-import { datesWithNotes } from '../db/journal';
-import { IconButton, LargeTitle } from '../ui/components';
-import { Icon } from '../ui/icons';
+import { DayDot, DAY_SAID, IconButton, LargeTitle, Note, TextButton } from '../ui/components';
+import { ErrorText } from './common';
+import { DaySheet, dayFacts, dayName, useDayActions, workoutFacts } from './DaySheet';
 import { UndoBar } from './pickers';
 
-/** First word of a workout name keeps calendar cells readable: "Chest, Back, Arms" -> "Chest". */
-function shortName(name: string) {
-  return name.split(/[ ,&]+/)[0] || name;
-}
-
-const SPOKEN: Record<DayStatus, string> = { done: 'done', planned: 'planned', missed: 'missed', rest: 'rest day', none: 'nothing planned', sick: 'sick', resting: 'resting' };
-
-/** Month view (W-20, R-16.7): done, planned and missed days look different, and the legend says how. */
-export function Calendar({ month }: { month: string }) {
-  const today = todayLocal();
+/**
+ * A month at a glance (W-32, R-16.7): done, planned and missed days look
+ * different, and the day you tap says what is on it underneath.
+ */
+export function Calendar({ month, date }: { month: string; date?: string }) {
+  const today = useToday();
+  const chosen = date?.startsWith(month) ? date : today.startsWith(month) ? today : `${month}-01`;
+  const [full, setFull] = useState(false);
   const data = useLiveQuery(async () => {
-    const [weekStart, cal, plans] = await Promise.all([getWeekStart(db), loadCalendar(db), db.plans.toArray()]);
-    const names = new Map(plans.map((p) => [p.id, p.name]));
-    const days = monthGrid(month, weekStart).map((d) => ({ ...resolveFrom(cal, d), names: [] as string[] }));
-    for (const d of days) d.names = d.workouts.map((w) => shortName(names.get(w.planId) ?? '?'));
-    const notes = await datesWithNotes(db, days.map((d) => d.date));
-    const status = await dayStatuses(db, days.map((d) => d.date), today);
-    return { weekStart, days, notes, status };
+    const weekStart = await getWeekStart(db);
+    const days = await daysInShort(db, monthGrid(month, weekStart), today);
+    const inMonth = days.filter((d) => d.date.startsWith(month));
+    const done = (await db.sessions.where('date').between(`${month}-01`, `${month}-31`, true, true).toArray()).filter((s) => s.finishedAt !== null).length;
+    return { weekStart, days, done, missed: inMonth.filter((d) => d.status === 'missed').length };
   }, [month, today]);
+  const day = useLiveQuery(() => dayInfo(db, chosen, today), [chosen, today]);
 
   const go = (m: string) => navigate(`/calendar?m=${m}`, { replace: true });
+  const pick = (d: string) => navigate(`/calendar?m=${d.slice(0, 7)}&d=${d}`, { replace: true });
+  const thisMonth = today.slice(0, 7);
+  const some = (test: (d: NonNullable<typeof data>['days'][number]) => boolean) => data?.days.some(test);
 
   return (
-    <div className="screen">
-      <LargeTitle context={month === today.slice(0, 7) ? 'This month' : undefined} title="Calendar" />
+    <div className="screen calendar">
+      <LargeTitle
+        context={data ? [`${data.done} ${data.done === 1 ? 'workout' : 'workouts'} done`, data.missed ? `${data.missed} missed` : null].filter(Boolean).join(', ') : ' '}
+        title={month.slice(0, 4) === today.slice(0, 4) ? formatMonth(month).split(' ')[0] : formatMonth(month)}
+        corner={month !== thisMonth ? <TextButton onClick={() => go(thisMonth)}>This month</TextButton> : undefined}
+        action={
+          <>
+            <IconButton icon="chevron-left" label="Previous month" strong onClick={() => go(shiftMonth(month, -1))} />
+            <IconButton icon="chevron-right" label="Next month" strong onClick={() => go(shiftMonth(month, 1))} />
+          </>
+        }
+      />
       <UndoBar />
-      <div className="month-nav">
-        <IconButton icon="chevron-left" label="Previous month" onClick={() => go(shiftMonth(month, -1))} />
-        <h2>{formatMonth(month)}</h2>
-        <IconButton icon="chevron-right" label="Next month" onClick={() => go(shiftMonth(month, 1))} />
-      </div>
       {data && (
-        <div className="cal-grid" role="grid">
+        <div className="cal-grid" role="group" aria-label={formatMonth(month)}>
           {Array.from({ length: 7 }, (_, i) => (
-            <div key={i} className="cal-head">{weekdayName((data.weekStart + i) % 7)}</div>
+            <div key={i} className="cal-head" aria-hidden="true">{weekdayName((data.weekStart + i) % 7)}</div>
           ))}
-          {data.days.map((d) => {
-            const inMonth = d.date.startsWith(month);
-            const st = data.status[d.date] ?? 'none';
-            const cls = ['cal-cell', `is-${st}`, inMonth ? '' : 'other', d.date === today ? 'today' : ''].join(' ');
-            const what = d.names.length ? `${d.names.join(' and ')}, ` : '';
-            return (
-              <button
-                key={d.date}
-                className={cls}
-                aria-label={`${d.date}${d.date === today ? ' (today)' : ''}: ${what}${SPOKEN[st]}${d.overridden ? ', changed by hand' : ''}${data.notes.has(d.date) ? ', has a note' : ''}`}
-                onClick={() => navigate(`/day/${d.date}?back=${encodeURIComponent(`/calendar?m=${month}`)}`)}
-              >
-                <span className="cal-num">
-                  {Number(d.date.slice(8))}
-                  {d.overridden && <span className="cal-dot" title="Changed by hand" />}
-                  {data.notes.has(d.date) && <span className="cal-note" title="Has a note" />}
-                </span>
-                {st === 'done' && <Icon name="check" size={16} strong className="cal-check" />}
-                {d.names.length > 0 && st !== 'sick' && st !== 'resting' && <span className="cal-label">{d.names[0]}</span>}
-                {d.names.length > 1 && st !== 'sick' && st !== 'resting' && <span className="cal-label">+{d.names.length - 1}</span>}
-                {st === 'missed' && <span className="cal-label cal-missed">missed</span>}
-                {st === 'rest' && <span className="cal-label muted">Rest</span>}
-                {st === 'sick' && <span className="cal-label cal-mark">Sick</span>}
-                {st === 'resting' && <span className="cal-label cal-mark">Resting</span>}
-              </button>
-            );
-          })}
+          {data.days.map((d) => (
+            <button
+              key={d.date}
+              className={`cal-cell${d.date.startsWith(month) ? '' : ' other'}${d.date === chosen ? ' on' : ''}`}
+              aria-pressed={d.date === chosen}
+              aria-label={`${formatDate(d.date)}${d.date === today ? ' (today)' : ''}: ${d.names.length ? `${d.names.join(' and ')}, ` : ''}${DAY_SAID[d.status]}${d.overridden ? ', changed by hand' : ''}${d.note ? ', has a note' : ''}`}
+              onClick={() => pick(d.date)}
+            >
+              <DayDot status={d.status} today={d.date === today}>{Number(d.date.slice(8))}</DayDot>
+              {d.note && <span className="cal-note" />}
+            </button>
+          ))}
         </div>
       )}
       <ul className="cal-legend" aria-label="What the days mean">
-        <li><span className="cal-swatch is-done" /> Done</li>
-        <li><span className="cal-swatch is-planned" /> Planned</li>
-        <li><span className="cal-swatch is-missed" /> Missed</li>
-        <li><span className="cal-swatch is-sick" /> Sick</li>
-        <li><span className="cal-swatch is-resting" /> Resting</li>
-        <li><span className="cal-swatch today" /> Today</li>
+        <li><DayDot status="done">{''}</DayDot> Done</li>
+        <li><DayDot status="planned" /> Planned</li>
+        <li><DayDot status="missed" /> Missed</li>
+        {some((d) => d.status === 'sick' || d.status === 'resting') && <li><DayDot status="sick" /> Sick or resting</li>}
+        <li><span className="cal-note" /> Has a note</li>
       </ul>
-      <p className="ui-caption">A dot marks a day you changed by hand; a short bar, a day with a note. Week starts on {data ? weekdayName(data.weekStart) : ''}; change it in Settings.</p>
+      {day && day.date === chosen && <DayPanel key={chosen} d={day} today={today} back={`/calendar?m=${month}&d=${chosen}`} onFull={() => setFull(true)} />}
+      {full && <DaySheet date={chosen} today={today} back={`/calendar?m=${month}&d=${chosen}`} onClose={() => setFull(false)} />}
     </div>
+  );
+}
+
+/** The chosen day under the month: what is on it, and the one or two things you'd do with it. */
+function DayPanel({ d, today, back, onFull }: { d: DayInfo; today: string; back: string; onFull: () => void }) {
+  const act = useDayActions(today, back);
+  const skipped = !!d.kind && !d.workouts.some((w) => w.session);
+  const single = !skipped && d.workouts.length === 1 ? d.workouts[0] : null;
+  const isToday = d.date === today;
+  const past = d.date < today;
+  const words = [d.note.note.trim(), ...d.workouts.map((w) => w.session?.journalNote.trim() ?? '')].filter(Boolean);
+  const list = <button className="btn-secondary" onClick={onFull}>See the full list</button>;
+  return (
+    <section className="day-panel" aria-label={formatDate(d.date)}>
+      <p className="muted">{formatDateLong(d.date)}</p>
+      <h2>{dayName(d, today)}</h2>
+      {single || skipped || !d.workouts.length ? (
+        d.workouts.length > 0 && <p className="muted">{single && !isToday && d.status !== 'missed' ? workoutFacts(single) : dayFacts(d, today, 'Planned')}</p>
+      ) : (
+        d.workouts.map((w) => <p key={w.key} className="muted">{w.name}: {w.state === 'done' ? `done, ${workoutFacts(w)}` : `${timeLabel(w.time).toLowerCase()}, ${workoutFacts(w)}`}</p>)
+      )}
+      {d.overridden && d.scheduled && <p className="ui-caption">Changed by hand.</p>}
+      {words.map((t, i) => <Note key={i}>{t}</Note>)}
+      <div className="pill-row">
+        {skipped ? (
+          <button className="btn-secondary" onClick={() => void act.clearKind(d.date)}>{d.kind === 'sick' ? 'Not sick after all' : 'Not resting after all'}</button>
+        ) : !d.workouts.length ? (
+          <button className="btn-secondary" onClick={() => act.edit(d.date, true)}>Add a workout</button>
+        ) : !single ? (
+          list
+        ) : single.state === 'done' ? (
+          <>
+            <button className="btn-secondary" onClick={onFull}>See what I did</button>
+            {act.canRepeat(single) && <button className="btn-secondary" onClick={act.again(single)}>Do it again</button>}
+          </>
+        ) : isToday ? (
+          <>
+            <button className="btn-primary" disabled={!single.plan} onClick={act.open(single, d.date)}>{single.state === 'open' ? 'Resume' : 'Start'}</button>
+            {list}
+          </>
+        ) : past ? (
+          <>
+            <button className={single.state === 'open' ? 'btn-primary' : 'btn-secondary'} disabled={!single.plan} onClick={act.open(single, d.date)}>{single.state === 'open' ? 'Finish logging' : 'Log it late'}</button>
+            {single.state === 'planned' && <button className="btn-secondary" onClick={() => act.move(d.date)}>Do it another day</button>}
+            {list}
+          </>
+        ) : (
+          <>
+            {list}
+            <button className="btn-secondary" onClick={() => act.move(d.date)}>Move it</button>
+            <button className="btn-secondary" onClick={() => act.edit(d.date)}>Change it</button>
+          </>
+        )}
+      </div>
+      <ErrorText message={act.error} />
+    </section>
   );
 }

@@ -21,8 +21,8 @@ export default defineConfig({
         start_url: base,
         scope: base,
         display: 'standalone',
-        background_color: '#0E0F11',
-        theme_color: '#0E0F11',
+        background_color: '#11120E',
+        theme_color: '#11120E',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -37,8 +37,10 @@ export default defineConfig({
   ],
   test: {
     environment: 'node',
+    // e2e/ is for Playwright (npm run e2e).
+    include: ['src/**/*.test.ts'],
     setupFiles: ['src/test/setup.ts'],
-    // Lets palette.test.ts read styles.css as text (?raw) to compare it with the contrast script.
-    css: { include: [/styles\.css/] },
+    // Lets palette.test.ts read the colours as text (?raw) to measure them.
+    css: { include: [/styles\.css/, /palettes\.css/, /ui\.css/] },
   },
 });

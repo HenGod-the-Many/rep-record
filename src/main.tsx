@@ -5,14 +5,12 @@ import './pwa'; // registers the service worker; see pwa.ts for how updates are 
 import { db } from './db/db';
 import { ensureSeeded } from './db/seed';
 import { pruneUnusedCopies } from './db/reschedule';
-// Plate fonts, bundled so the app works offline (W-20, decision 0008). Latin only.
-import '@fontsource/inter/latin-400.css';
-import '@fontsource/inter/latin-500.css';
-import '@fontsource/inter/latin-600.css';
-import '@fontsource/inter/latin-700.css';
-import '@fontsource/barlow-condensed/latin-700.css';
-import '@fontsource/barlow-condensed/latin-800.css';
+import './palettes.css';
 import './styles.css';
+import './screens/home.css';
+import './screens/log.css';
+import './screens/progress.css';
+import './screens/settings.css';
 import { applyTheme, watchSystemTheme } from './theme';
 
 // Colour the page before anything renders, then follow the phone while open.

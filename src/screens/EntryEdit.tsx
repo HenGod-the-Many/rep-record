@@ -5,6 +5,7 @@ import { removeAlternate, removeEntry, setActivityTarget, updateTargets } from '
 import { distanceUnit, fromShownDistance, toShownDistance } from '../db/activities';
 import { getUnit } from '../db/units';
 import { navigate } from '../router';
+import { confirmSheet } from '../ui/overlays';
 import { attempt, ErrorText, Header } from './common';
 import { MoreMenu } from '../ui/components';
 
@@ -97,7 +98,7 @@ export function EntryEdit({ planId, entryId }: { planId: string; entryId: string
   };
 
   const remove = async () => {
-    if (!window.confirm(`Remove ${ex?.name ?? 'this exercise'} from the workout? Its history is kept.`)) return;
+    if (!(await confirmSheet({ title: `Remove ${ex?.name ?? 'this exercise'}?`, body: 'It leaves this workout. Its history is kept.', confirm: 'Remove', danger: true }))) return;
     await removeEntry(db, entryId);
     navigate(back);
   };

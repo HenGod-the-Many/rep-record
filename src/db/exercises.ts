@@ -11,6 +11,9 @@ export interface ExerciseInput {
   /** Activities only. */
   hasDistance?: boolean;
   met?: number;
+  /** W-31. Left out = unchanged. */
+  setupNote?: string;
+  restSeconds?: number | null;
 }
 
 const KINDS: ExerciseKind[] = ['weight', 'bodyweight', 'timed', 'activity'];
@@ -21,7 +24,15 @@ function clean(input: ExerciseInput): ExerciseInput {
   const name = input.name.trim().replace(/\s+/g, ' ');
   if (!name) throw new ValidationError('Give the exercise a name.');
   if (!KINDS.includes(input.kind)) throw new ValidationError('Choose how the exercise is measured.');
-  const base = { name, muscleGroup: input.muscleGroup.trim(), equipment: input.equipment.trim(), kind: input.kind };
+  if (input.restSeconds != null && !(input.restSeconds >= 0 && input.restSeconds <= 3600)) throw new ValidationError('The rest should be between 0 and 60 minutes.');
+  const base = {
+    name,
+    muscleGroup: input.muscleGroup.trim(),
+    equipment: input.equipment.trim(),
+    kind: input.kind,
+    ...(input.setupNote !== undefined ? { setupNote: input.setupNote.trim() } : {}),
+    ...(input.restSeconds !== undefined ? { restSeconds: input.restSeconds } : {}),
+  };
   if (input.kind !== 'activity') return base;
   const met = input.met ?? DEFAULT_MET;
   if (!Number.isFinite(met) || met < 1 || met > 25) throw new ValidationError('The MET value should be between 1 and 25.');

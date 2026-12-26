@@ -1,6 +1,9 @@
-import type { Exercise, ExerciseKind, PlanExercise, Session, SetLog, SetPart, WorkoutDB } from './db';
+import type { DateOverride, Exercise, ExerciseKind, PlanExercise, Session, SetLog, SetPart, WorkoutDB } from './db';
 import { ValidationError } from './errors';
 import { newId } from './ids';
+import { localTimestamp } from './dates';
+import { getEntries } from './plans';
+import { resolveDate, setDateWorkouts } from './schedule';
 import { warmupIdFor } from './warmups';
 
 /* ---------- sessions ---------- */
@@ -15,6 +18,8 @@ export interface StartInput {
    * a second one started.
    */
   plannedTimes?: string[];
+  /** Today's date. When `date` is earlier, the workout is being logged after the day (W-31). */
+  today?: string;
 }
 
 /** The session for this planned workout on this date, if one was started. */
@@ -59,6 +64,7 @@ export async function startOrResume(db: WorkoutDB, input: StartInput): Promise<s
     const id = newId();
     const wid = await warmupIdFor(db, plan);
     const warmup = wid ? await db.warmups.get(wid) : undefined;
+    const later = input.today !== undefined && input.date < input.today;
     await db.sessions.add({
       id,
       date: input.date,
@@ -67,8 +73,9 @@ export async function startOrResume(db: WorkoutDB, input: StartInput): Promise<s
       planName: plan.name,
       splitId: null,
       journalNote: '',
-      startedAt: Date.now(),
+      startedAt: later ? localTimestamp(input.date, input.time) : Date.now(),
       finishedAt: null,
+      ...(later ? { loggedLater: true } : {}),
       swaps: {},
       warmupMoves: warmup ? warmup.moves.map((m) => ({ ...m })) : [],
       warmupChecked: [],
@@ -78,10 +85,19 @@ export async function startOrResume(db: WorkoutDB, input: StartInput): Promise<s
   });
 }
 
-export async function finishSession(db: WorkoutDB, sessionId: string): Promise<void> {
+/**
+ * Finish a workout. One logged after the day (W-31) has no real times, so it
+ * takes `estimateMs` as its time (Edit time still changes it).
+ */
+export async function finishSession(db: WorkoutDB, sessionId: string, estimateMs?: number): Promise<void> {
   const now = Date.now();
   await db.transaction('rw', db.sessions, async () => {
     const s = await db.sessions.get(sessionId);
+    if (s?.loggedLater) {
+      const ms = s.timeOverrideMs ?? estimateMs;
+      await db.sessions.update(sessionId, { finishedAt: s.startedAt + (ms ?? 0), ...(ms ? { timeOverrideMs: Math.round(ms) } : {}) });
+      return;
+    }
     // A pause still open at Finish ends there.
     const pauses = s?.pauses?.map((p) => (p.to === null ? { ...p, to: now } : p));
     await db.sessions.update(sessionId, pauses ? { finishedAt: now, pauses } : { finishedAt: now });
@@ -152,6 +168,105 @@ export async function resumeTimer(db: WorkoutDB, sessionId: string, now = Date.n
 
 export async function reopenSession(db: WorkoutDB, sessionId: string): Promise<void> {
   await db.sessions.update(sessionId, { finishedAt: null });
+}
+
+/* ---------- unfinished, discarded (W-31) ---------- */
+
+/** An unfinished workout stays "in progress" this long after it was started, so one left open overnight can still be picked up. */
+export const OPEN_FOR_MS = 36 * 60 * 60 * 1000;
+
+/** The workout in progress: the newest one started in the last day and a half and not finished. */
+export async function activeSession(db: WorkoutDB, now = Date.now()): Promise<Session | null> {
+  const open = await db.sessions
+    .filter((s) => s.finishedAt === null && !s.loggedLater && s.startedAt > now - OPEN_FOR_MS)
+    .toArray();
+  return open.reduce<Session | null>((a, s) => (!a || s.startedAt > a.startedAt ? s : a), null);
+}
+
+export interface DiscardedSession {
+  session: Session;
+  logs: SetLog[];
+  /** The day as it was, when starting this workout is what put it there. */
+  day?: DateOverride;
+}
+
+/**
+ * Remove a workout and its sets. One started on the spot also leaves the day,
+ * so a mistake doesn't stay behind as a plan. Returns what was removed, so it
+ * can be put back.
+ */
+export async function discardSession(db: WorkoutDB, sessionId: string): Promise<DiscardedSession | null> {
+  return db.transaction('rw', [db.sessions, db.setLogs, db.dateOverrides, db.schedules, db.splits, db.splitDays, db.plans], async () => {
+    const session = await db.sessions.get(sessionId);
+    if (!session) return null;
+    const logs = await db.setLogs.where('sessionId').equals(sessionId).toArray();
+    await db.setLogs.bulkDelete(logs.map((l) => l.id));
+    await db.sessions.delete(sessionId);
+    const day = session.startedNow ? await db.dateOverrides.get(session.date) : undefined;
+    const at = day ? day.workouts.findIndex((w) => w.planId === session.planId && w.time === session.time) : -1;
+    if (!day || at < 0) return { session, logs };
+    const left = day.workouts.filter((_, i) => i !== at);
+    // Nothing else changed by hand: the day goes back to the program, or to nothing.
+    await db.dateOverrides.delete(day.date);
+    const same = (a: DateOverride['workouts'], b: DateOverride['workouts']) => a.length === b.length && a.every((w, i) => w.planId === b[i].planId && w.time === b[i].time);
+    if (!same((await resolveDate(db, day.date)).workouts, left)) await setDateWorkouts(db, day.date, left);
+    return { session, logs, day };
+  });
+}
+
+export async function restoreSession(db: WorkoutDB, gone: DiscardedSession): Promise<void> {
+  await db.transaction('rw', [db.sessions, db.setLogs, db.dateOverrides], async () => {
+    // Started again since: a second one in the same place would hide one of the two.
+    const { date, planId, time } = gone.session;
+    if (await db.sessions.where('date').equals(date).filter((s) => s.planId === planId && s.time === time).count()) {
+      throw new ValidationError('That workout was started again, so the discarded one was not put back.');
+    }
+    await db.sessions.put(gone.session);
+    await db.setLogs.bulkPut(gone.logs);
+    if (gone.day) await db.dateOverrides.put(gone.day);
+  });
+}
+
+/* ---------- exercises added to this workout only (W-31) ---------- */
+
+/** A workout's slots: its plan's, then the exercises added to this workout only. */
+export async function sessionEntries(db: WorkoutDB, session: Pick<Session, 'planId' | 'extraEntries'>): Promise<PlanExercise[]> {
+  return [...(session.planId ? await getEntries(db, session.planId) : []), ...(session.extraEntries ?? [])];
+}
+
+/** Add an exercise to this workout only, at the end. Returns its slot id. */
+export async function addExtraExercise(db: WorkoutDB, sessionId: string, exerciseId: string): Promise<string> {
+  return db.transaction('rw', [db.sessions, db.exercises], async () => {
+    const s = await db.sessions.get(sessionId);
+    if (!s) throw new ValidationError('That workout no longer exists.');
+    const ex = await db.exercises.get(exerciseId);
+    if (!ex) throw new ValidationError('That exercise no longer exists.');
+    const extras = s.extraEntries ?? [];
+    const target = ex.kind === 'activity' ? { targetSets: 1, repMin: 30, repMax: 30 } : ex.kind === 'timed' ? { targetSets: 3, repMin: 30, repMax: 60 } : { targetSets: 3, repMin: 8, repMax: 12 };
+    const entry: PlanExercise = {
+      id: newId(),
+      planId: s.planId ?? s.id,
+      exerciseId,
+      // After every slot the plan has or may get.
+      order: 10_000 + extras.reduce((m, e) => Math.max(m, e.order - 9_999), 0),
+      ...target,
+      alternateIds: [],
+      note: '',
+    };
+    await db.sessions.update(sessionId, { extraEntries: [...extras, entry] });
+    return entry.id;
+  });
+}
+
+/** Take an added exercise back out. Refused once it has sets, so a set never loses its place. */
+export async function removeExtraExercise(db: WorkoutDB, sessionId: string, slotId: string): Promise<void> {
+  await db.transaction('rw', [db.sessions, db.setLogs], async () => {
+    const s = await db.sessions.get(sessionId);
+    if (!s) throw new ValidationError('That workout no longer exists.');
+    const used = await db.setLogs.where('sessionId').equals(sessionId).filter((l) => l.planExerciseId === slotId).count();
+    if (used) throw new ValidationError('Delete its sets first.');
+    await db.sessions.update(sessionId, { extraEntries: (s.extraEntries ?? []).filter((e) => e.id !== slotId) });
+  });
 }
 
 export async function sessionsOn(db: WorkoutDB, date: string): Promise<Session[]> {
@@ -314,16 +429,24 @@ function mergeSameWeight(parts: SetPart[]): SetPart[] {
   return out;
 }
 
-/** A set's parts are complete enough to log for this kind of exercise. */
+/** Above these a number is a typing slip ("1755" for 175.5), and one slip would sit in your records for good. */
+export const MAX_WEIGHT_LB = 2500;
+export const MAX_REPS = 1000;
+export const MAX_SECONDS = 24 * 60 * 60;
+
+/** A set's parts are complete enough, and believable enough, to log for this kind of exercise. */
 export function checkParts(parts: SetPart[], kind: ExerciseKind): void {
   if (parts.length === 0) throw new ValidationError('A set needs at least one part.');
   for (const p of parts) {
     if (kind === 'timed' || kind === 'activity') {
       if (!p.seconds || p.seconds <= 0) throw new ValidationError(kind === 'activity' ? 'Enter the duration first.' : 'Enter the seconds first.');
+      if (p.seconds > MAX_SECONDS) throw new ValidationError('That time is too long. Check the number.');
     } else {
       if (!p.reps || p.reps < 1 || !Number.isInteger(p.reps)) throw new ValidationError('Enter the reps first.');
       if (kind === 'weight' && (p.weightLb === null || p.weightLb < 0)) throw new ValidationError('Enter the weight first.');
       if (p.weightLb !== null && p.weightLb < 0) throw new ValidationError('Weight cannot be negative.');
+      if (p.weightLb !== null && p.weightLb > MAX_WEIGHT_LB) throw new ValidationError('That weight is too high. Check the number.');
+      if (p.reps > MAX_REPS) throw new ValidationError('That is too many reps. Check the number.');
     }
   }
 }
@@ -377,7 +500,12 @@ export async function logSet(db: WorkoutDB, input: LogInput): Promise<string> {
       return existing.id;
     }
     // A new tick resumes a paused timer, so the set counts (Taylor, 2026-11-29).
-    const now = Date.now();
+    let now = Date.now();
+    if (session.loggedLater) {
+      // No real times here: a second after the last one keeps the sets in the order they were entered.
+      const sofar = await db.setLogs.where('sessionId').equals(session.id).toArray();
+      now = sofar.reduce((m, l) => Math.max(m, l.loggedAt), session.startedAt) + 1000;
+    }
     if (isPaused(session)) {
       const pauses = session.pauses!.slice();
       pauses[pauses.length - 1] = { ...pauses[pauses.length - 1], to: Math.max(now, pauses[pauses.length - 1].from) };
@@ -437,14 +565,29 @@ export async function setToFailure(db: WorkoutDB, setId: string, toFailure: bool
   await db.setLogs.update(setId, { toFailure });
 }
 
-/** Delete a logged set; later sets of the same exercise move up one number. */
-export async function deleteSet(db: WorkoutDB, setId: string): Promise<void> {
-  await db.transaction('rw', [db.setLogs], async () => {
+/** Delete a logged set; later sets of the same exercise move up one number. Returns the set, for undoDeleteSet. */
+export async function deleteSet(db: WorkoutDB, setId: string): Promise<SetLog | null> {
+  return db.transaction('rw', [db.setLogs], async () => {
     const log = await db.setLogs.get(setId);
-    if (!log) return;
+    if (!log) return null;
     await db.setLogs.delete(setId);
     const later = (await setsFor(db, log.sessionId, log.exerciseId, log.planExerciseId)).filter((l) => l.setNumber > log.setNumber);
     for (const l of later) await db.setLogs.update(l.id, { setNumber: l.setNumber - 1 });
+    return log;
+  });
+}
+
+/** Put a deleted set back where it was; the sets that moved up move down again. */
+export async function undoDeleteSet(db: WorkoutDB, log: SetLog): Promise<void> {
+  await db.transaction('rw', [db.setLogs, db.sessions], async () => {
+    if (!(await db.sessions.get(log.sessionId))) throw new ValidationError('That workout no longer exists.');
+    if (await db.setLogs.get(log.id)) return;
+    const others = await setsFor(db, log.sessionId, log.exerciseId, log.planExerciseId);
+    // Only make room if the number was taken since.
+    if (others.some((l) => l.setNumber === log.setNumber)) {
+      for (const l of others.filter((x) => x.setNumber >= log.setNumber)) await db.setLogs.update(l.id, { setNumber: l.setNumber + 1 });
+    }
+    await db.setLogs.add(log);
   });
 }
 

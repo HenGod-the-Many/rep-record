@@ -42,7 +42,7 @@ export function TimeEdit(props: {
       <div className="time-edit">
         {showTime && <span className="time-edit-value">Time {timeText(ms, withSeconds)}</span>}
         {byHand && !props.hideMark && <span className="by-hand">set by hand</span>}
-        <button className="btn-secondary time-edit-button" aria-label={`Edit ${label.toLowerCase()}`} onClick={open}>
+        <button className="btn-secondary time-edit-button" aria-label={`Edit time: ${label.toLowerCase()}`} onClick={open}>
           Edit time
         </button>
       </div>

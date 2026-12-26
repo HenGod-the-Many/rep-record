@@ -1,43 +1,51 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { formatDate, weekday, weekdayName } from '../db/dates';
+import type { WeekDay } from '../db/dayInfo';
+import type { DayStatus } from '../db/dayStatus';
 import { Icon, type IconName } from './icons';
 import './ui.css';
 
 /**
- * Plate components (design system section 6). Built once here and reused;
- * screens don't restyle them.
+ * Shared pieces (decision 0010, docs/design/design-system.md). Built once here
+ * and reused; screens don't restyle them.
  */
 
-/** Top-level screen title: a small context line, then the big upper-case title. */
-export function LargeTitle({ context, title, action }: { context?: ReactNode; title: string; action?: ReactNode }) {
+/** Names longer than this get the smaller title, so most still fit on one line. */
+const LONG_TITLE = 14;
+
+/** A main screen's title: a quiet line (with an optional button in its corner), then the big name. */
+export function LargeTitle({ context, title, corner, action }: { context?: ReactNode; title: string; corner?: ReactNode; action?: ReactNode }) {
   return (
     <header className="ui-large-title">
-      <div>
-        {context && <p className="ui-context">{context}</p>}
-        <h1>{title}</h1>
+      {(context || corner) && (
+        <div className="ui-top">
+          <p className="ui-context">{context}</p>
+          {corner}
+        </div>
+      )}
+      <div className="ui-title-row">
+        <h1 className={title.length > LONG_TITLE ? 'long' : undefined}>{title}</h1>
+        {action && <div className="ui-title-action">{action}</div>}
       </div>
-      {action && <div className="ui-title-action">{action}</div>}
     </header>
   );
 }
 
-/** The one "do this now" card per screen. */
-export function HeroCard({ context, name, facts, children }: { context?: ReactNode; name: string; facts?: ReactNode; children?: ReactNode }) {
+/** The screen's one filled button. */
+export function MainAction({ icon, children, onClick, disabled }: { icon?: IconName; children: ReactNode; onClick: () => void; disabled?: boolean }) {
   return (
-    <section className="ui-hero" aria-label={name}>
-      {context && <p className="ui-hero-context">{context}</p>}
-      <h2 className="ui-hero-name">{name}</h2>
-      {facts && <p className="ui-hero-facts">{facts}</p>}
-      {children}
-    </section>
+    <button className="ui-main-action" onClick={onClick} disabled={disabled}>
+      {icon && <Icon name={icon} strong />}
+      <span>{children}</span>
+    </button>
   );
 }
 
-/** The screen's one accent-filled button. */
-export function MainAction({ icon = 'play', children, onClick, disabled }: { icon?: IconName; children: ReactNode; onClick: () => void; disabled?: boolean }) {
+/** The round + beside a title: make a new one of what the screen lists. */
+export function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button className="ui-main-action" onClick={onClick} disabled={disabled}>
-      <Icon name={icon} strong />
-      <span>{children}</span>
+    <button className="ui-add" aria-label={label} onClick={onClick}>
+      <Icon name="plus" strong />
     </button>
   );
 }
@@ -60,10 +68,10 @@ export function TextButton({ children, onClick, danger }: { children: ReactNode;
 }
 
 /** A button that shows only an icon; the label is for VoiceOver. */
-export function IconButton({ icon, label, onClick, disabled }: { icon: IconName; label: string; onClick: () => void; disabled?: boolean }) {
+export function IconButton({ icon, label, onClick, disabled, strong }: { icon: IconName; label: string; onClick: () => void; disabled?: boolean; strong?: boolean }) {
   return (
     <button className="ui-icon-btn" aria-label={label} onClick={onClick} disabled={disabled}>
-      <Icon name={icon} />
+      <Icon name={icon} strong={strong} />
     </button>
   );
 }
@@ -71,87 +79,117 @@ export function IconButton({ icon, label, onClick, disabled }: { icon: IconName;
 export interface Stat {
   value: ReactNode;
   caption: string;
-  onClick?: () => void;
 }
 
-/** Three big numbers in a row; each taps through to its detail. */
-export function StatStrip({ label, stats }: { label?: string; stats: Stat[] }) {
+/** Three big numbers in a row. */
+export function StatStrip({ stats }: { stats: Stat[] }) {
   return (
-    <section className="ui-stat-strip-wrap" aria-label={label}>
-      {label && <h2 className="ui-section-label">{label}</h2>}
-      <div className="ui-stat-strip">
-        {stats.map((s) => {
-          const inner = (
-            <>
-              <span className="ui-big-number">{s.value}</span>
-              <span className="ui-caption">{s.caption}</span>
-            </>
-          );
-          return s.onClick ? (
-            <button key={s.caption} className="ui-stat" onClick={s.onClick}>{inner}</button>
-          ) : (
-            <div key={s.caption} className="ui-stat">{inner}</div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-/** N equal segments, `filled` of them in accent. */
-export function SegmentBar({ total, filled, label }: { total: number; filled: number; label: string }) {
-  const n = Math.max(1, Math.min(total, 12));
-  const f = Math.max(0, Math.min(filled, n));
-  return (
-    <div className="ui-segment-bar" role="img" aria-label={label}>
-      {Array.from({ length: n }, (_, i) => (
-        <span key={i} className={i < f ? 'on' : ''} />
+    <div className="ui-stat-strip">
+      {stats.map((s) => (
+        <div key={s.caption} className="ui-stat">
+          <span className="ui-big-number">{s.value}</span>
+          <span className="ui-caption">{s.caption}</span>
+        </div>
       ))}
     </div>
   );
 }
 
-/** A trend tile; the whole tile is a button when it has an action. */
-export function MetricTile({ label, value, unit, caption, children, onClick }: {
-  label: string; value: ReactNode; unit?: string; caption?: ReactNode; children?: ReactNode; onClick?: () => void;
+/**
+ * One line with a thin rule under it: a name, what it is, and at the right a
+ * value (bold), a quiet note (`end`), or both. With an action the whole line is
+ * a button and shows a small arrow. `quiet` is for facts: the name is the label
+ * and the value is what matters.
+ */
+export function ListRow({ title, caption, value, end, quiet, label, onClick }: {
+  title: ReactNode; caption?: ReactNode; value?: ReactNode; end?: ReactNode; quiet?: boolean; label?: string; onClick?: () => void;
 }) {
-  const inner = (
-    <>
-      <span className="ui-tile-label">{label}</span>
-      <span className="ui-tile-number">
-        {value}
-        {unit && <small> {unit}</small>}
-      </span>
-      {caption && <span className="ui-caption">{caption}</span>}
-      {children}
-    </>
-  );
-  return onClick ? (
-    <button className="ui-tile" onClick={onClick}>{inner}</button>
-  ) : (
-    <div className="ui-tile">{inner}</div>
-  );
-}
-
-/** A list row at least 56 tall: title, optional caption, value or chevron at the right. */
-export function ListRow({ title, caption, value, onClick }: { title: ReactNode; caption?: ReactNode; value?: ReactNode; onClick?: () => void }) {
   const inner = (
     <>
       <span className="ui-row-text">
         <span className="ui-row-title">{title}</span>
         {caption && <span className="ui-caption">{caption}</span>}
       </span>
-      {value !== undefined ? <span className="ui-row-value">{value}</span> : onClick && <Icon name="chevron-right" size={20} className="ui-row-chevron" />}
+      {value !== undefined && <span className="ui-row-value">{value}</span>}
+      {end !== undefined && <span className="ui-row-end">{end}</span>}
+      {onClick && <Icon name="chevron-right" size={18} strong className="ui-row-chevron" />}
     </>
   );
+  const cls = quiet ? 'ui-row quiet' : 'ui-row';
   return onClick ? (
-    <button className="ui-row" onClick={onClick}>{inner}</button>
+    <button className={cls} aria-label={label} onClick={onClick}>{inner}</button>
   ) : (
-    <div className="ui-row">{inner}</div>
+    <div className={cls}>{inner}</div>
   );
 }
 
-/** A 2-4 way switch, e.g. Library's Programs · Workouts · Exercises · Warm-ups. */
+/** Your own words, in a pale bubble. */
+export function Note({ children }: { children: ReactNode }) {
+  return <p className="note">{children}</p>;
+}
+
+/** How a day's circle looks, by what is on it. Today's is a little weight plate until it is done. */
+export function DayDot({ status, today, children }: { status: DayStatus; today?: boolean; children?: ReactNode }) {
+  const now = today && status !== 'done' ? ' now' : '';
+  return <span className={`day-dot is-${status}${today ? ' today' : ''}${now}`}>{children ?? (status === 'done' && <Icon name="check" size={18} strong />)}</span>;
+}
+
+/** What a day is, said in words. */
+export const DAY_SAID: Record<DayStatus, string> = { done: 'done', planned: 'planned', missed: 'missed', rest: 'rest day', none: 'nothing planned', sick: 'sick', resting: 'resting' };
+
+/** The seven days of a week, each with its workout's short name. Tap one for what is on it. */
+export function WeekRow({ days, today, selected, label, onPick }: { days: WeekDay[]; today: string; selected?: string; label: string; onPick: (date: string) => void }) {
+  return (
+    <div className="week-row" role="group" aria-label={label}>
+      {days.map((d) => (
+        <button
+          key={d.date}
+          className={`week-day${d.date === (selected ?? today) ? ' strong' : ''}${d.date === selected ? ' on' : ''}`}
+          aria-pressed={selected === undefined ? undefined : d.date === selected}
+          onClick={() => onPick(d.date)}
+        >
+          <span>{weekdayName(weekday(d.date))}</span>
+          {/* The rest of what it says, for VoiceOver: "Mon 21 Dec (today): Legs & Abs, planned". */}
+          <span className="visually-hidden">{`${formatDate(d.date).slice(4)}${d.date === today ? ' (today)' : ''}: ${[...d.names, DAY_SAID[d.status]].join(', ')}`}</span>
+          <DayDot status={d.status} today={d.date === today} />
+          <span className="week-short" aria-hidden="true">{d.short}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The arc round the plate while a rest runs down. */
+const ARC = 2 * Math.PI * 128;
+
+/**
+ * The weight plate everything starts from: Start on Home, the clock while
+ * resting. `hub` is the radius of its middle (of 150); no hub leaves the hole
+ * empty, for a day with nothing to start. `left` (0 to 1) draws the rest arc.
+ */
+export function Plate({ hub = 64, left, children }: { hub?: number; left?: number; children?: ReactNode }) {
+  return (
+    <div className="plate">
+      <svg aria-hidden="true" viewBox="0 0 300 300">
+        <circle cx="150" cy="150" r="149" fill="var(--edge)" />
+        <circle cx="150" cy="150" r="145" fill="var(--plate)" />
+        <path d="M 14 118 A 140 140 0 0 1 118 14" fill="none" stroke="var(--card-ink)" strokeOpacity="0.22" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="150" cy="150" r={hub + 26} fill="none" stroke="var(--groove)" strokeWidth="2" />
+        {left !== undefined && (
+          <>
+            <circle cx="150" cy="150" r="128" fill="none" stroke="var(--groove)" strokeWidth="10" />
+            <circle className="plate-arc" cx="150" cy="150" r="128" fill="none" stroke="var(--arc)" strokeWidth="10" strokeLinecap="round" strokeDasharray={ARC} strokeDashoffset={ARC * (1 - Math.max(0, Math.min(1, left)))} transform="rotate(-90 150 150)" />
+          </>
+        )}
+        <circle cx="150" cy="150" r={hub + 7} fill="var(--steel-ring)" stroke="var(--steel-edge)" />
+        {!children && <circle cx="150" cy="150" r={hub - 10} fill="var(--bg)" stroke="var(--steel-edge)" />}
+      </svg>
+      {children}
+    </div>
+  );
+}
+
+/** A 2-4 way switch, e.g. Library's Programs, Workouts, Exercises, Warm-ups. */
 export function SegmentedSwitch<T extends string>({ label, options, value, onChange }: {
   label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void;
 }) {

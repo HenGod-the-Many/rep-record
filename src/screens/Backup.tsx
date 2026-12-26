@@ -1,5 +1,8 @@
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { setsCsv } from '../db/csv';
+import { formatDate, todayLocal } from '../db/dates';
+import { ListRow } from '../ui/components';
 import { db } from '../db/db';
 import {
   BackupError,
@@ -14,9 +17,8 @@ import {
   type BackupSummary,
 } from '../db/backup';
 
-function formatDay(ms: number | string): string {
-  return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-}
+/** "Sun 20 Dec", like every other date in the app. */
+const formatDay = (ms: number | string) => formatDate(todayLocal(new Date(ms)));
 
 /** Desktop browsers without file sharing: save the file as a download. */
 function download(file: File): void {
@@ -60,6 +62,34 @@ export function BackupSection() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const [sheet, setSheet] = useState<File | null>(null);
+  const makeCsv = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const file = new File([await setsCsv(db)], `rep-record-sets-${todayLocal()}.csv`, { type: 'text/csv' });
+      if (navigator.canShare?.({ files: [file] })) setSheet(file);
+      else {
+        download(file);
+        setMessage({ text: 'Spreadsheet downloaded.' });
+      }
+    } catch (e) {
+      setMessage({ text: `The spreadsheet could not be made: ${String(e instanceof Error ? e.message : e)}`, error: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const shareCsv = (file: File) => {
+    navigator
+      .share({ files: [file], title: file.name })
+      .then(() => setSheet(null))
+      .catch((e: unknown) => {
+        if (e instanceof DOMException && e.name === 'AbortError') return;
+        setSheet(null);
+        download(file);
+      });
   };
 
   const share = (file: File) => {
@@ -111,27 +141,21 @@ export function BackupSection() {
 
   const s = pending?.summary;
   return (
-    <section className="stack" aria-label="Backup">
-      <h2>Backup</h2>
-      <p className="small-print muted">
-        Your data is only on this phone. Save a backup to Files or iCloud Drive now and then.
-      </p>
-      <p>Last backup: {last === undefined ? '…' : last === null ? 'Never' : formatDay(last)}</p>
-      {ready ? (
-        <>
-          <button className="btn-primary block" onClick={() => share(ready)}>
-            Save backup file
-          </button>
-          <p className="small-print muted">Then choose Save to Files (or iCloud Drive, AirDrop, Mail).</p>
-        </>
-      ) : (
-        <button className="btn-primary block" onClick={backUp} disabled={busy}>
-          Back up data
-        </button>
-      )}
-      <button className="btn-secondary block" onClick={() => picker.current?.click()} disabled={busy}>
-        Restore from backup
-      </button>
+    <section aria-label="Backup">
+      <h2 className="ui-section-label">Backup</h2>
+      <p className="small-print muted">Your data is only on this phone. Save a backup to Files or iCloud Drive now and then.</p>
+      <p className="backup-last"><span>Last backup</span> <strong>{last === undefined ? '…' : last === null ? 'Never' : formatDay(last)}</strong></p>
+      <div className="backup-actions">
+        {ready ? (
+          <>
+            <button className="btn-primary" onClick={() => share(ready)}>Save backup file</button>
+            <p className="small-print muted">Then choose Save to Files (or iCloud Drive, AirDrop, Mail).</p>
+          </>
+        ) : (
+          <button className="btn-primary" onClick={backUp} disabled={busy}>Back up now</button>
+        )}
+        <button className="btn-secondary" onClick={() => picker.current?.click()} disabled={busy}>Restore from backup</button>
+      </div>
       <input
         ref={picker}
         type="file"
@@ -157,6 +181,11 @@ export function BackupSection() {
           </div>
         </div>
       )}
+      <ListRow
+        title={sheet ? 'Save spreadsheet file' : 'Export sets as a spreadsheet (CSV)'}
+        caption="For Numbers or Excel. Only the backup above can restore the app."
+        onClick={() => !busy && (sheet ? shareCsv(sheet) : void makeCsv())}
+      />
       {message && (
         <p className={message.error ? 'error' : 'small-print'} role="status">
           {message.text}
