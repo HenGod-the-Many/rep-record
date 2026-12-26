@@ -62,7 +62,7 @@ released unless Taylor gives feedback on it ([decision 0009](decisions/0009-acce
 | KF-20 | Mark days I'm sick or resting on purpose; being sick never counts against me, and choosing rest gets recovery suggestions | should | 7 | accepted |
 | KF-21 | Do everyday things without thinking about the app | should | 8 | accepted |
 | KF-22 | Like looking at the app and using it, in a colour I choose | should | 9 | accepted |
-| KF-23 | Warm up, cool down and stretch for what I train that day, and find any exercise, up to advanced calisthenics | should | 10 | built |
+| KF-23 | Warm up, cool down and stretch for what I train that day, and find any exercise, up to advanced calisthenics | should | 10 | accepted |
 
 ---
 
@@ -360,15 +360,15 @@ cool downs". No spec; how it works is in [decision 0011](decisions/0011-routines
 
 | Requirement | Priority | Method | Item | Status | Evidence |
 |---|---|---|---|---|---|
-| R-23.1 A workout starts with a warm-up and ends with a cool-down that fit what it trains, without setting anything up; one can be picked for a workout instead, or none, or changed for today only, or all of it turned off | should | Test, Demonstration | W-33 | built | src/db/routines.test.ts; e2e/warming-up.spec.ts |
-| R-23.2 A warm-up, cool-down or stretching session goes one move at a time: reps have Done; timed moves count down by themselves with time to get ready and to change sides, a sound, pause, skip and back | should | Test, Demonstration | W-33 | built | src/routine.test.ts; e2e/warming-up.spec.ts. The sound was not heard, only checked in code |
-| R-23.3 There are ready-made warm-ups and cool-downs for ten kinds of day, and stretching sessions to do on their own | should | Test | W-33 | built | src/db/routines.test.ts; e2e/warming-up.spec.ts |
-| R-23.4 A routine is put together by picking from a list of moves that say how they go, from any exercise, or in your own words; it can take over a kind of day | should | Test, Demonstration | W-33 | built | e2e/warming-up.spec.ts |
-| R-23.5 A cool-down does not make the workout longer in history, averages and predictions | should | Test | W-33 | built | e2e/warming-up.spec.ts |
-| R-23.6 The app knows 288 exercises with how to do each, its level and equipment, a good part of them bodyweight and advanced; one joins yours when you use it, also while planning or swapping | should | Test, Demonstration | W-33 | built | src/db/library.test.ts; e2e/finding-exercises.spec.ts |
-| R-23.7 Fifteen skills (handstand, muscle-up, front lever, planche, splits and more) go step by step, with what to reach before the next step, and find your place from what you have logged | should | Test, Demonstration | W-33 | built | src/db/library.test.ts; e2e/finding-exercises.spec.ts |
-| R-23.8 The update keeps everything: picked and changed warm-ups stay, no duplicates, older backups restore | must | Test | W-33 | built | src/db/routines.test.ts; update from v0.15.0 rehearsed, see the journal |
-| R-23.9 The backup reminder on Home can be snoozed (until tomorrow, for 3 days or a week) or turned off, and turned on again in Settings | should | Test | W-35 | built | src/db/backup.test.ts; e2e/looking-back.spec.ts |
+| R-23.1 A workout starts with a warm-up and ends with a cool-down that fit what it trains, without setting anything up; one can be picked for a workout instead, or none, or changed for today only, or all of it turned off | should | Test, Demonstration | W-33 | accepted | src/db/routines.test.ts; e2e/warming-up.spec.ts |
+| R-23.2 A warm-up, cool-down or stretching session goes one move at a time: reps have Done; timed moves count down by themselves with time to get ready and to change sides, a sound, pause, skip and back | should | Test, Demonstration | W-33 | accepted | src/routine.test.ts; e2e/warming-up.spec.ts. The sound was not heard, only checked in code |
+| R-23.3 There are ready-made warm-ups and cool-downs for ten kinds of day, and stretching sessions to do on their own | should | Test | W-33 | accepted | src/db/routines.test.ts; e2e/warming-up.spec.ts |
+| R-23.4 A routine is put together by picking from a list of moves that say how they go, from any exercise, or in your own words; it can take over a kind of day | should | Test, Demonstration | W-33 | accepted | e2e/warming-up.spec.ts |
+| R-23.5 A cool-down does not make the workout longer in history, averages and predictions | should | Test | W-33 | accepted | e2e/warming-up.spec.ts |
+| R-23.6 The app knows 288 exercises with how to do each, its level and equipment, a good part of them bodyweight and advanced; one joins yours when you use it, also while planning or swapping | should | Test, Demonstration | W-33 | accepted | src/db/library.test.ts; e2e/finding-exercises.spec.ts |
+| R-23.7 Fifteen skills (handstand, muscle-up, front lever, planche, splits and more) go step by step, with what to reach before the next step, and find your place from what you have logged | should | Test, Demonstration | W-33 | accepted | src/db/library.test.ts; e2e/finding-exercises.spec.ts |
+| R-23.8 The update keeps everything: picked and changed warm-ups stay, no duplicates, older backups restore | must | Test | W-33 | accepted | src/db/routines.test.ts; update from v0.15.0 rehearsed, see the journal |
+| R-23.9 The backup reminder on Home can be snoozed (until tomorrow, for 3 days or a week) or turned off, and turned on again in Settings | should | Test | W-35 | accepted | src/db/backup.test.ts; e2e/looking-back.spec.ts |
 
 ## Riskiest assumption
 

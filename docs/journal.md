@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-26 (night): v0.16.0 released
+
+- On Taylor's "Please send the latest to my phone": #110 into `dev`, release PR #111 into `main` (merge commit `937701b`). The Pages deploy run 51908871271 succeeded. This session can't open the live site, so it wasn't checked there.
+- Contains W-33 and W-35, both Accepted under decision 0009. The released files are exactly the ones tested on #110: 580 unit tests, 69 user tests in Chromium and in WebKit.
+- **Update rehearsed again** with the final build, from v0.15.0: every set and workout came through.
+- **Tag `v0.16.0` not on GitHub**, the same proxy limit as before; in the queue's housekeeping list.
+- **Next, from Taylor:** the Progress page (W-34), and Taylor's own warm-ups when they send them.
+
 ## 2026-12-26 (night, later): W-35, and the go for v0.16.0
 
 - **Taylor on W-33:** "I like the addition of skills!" The short how-tos are "okay for now"; small body pictures are on the ideas list.

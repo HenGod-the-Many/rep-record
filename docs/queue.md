@@ -21,10 +21,12 @@ these, then delete each line.
   `fix/gear-and-tabbar` (#78), `fix/prefill-after-failure` (#76).
   `git push origin --delete <branch>` for each; check first that no open pull
   request uses it.
-- **Push the `v0.14.0` and `v0.15.0` tags** (cloud sessions may not push tags).
-  The release merges on `main` are `9ccf167` (#104) and `75487b1` (#109):
+- **Push the `v0.14.0`, `v0.15.0` and `v0.16.0` tags** (cloud sessions may not push
+  tags). The release merges on `main` are `9ccf167` (#104), `75487b1` (#109) and
+  `937701b` (#111):
   `git fetch origin && git tag -a v0.14.0 -m "W-30 sick and rest days; accepted-unless-feedback (decision 0009)" 9ccf167 && git push origin v0.14.0`, then
-  `git tag -a v0.15.0 -m "New look, one set at a time, colour choice, rest timer and everyday workout features" 75487b1 && git push origin v0.15.0`.
+  `git tag -a v0.15.0 -m "New look, one set at a time, colour choice, rest timer and everyday workout features" 75487b1 && git push origin v0.15.0`, then
+  `git tag -a v0.16.0 -m "Warm-ups and cool-downs that fit the day, stretches, 288 exercises, skills, quieter backup reminder" 937701b && git push origin v0.16.0`.
 - **Turn on the commit hook on the PC** if it isn't:
   `git config core.hooksPath` should print `.githooks`; if not, run
   `git config core.hooksPath .githooks` (Taylor OK'd this 2026-12-17).
@@ -75,8 +77,8 @@ these, then delete each line.
 | 24 | W-30 | Sick and rest days: mark any date sick or resting; sick days never count against you, rest days get recovery suggestions | KF-20, R-20.1–R-20.6 | [W-30](specs/W-30-sick-and-rest-days.md) | W-09 | yes | Accepted | Asked by Taylor 2026-12-17 with four answers (in the spec). Spec approved by Taylor 2026-12-17 with the six defaults ("Agree with all your decisions"). Built 2026-12-17; released as v0.14.0 on Taylor's OK (#104) |
 | 25 | W-31 | User tests of the whole app, the problems they found, and what people expect of a workout app: rest timer, records as they happen, summary, start on the spot, plates, log a past day, undo, spreadsheet export | KF-21, R-21.1–R-21.13 | none: Taylor asked for it directly; the list is in [user-tests.md](user-tests.md) | W-30 | no | Accepted | Asked by Taylor 2026-12-23 ("do a full use test of the entire app… fix any bugs… use whatever industry standard ui and app features"). Built 2026-12-23. Brings the rest timer, once out of scope, into the app |
 | 26 | W-32 | A new look: lime by default with five colours to choose from, weight plates, one set at a time, every screen redrawn | KF-22, R-22.1–R-22.8 | none: chosen by Taylor from mock-ups; [design system](design/design-system.md), decision [0010](decisions/0010-one-colour-one-set-at-a-time.md) | W-31 | no | Accepted | Asked by Taylor 2026-12-25 ("I don't love the look and feel"); mock-ups approved 2026-12-26 ("Yes build it"). Built 2026-12-26 |
-| 27 | W-33 | Warm-ups and cool-downs that fit the day, one move at a time; stretching sessions; a list of moves to pick from; 288 exercises and 15 skills step by step | KF-23, R-23.1–R-23.8 | none: Taylor asked for it directly; decision [0011](decisions/0011-routines-follow-the-day.md) | W-32 | no | Awaiting owner | Asked by Taylor 2026-12-26 (after v0.15.0). Built 2026-12-26 on `claude/gallant-newton-5hm6bi`; Taylor sees it before a pull request |
-| 28 | W-35 | Snooze the backup reminder or turn it off; rest timer from 30 seconds | R-23.9, R-21.2 | none: Taylor asked for it directly | W-33 | no | Awaiting owner | Asked by Taylor 2026-12-26, to go out with W-33 |
+| 27 | W-33 | Warm-ups and cool-downs that fit the day, one move at a time; stretching sessions; a list of moves to pick from; 288 exercises and 15 skills step by step | KF-23, R-23.1–R-23.8 | none: Taylor asked for it directly; decision [0011](decisions/0011-routines-follow-the-day.md) | W-32 | no | Accepted | Asked by Taylor 2026-12-26 (after v0.15.0). Built 2026-12-26; Taylor saw pictures first ("I like the addition of skills!"); released as v0.16.0 (#111) |
+| 28 | W-35 | Snooze the backup reminder or turn it off; rest timer from 30 seconds | R-23.9, R-21.2 | none: Taylor asked for it directly | W-33 | no | Accepted | Asked by Taylor 2026-12-26, to go out with W-33; released as v0.16.0 (#111) |
 | 29 | W-34 | Rework the Progress page | not yet | not yet | W-33 | no | Not ready | **The next major focus** (Taylor, 2026-12-26: "the progress page is wildly unoptimized and should be the major focus of work after we improve warm ups and exercises"). Start by finding out what Taylor wants to see there, with mock-ups, as in W-32 |
 | 23 | W-24 | Recommendations: weak spots and improvements from the logs, short user surveys and other inputs | not yet | not yet | W-21, W-23 | no | Not ready | Pocketed by Taylor 2026-11-25 for later. Rules-based first; no backend, so no cloud AI unless Taylor decides otherwise |
 
@@ -84,15 +86,16 @@ these, then delete each line.
 
 ### W-35: backup reminder and short rests
 
-- Delivered in: with W-33
+- Delivered in: [#110](https://github.com/HenGod-the-Many/rep-record/pull/110) to `dev`, with W-33; released as v0.16.0 (#111)
 - Result: the reminder on Home has Snooze: tomorrow, 3 days, a week, or never. "Remind me to back up" is a switch in Settings, Backup. The rest timer goes down to 30 seconds, for everything or one exercise
 - Evidence: src/db/backup.test.ts; e2e/looking-back.spec.ts, lifter.spec.ts
 
 ### W-33: warm-ups, cool-downs, stretches and the exercise library
 
-- Delivered in: not yet; on `claude/gallant-newton-5hm6bi`, waiting for Taylor to see it
+- Delivered in: [#110](https://github.com/HenGod-the-Many/rep-record/pull/110) to `dev`; released as v0.16.0 when Taylor said "Please send the latest to my phone" (#111, deployed 2026-12-26)
 - Result: every workout starts with a warm-up and ends with a cool-down that fit what it trains (push, pull, legs, upper body, whole body, calisthenics, skills, kettlebell, cardio). One move at a time, timed ones by themselves. 28 ready-made routines, 8 of them stretching sessions; 189 moves to pick from. 288 exercises with how-tos, 65 of them advanced; 15 skills step by step
 - Evidence: `npm run check` 580 tests; `npm run e2e` 69 user tests; pictures in `docs/evidence/w33/`
+- All 69 user tests also pass in WebKit, on GitHub (#110)
 - Not verified: on the iPhone, above all the sounds; the exercise content was written from general knowledge and search summaries (coaches' own pages can't be opened from a cloud session) and nobody qualified has read it. No independent review
 - Later, with Taylor: add the warm-ups Taylor actually does
 
