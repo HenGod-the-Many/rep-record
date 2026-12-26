@@ -58,12 +58,17 @@ export class App {
     const before = (await this.rows('setLogs')).length;
     await this.button(`Done, log set ${n}`).click();
     await expect.poll(async () => (await this.rows('setLogs')).length).toBe(before + 1);
+    await this.pause();
+  }
+  /** The app takes a second tap within 0.3 s for the same finger bouncing. People are slower than that; tests aren't. */
+  pause() {
+    return this.page.waitForTimeout(350);
   }
   /** Rest is over when you say so. */
   async ready() {
     await this.button("I'm ready").click();
     await expect(this.rest).toHaveCount(0);
-    await this.page.waitForTimeout(350); // a second tap in the same moment is taken for a slip
+    await this.pause();
   }
   /** Finish from one set at a time, and confirm. */
   async finish() {
