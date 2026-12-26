@@ -8,7 +8,8 @@ Newest first.
 - Contains W-34, W-36 and W-37, all Accepted under decision 0009. The released files are exactly the ones tested on #112: 604 unit tests, 88 user tests in Chromium, 84 in WebKit (the 4 with a notch need Chromium).
 - **Update rehearsed** with the final build, from v0.16.0 with a workout half done: 57 workouts and 1,285 sets came through.
 - **Tag `v0.17.0` not on GitHub**, the same proxy limit as before; in the queue's housekeeping list.
-- **Waiting for Taylor's phone:** is the top line sharp, do the tabs have their words, and is there an empty strip under them (then Settings → Screen measurements)?
+- **Confirmed on Taylor's iPhone** the same day: "1-3 all look great". The top line is sharp, the program stays put, and the tabs have their words, so both fixes for the short page can stay as they are.
+- **To do with the next change:** take out Settings → Screen measurements (`ScreenCheck.tsx`); it was only there until the tab bar was right.
 
 ## 2026-12-26 (last): W-37, three things only the iPhone shows
 

@@ -95,7 +95,7 @@ these, then delete each line.
 - Found on Taylor's screenshot: the words under the tabs were missing. The phone makes the page short by the status bar and draws nothing below that line, and the words sat under it. True since v0.11.1. Two fixes: the page asks for the full height, and if the phone still refuses, everything stays above the line
 - Also: on W-34's Progress (not released) the page buttons would have stuck 70 pt too low on a phone with a notch
 - Evidence: e2e/iphone.spec.ts, five tests that act out what the iPhone does; all five fail on the version before. Picture in `docs/evidence/w37/`
-- Not verified: on the iPhone. If the tab words show but there is a wide empty strip under them, the full-height fix didn't take: ask for a screenshot of Settings → Screen measurements
+- Confirmed on Taylor's iPhone, 2026-12-26: "1-3 all look great"
 
 ### W-34: Progress, and the + on every tab
 
