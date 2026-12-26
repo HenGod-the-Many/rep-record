@@ -14,8 +14,7 @@ import { Icon } from '../ui/icons';
 import { MoreMenu } from '../ui/components';
 import { ChoiceRow } from '../ui/ChoiceRow';
 import { getUnit } from '../db/units';
-import { PlanWarmupChoice } from './Warmups';
-import { warmupIdFor } from '../db/warmups';
+import { PlanRoutineChoice } from './Warmups';
 import { formatTargets } from '../format';
 import { listFolders, setPlanFolder } from '../db/folders';
 import { loadPace, predictEntries, type PlanPrediction } from '../db/predictions';
@@ -51,9 +50,7 @@ export function PlanDetail({ planId, backTo }: { planId: string; backTo?: string
     const today = todayLocal();
     const prediction = predictEntries(entries, exercises, await loadPace(db, today));
     const usually = averageFor(await workoutAverages(db, today), plan);
-    // A one-date copy shows the warm-up it will start with (hotfix v0.12.1).
-    const warmupId = await warmupIdFor(db, plan);
-    return { plan, entries, exercises, copyDate, sourceName: source?.name ?? null, unit: await getUnit(db), prediction, usually, warmupId };
+    return { plan, entries, exercises, copyDate, sourceName: source?.name ?? null, unit: await getUnit(db), prediction, usually };
   }, [planId]);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [keeping, setKeeping] = useState(false);
@@ -155,7 +152,8 @@ export function PlanDetail({ planId, backTo }: { planId: string; backTo?: string
         + Add exercise
       </button>
       <section className="plan-options" aria-label="Options">
-        <PlanWarmupChoice planId={plan.id} value={data.warmupId} />
+        <PlanRoutineChoice planId={plan.id} part="warmup" />
+        <PlanRoutineChoice planId={plan.id} part="cooldown" />
         {!plan.hidden && <PlanFolderChoice planId={plan.id} value={plan.folderId} />}
       </section>
     </div>

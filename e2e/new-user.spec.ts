@@ -4,6 +4,8 @@ test.describe('Sam opens the app for the first time', () => {
   test('is in a workout in two taps and has it saved', async ({ app, page }) => {
     await app.button('Start a workout').click();
     await app.sheet.getByRole('button', { name: /^Push/ }).click();
+    // It starts with a warm-up that fits (W-33), and one tap passes it over.
+    await app.button('Skip warm-up').click();
     await expect(page.getByRole('heading', { name: 'Bench press' })).toBeVisible();
     await expect(page.getByText('Set 1 of 4')).toBeVisible();
 

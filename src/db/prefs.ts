@@ -16,7 +16,7 @@ export interface LoggingPrefs {
 
 /** 90 seconds: the middle of the advice in the training tips (2-3 min for heavy lifts, 60-90 s for the rest). */
 export const DEFAULT_REST = 90;
-export const REST_CHOICES = [0, 60, 90, 120, 180];
+export const REST_CHOICES = [0, 30, 45, 60, 90, 120, 180];
 /** Bars offered, in the unit shown. */
 export const BARS: Record<Unit, number[]> = { lb: [45, 35], kg: [20, 15] };
 

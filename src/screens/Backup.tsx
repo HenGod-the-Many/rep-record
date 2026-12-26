@@ -12,7 +12,9 @@ import {
   getLastBackup,
   markBackedUp,
   readBackup,
+  remindsBackup,
   restoreBackup,
+  setRemindsBackup,
   type BackupFile,
   type BackupSummary,
 } from '../db/backup';
@@ -35,6 +37,7 @@ function download(file: File): void {
 /** Settings section: Back up data, Restore from backup, Last backup (W-07). */
 export function BackupSection() {
   const last = useLiveQuery(() => getLastBackup(db), []);
+  const reminds = useLiveQuery(() => remindsBackup(db), []);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [pending, setPending] = useState<{ backup: BackupFile; summary: BackupSummary } | null>(null);
@@ -156,6 +159,13 @@ export function BackupSection() {
         )}
         <button className="btn-secondary" onClick={() => picker.current?.click()} disabled={busy}>Restore from backup</button>
       </div>
+      <label className="switch-row switch-label">
+        <input type="checkbox" checked={reminds ?? true} onChange={(e) => void setRemindsBackup(db, e.target.checked)} />
+        <span>
+          Remind me to back up
+          <span className="switch-note">On Home, when the last backup is over a week old.</span>
+        </span>
+      </label>
       <input
         ref={picker}
         type="file"

@@ -1,123 +1,173 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type Session, type WarmupMove } from '../db/db';
+import { db, type Focus, type RoutineKind, type Session, type WarmupMove } from '../db/db';
+import { FOCUS_NAME, FOCUSES } from '../db/focus';
+import { moveById } from '../db/moveData';
+import { getEntries } from '../db/plans';
+import { restLabel } from '../db/prefs';
+import { fitsByItself, kindOf, pickedFor, routineDone, routineFor, routineTotal, sessionRoutine, toggleMove, type Part } from '../db/routines';
 import {
   addMove,
   createWarmup,
   deleteWarmup,
+  duplicateWarmup,
+  KIND_NAME,
   listWarmups,
   moveAmount,
   plansUsingWarmup,
   removeMove,
   renameWarmup,
   reorderMove,
-  setPlanWarmup,
+  REST_BETWEEN,
+  setPlanRoutine,
+  setWarmupFits,
+  setWarmupRest,
   setWarmupRounds,
-  toggleWarmupMove,
   updateMove,
 } from '../db/warmups';
 import { navigate } from '../router';
-import { confirmSheet } from '../ui/overlays';
-import { attempt, ErrorText, Header, RenameField, RoundsStepper } from './common';
-import { Icon } from '../ui/icons';
-import { ListRow, MoreMenu } from '../ui/components';
+import { ListRow, MainAction, MoreMenu, SegmentedSwitch } from '../ui/components';
 import { ChoiceRow } from '../ui/ChoiceRow';
+import { Icon } from '../ui/icons';
+import { confirmSheet, Sheet } from '../ui/overlays';
+import { attempt, ErrorText, Header, RenameField, RoundsStepper } from './common';
 import { LibraryTop, NewSheet } from './Library';
+import { canBe, routineLine } from './Player';
+import { setLogPlace } from '../logView';
 
-/** Plans tab → Warm-ups: the list of routines (W-16). */
+const GROUPS: { kind: RoutineKind; title: string; about: string }[] = [
+  { kind: 'warmup', title: 'Warm-ups', about: 'The one that fits what you train that day comes up by itself.' },
+  { kind: 'cooldown', title: 'Cool-downs', about: 'So does its cool-down, after your last set.' },
+  { kind: 'stretch', title: 'Stretching', about: 'Sessions to do on their own, whenever you like.' },
+];
+const NAME: Record<RoutineKind, string> = { warmup: 'Warm-up', cooldown: 'Cool-down', stretch: 'Stretching' };
+
+/** Library, Warm-ups: every routine by kind (W-16, W-33). */
 export function WarmupList() {
-  const warmups = useLiveQuery(() => listWarmups(db), []);
+  const all = useLiveQuery(() => listWarmups(db), []);
   const [adding, setAdding] = useState(false);
+  const [kind, setKind] = useState<RoutineKind>('warmup');
   return (
     <div className="screen">
-      <LibraryTop part="warmups" addLabel="New warm-up" onAdd={() => setAdding(true)} />
-      <p className="small-print muted">Attach a warm-up to a workout and it comes first when you start that workout.</p>
-      <ul className="list">
-        {(warmups ?? []).map((w) => (
-          <li key={w.id}>
-            <ListRow title={w.name} caption={`${w.moves.length} ${w.moves.length === 1 ? 'move' : 'moves'}${(w.rounds ?? 1) > 1 ? `, ${w.rounds} rounds` : ''}`} onClick={() => navigate(`/warmups/${w.id}`)} />
-          </li>
-        ))}
-      </ul>
-      {warmups && warmups.length === 0 && <p className="muted">No warm-ups yet.</p>}
-      {adding && <NewSheet title="New warm-up" label="New warm-up name" onCreate={async (name) => navigate(`/warmups/${await createWarmup(db, name)}`)} onClose={() => setAdding(false)} />}
+      <LibraryTop part="warmups" addLabel="New routine" onAdd={() => setAdding(true)} />
+      {GROUPS.map((g) => {
+        const list = (all ?? []).filter((w) => kindOf(w) === g.kind);
+        return (
+          <section key={g.kind} aria-label={g.title}>
+            <h2 className="group-title">{g.title}</h2>
+            <p className="small-print muted">{g.about}</p>
+            <ul className="list">
+              {list.map((w) => (
+                <li key={w.id}>
+                  <ListRow title={w.name} caption={routineLine(w)} end={w.fits && FOCUS_NAME[w.fits]} onClick={() => navigate(`/warmups/${w.id}`)} />
+                </li>
+              ))}
+            </ul>
+            {all && list.length === 0 && <p className="muted">None yet.</p>}
+          </section>
+        );
+      })}
+      {adding && (
+        <NewSheet title="New routine" label="Name" placeholder="e.g. Shoulder prep" onCreate={async (name) => navigate(`/warmups/${await createWarmup(db, name, kind)}`)} onClose={() => setAdding(false)}>
+          <SegmentedSwitch label="Kind" options={(['warmup', 'cooldown', 'stretch'] as const).map((k) => ({ value: k, label: NAME[k] }))} value={kind} onChange={setKind} />
+        </NewSheet>
+      )}
     </div>
   );
 }
 
-/** The boxes for one move: name, then reps or a time (minutes and seconds). */
+const SECONDS_STEP = 5;
+
 /**
- * A move's name and reps or time. Adding a move keeps its button. Editing a move
- * saves as you change (W-25, R-17.6): each box when it is left, Reps/Time at once;
- * Done closes it.
+ * One move: how much of it, on each side or not, and how it is done. Changing one
+ * saves as you go; a new one has its Add button.
  */
-function MoveForm(props: { initial?: WarmupMove; submitLabel: string; onSubmit: (m: WarmupMove) => Promise<boolean>; onCancel?: () => void; live?: boolean; onDone?: () => void }) {
-  const i = props.initial;
-  const [name, setName] = useState(i?.name ?? '');
-  const [timed, setTimed] = useState(i ? i.seconds !== null : false);
-  const [count, setCount] = useState(i?.reps !== null && i?.reps !== undefined ? String(i.reps) : '10');
-  const [min, setMin] = useState(i?.seconds ? String(Math.floor(i.seconds / 60)) : '1');
-  const [sec, setSec] = useState(i?.seconds ? String(i.seconds % 60) : '0');
-  const moveFor = (t: boolean): WarmupMove =>
-    t ? { name, reps: null, seconds: Number(min || 0) * 60 + Number(sec || 0) } : { name, reps: Number(count), seconds: null };
-  const submit = async () => {
-    const ok = await props.onSubmit(moveFor(timed));
-    if (ok && !props.initial) setName('');
-    if (ok) props.onDone?.();
+export function MoveSheet({ initial, isNew, onSave, onRemove, onClose }: { initial: WarmupMove; isNew?: boolean; onSave: (m: WarmupMove) => Promise<boolean>; onRemove?: () => void; onClose: () => void }) {
+  const [m, setM] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+  const timed = m.seconds !== null;
+  const value = (timed ? m.seconds : m.reps) ?? 0;
+  const how = moveById(m.moveId)?.how;
+  const save = async (next: WarmupMove) => {
+    setM(next);
+    if (!isNew && next.name.trim()) await onSave(next);
   };
-  const save = props.live ? () => void props.onSubmit(moveFor(timed)) : undefined;
-  // Live: a change still in a box is saved when the editor or screen closes (tapping Back mid-typing).
-  const latest = useRef({ move: moveFor(timed), live: !!props.live, onSubmit: props.onSubmit });
-  latest.current = { move: moveFor(timed), live: !!props.live, onSubmit: props.onSubmit };
-  useEffect(
-    () => () => {
-      const l = latest.current;
-      if (l.live) void l.onSubmit(l.move);
-    },
-    [],
-  );
-  const choose = (t: boolean) => {
-    setTimed(t);
-    if (props.live) void props.onSubmit(moveFor(t));
+  const setValue = (v: number) => {
+    const n = Math.max(1, Math.min(timed ? 3600 : 999, Math.round(v) || 1));
+    void save({ ...m, reps: timed ? null : n, seconds: timed ? n : null });
+  };
+  // A name still being typed is saved when the sheet closes.
+  const latest = useRef(m);
+  latest.current = m;
+  const close = async () => {
+    if (!isNew && latest.current.name.trim() && latest.current.name !== initial.name) await onSave(latest.current);
+    onClose();
+  };
+  const add = async () => {
+    if (!m.name.trim()) return setError('Give the move a name.');
+    if (await onSave(m)) onClose();
   };
   return (
-    <div className="stack move-form">
-      <input aria-label="Move name" placeholder="e.g. Arm circles" value={name} onChange={(e) => setName(e.target.value)} onBlur={save} />
-      <div className="segmented two" role="group" aria-label="Reps or time">
-        <button className={!timed ? 'active' : ''} aria-pressed={!timed} onClick={() => choose(false)}>Reps</button>
-        <button className={timed ? 'active' : ''} aria-pressed={timed} onClick={() => choose(true)}>Time</button>
-      </div>
-      {timed ? (
-        <div className="height-boxes">
-          <div className="input-unit">
-            <input inputMode="numeric" aria-label="Minutes" value={min} onChange={(e) => setMin(e.target.value)} onBlur={save} />
-            <span className="muted">min</span>
-          </div>
-          <div className="input-unit">
-            <input inputMode="numeric" aria-label="Seconds" value={sec} onChange={(e) => setSec(e.target.value)} onBlur={save} />
-            <span className="muted">s</span>
-          </div>
+    <Sheet title={isNew ? 'Your own move' : initial.name} sub={how} scroll onClose={() => void close()}>
+      <div className="stack">
+        {(isNew || !m.moveId) && (
+          <input aria-label="Move name" placeholder="e.g. Arm circles" data-first={isNew || undefined} value={m.name} onChange={(e) => setM({ ...m, name: e.target.value })} />
+        )}
+        <div className="segmented two" role="group" aria-label="Reps or time">
+          <button className={!timed ? 'active' : ''} aria-pressed={!timed} onClick={() => timed && void save({ ...m, reps: 10, seconds: null })}>Reps</button>
+          <button className={timed ? 'active' : ''} aria-pressed={timed} onClick={() => !timed && void save({ ...m, reps: null, seconds: 30 })}>Time</button>
         </div>
-      ) : (
-        <div className="input-unit">
-          <input inputMode="numeric" aria-label="Reps" value={count} onChange={(e) => setCount(e.target.value)} onBlur={save} />
-          <span className="muted">reps</span>
-        </div>
-      )}
-      {props.live && <p className="ui-caption">Changes save when you leave a box.</p>}
-      <div className={props.onCancel ? 'button-row two' : ''}>
-        <button className={`btn-primary${props.onCancel ? '' : ' block'}`} onClick={submit}>{props.submitLabel}</button>
-        {props.onCancel && <button className="btn-secondary" onClick={props.onCancel}>Cancel</button>}
+        <Amount key={String(timed)} timed={timed} value={value} onChange={setValue} />
+        <label className="switch-row switch-label">
+          <input type="checkbox" checked={!!m.eachSide} onChange={(e) => void save({ ...m, eachSide: e.target.checked })} />
+          <span>On each side</span>
+        </label>
+        <ErrorText message={error} />
       </div>
+      <div className="ui-sheet-actions">
+        <button className="btn-primary" onClick={() => void (isNew ? add() : close())}>{isNew ? 'Add move' : 'Done'}</button>
+        {onRemove && <button className="btn-danger" onClick={() => { onRemove(); onClose(); }}>Remove from this routine</button>}
+        {isNew && <button className="btn-secondary" onClick={onClose}>Cancel</button>}
+      </div>
+    </Sheet>
+  );
+}
+
+function Amount({ timed, value, onChange }: { timed: boolean; value: number; onChange: (v: number) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const step = timed ? SECONDS_STEP : 1;
+  const to = (d: -1 | 1) => {
+    setTyped(null);
+    // Seconds go by fives: 12 up is 15, not 17.
+    onChange(d > 0 ? Math.floor(value / step) * step + step : Math.ceil(value / step) * step - step);
+  };
+  return (
+    <div className="amount">
+      <button aria-label={timed ? '5 seconds less' : 'One rep less'} disabled={value <= step} onClick={() => to(-1)}>−</button>
+      <label>
+        <input
+          inputMode="numeric"
+          aria-label={timed ? 'Seconds' : 'Reps'}
+          value={typed ?? String(value)}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => setTyped(e.target.value)}
+          onBlur={() => {
+            if (typed !== null) onChange(Number(typed));
+            setTyped(null);
+          }}
+        />
+        <span>{timed ? 'seconds' : 'reps'}</span>
+      </label>
+      <button aria-label={timed ? '5 seconds more' : 'One rep more'} onClick={() => to(1)}>+</button>
     </div>
   );
 }
 
-/** One routine: its moves (edit, reorder, remove), add a move, rename, delete. */
+/** One routine: start it, its moves, and how it runs. */
 export function WarmupEdit({ warmupId }: { warmupId: string }) {
   const data = useLiveQuery(async () => {
     const w = await db.warmups.get(warmupId);
-    return w ? { w, used: await plansUsingWarmup(db, warmupId), dateCopies: await db.plans.filter((p) => !!p.hidden && p.warmupId === warmupId).count() } : null;
+    return w ? { w, used: await plansUsingWarmup(db, warmupId), dates: await db.plans.filter((p) => !!p.hidden && (p.warmupId === warmupId || p.cooldownId === warmupId)).count() } : null;
   }, [warmupId]);
   const [editing, setEditing] = useState<number | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -127,16 +177,23 @@ export function WarmupEdit({ warmupId }: { warmupId: string }) {
     return (
       <div className="screen">
         <Header title="Warm-up" back="/warmups" />
-        <p className="muted">This warm-up no longer exists.</p>
+        <p className="muted">This routine no longer exists.</p>
       </div>
     );
   }
-  const { w, used, dateCopies } = data;
+  const { w, used, dates } = data;
+  const kind = kindOf(w);
   const remove = async () => {
-    const where = [...used, ...(dateCopies ? [`${dateCopies} edited ${dateCopies === 1 ? 'date' : 'dates'}`] : [])];
-    const body = where.length ? `It will be removed from ${where.join(', ')}. Past workouts keep it.` : undefined;
-    if ((await confirmSheet({ title: `Delete ${w.name}?`, body, confirm: 'Delete warm-up', danger: true })) && (await attempt(() => deleteWarmup(db, w.id), setError))) navigate('/warmups');
+    const where = [...used, ...(dates ? [`${dates} edited ${dates === 1 ? 'date' : 'dates'}`] : [])];
+    const body = [
+      where.length ? `${where.join(', ')} will get the one that fits instead.` : '',
+      w.fits ? `${FOCUS_NAME[w.fits]} will get the nearest other one.` : '',
+      'Past workouts keep it.',
+    ].filter(Boolean).join(' ');
+    if ((await confirmSheet({ title: `Delete ${w.name}?`, body, confirm: `Delete ${KIND_NAME[kind]}`, danger: true })) && (await attempt(() => deleteWarmup(db, w.id), setError))) navigate('/warmups');
   };
+  const duplicate = () => attempt(async () => navigate(`/warmups/${await duplicateWarmup(db, w.id)}`), setError);
+  const add = () => navigate(`/warmups/${w.id}/add`);
   return (
     <div className="screen">
       <Header
@@ -147,94 +204,152 @@ export function WarmupEdit({ warmupId }: { warmupId: string }) {
             label={`More for ${w.name}`}
             items={[
               { label: 'Rename', onSelect: () => setRenaming(w.name) },
-              { label: 'Delete warm-up', danger: true, onSelect: remove },
+              { label: 'Make a copy', onSelect: () => void duplicate() },
+              { label: `Delete ${KIND_NAME[kind]}`, danger: true, onSelect: () => void remove() },
             ]}
           />
         }
       />
-      {renaming === null ? null : (
-        <RenameField label="Warm-up name" initial={renaming} onSave={(n) => renameWarmup(db, w.id, n)} onClose={() => setRenaming(null)} onError={setError} />
-      )}
-      {used.length > 0 && <p className="small-print muted">Used by {used.join(', ')}.</p>}
-      <RoundsStepper value={w.rounds ?? 1} max={10} onChange={(n) => attempt(() => setWarmupRounds(db, w.id, n), setError)} />
-      <ol className="move-list">
-        {w.moves.map((m, i) =>
-          editing === i ? (
-            <li key={i}>
-              <MoveForm
-                initial={m}
-                live
-                submitLabel="Done"
-                onSubmit={async (mv) => {
-                  if (mv.name === m.name && mv.reps === m.reps && mv.seconds === m.seconds) return true;
-                  return attempt(() => updateMove(db, w.id, i, mv), setError);
-                }}
-                onDone={() => setEditing(null)}
-              />
-            </li>
-          ) : (
-            <li key={i} className="move-row">
-              <button className="move-main" onClick={() => setEditing(i)}>
-                <span>{m.name}</span>
-                <span className="muted">{moveAmount(m)}</span>
-              </button>
-              <button className="icon-btn" aria-label={`Move ${m.name} up`} disabled={i === 0 || editing !== null} onClick={() => attempt(() => reorderMove(db, w.id, i, -1), setError)}><Icon name="arrow-up" size={20} /></button>
-              <button className="icon-btn" aria-label={`Move ${m.name} down`} disabled={i === w.moves.length - 1 || editing !== null} onClick={() => attempt(() => reorderMove(db, w.id, i, 1), setError)}><Icon name="arrow-down" size={20} /></button>
-              <button className="icon-btn" aria-label={`Remove ${m.name}`} disabled={editing !== null} onClick={() => attempt(() => removeMove(db, w.id, i), setError)}><Icon name="close" size={20} /></button>
-            </li>
-          ),
-        )}
-      </ol>
-      {w.moves.length === 0 && <p className="muted">No moves yet. Add the first one below.</p>}
-      <section className="card">
-        <div className="card-title">Add a move</div>
-        <MoveForm submitLabel="Add move" onSubmit={(m) => attempt(() => addMove(db, w.id, m), setError)} />
-      </section>
+      {renaming !== null && <RenameField label="Name" initial={renaming} onSave={(n) => renameWarmup(db, w.id, n)} onClose={() => setRenaming(null)} onError={setError} />}
+      <p className="subtitle">{[NAME[kind], routineLine(w)].join(', ')}</p>
+      {w.moves.length > 0 && <MainAction icon="play" onClick={() => navigate(`/warmups/${w.id}/go`)}>Start</MainAction>}
       <ErrorText message={error} />
+      <ol className="move-list">
+        {w.moves.map((m, i) => (
+          <li key={i} className="move-row">
+            <button className="move-main" onClick={() => setEditing(i)}>
+              <span>{m.name}</span>
+              <span className="muted">{moveAmount(m)}</span>
+            </button>
+            <button className="icon-btn" aria-label={`Move ${m.name} up`} disabled={i === 0} onClick={() => attempt(() => reorderMove(db, w.id, i, -1), setError)}><Icon name="arrow-up" size={20} /></button>
+            <button className="icon-btn" aria-label={`Move ${m.name} down`} disabled={i === w.moves.length - 1} onClick={() => attempt(() => reorderMove(db, w.id, i, 1), setError)}><Icon name="arrow-down" size={20} /></button>
+          </li>
+        ))}
+      </ol>
+      {w.moves.length === 0 ? <MainAction icon="plus" onClick={add}>Add moves</MainAction> : <button className="btn-secondary block" onClick={add}>+ Add moves</button>}
+      <section className="plan-options" aria-label="Options">
+        {kind !== 'stretch' && (
+          <ChoiceRow
+            title="Comes up by itself on"
+            about="Which kind of day gets it when you haven't picked one. Only one can have each kind of day, so this takes over."
+            choices={[{ value: '', label: 'No days' }, ...FOCUSES.map((f) => ({ value: f as string, label: FOCUS_NAME[f] }))]}
+            value={w.fits ?? ''}
+            onChange={(f) => void attempt(() => setWarmupFits(db, w.id, (f || null) as Focus | null), setError)}
+          />
+        )}
+        <ChoiceRow
+          title="Rest between moves"
+          about="Timed moves always give you 5 seconds to get ready."
+          choices={[...new Set([...REST_BETWEEN, w.restSeconds ?? 0])].sort((a, b) => a - b).map((s) => ({ value: s, label: s === 0 ? 'None' : restLabel(s) }))}
+          value={w.restSeconds ?? 0}
+          onChange={(s) => void attempt(() => setWarmupRest(db, w.id, s), setError)}
+        />
+        <RoundsStepper value={w.rounds ?? 1} max={10} onChange={(n) => attempt(() => setWarmupRounds(db, w.id, n), setError)} />
+        {used.length > 0 && <p className="small-print muted">Picked for {used.join(', ')}.</p>}
+      </section>
+      {editing !== null && w.moves[editing] && (
+        <MoveSheet
+          key={editing}
+          initial={w.moves[editing]}
+          onSave={(m) => attempt(() => updateMove(db, w.id, editing, m), setError)}
+          onRemove={() => void attempt(() => removeMove(db, w.id, editing), setError)}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   );
 }
 
-/** The plan's Warm-up choice, on the plan screen. */
-export function PlanWarmupChoice({ planId, value }: { planId: string; value: string | null | undefined }) {
-  const warmups = useLiveQuery(() => listWarmups(db), []);
+/** Add a move of your own words to a routine. */
+export function OwnMove({ routineId, name, onDone }: { routineId: string; name: string; onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
   return (
     <>
+      <MoveSheet isNew initial={{ name, reps: 10, seconds: null }} onSave={(m) => attempt(() => addMove(db, routineId, m), setError)} onClose={onDone} />
+      <ErrorText message={error} />
+    </>
+  );
+}
+
+const FIT = 'fit';
+const NONE = 'none';
+
+/** A plan's warm-up or cool-down: the one that fits, one you pick, or none. */
+export function PlanRoutineChoice({ planId, part }: { planId: string; part: Part }) {
+  const data = useLiveQuery(async () => {
+    const plan = await db.plans.get(planId);
+    if (!plan) return null;
+    const auto = await fitsByItself(db);
+    const picked = await pickedFor(db, plan, part);
+    const bare = { ...plan, sourcePlanId: null, warmupId: undefined, cooldownId: undefined };
+    const fit = auto ? (await routineFor(db, bare, part, await getEntries(db, planId))).routine : undefined;
+    return { auto, picked, fit, all: (await listWarmups(db)).filter((w) => canBe(part, w)) };
+  }, [planId, part]);
+  const [error, setError] = useState<string | null>(null);
+  if (!data) return null;
+  const { auto, picked, fit, all } = data;
+  const value = picked === null ? NONE : picked && all.some((w) => w.id === picked) ? picked : auto ? FIT : NONE;
+  return (
+    <>
       <ChoiceRow
-        title="Warm-up"
-        about="It comes first when you start this workout. Make more in the Library, under Warm-ups."
-        choices={[{ value: '', label: 'None' }, ...(warmups ?? []).map((w) => ({ value: w.id, label: w.name }))]}
-        value={value ?? ''}
-        onChange={(id) => void attempt(() => setPlanWarmup(db, planId, id || null), setError)}
+        title={NAME[part]}
+        about={part === 'warmup' ? 'Comes first when you start this workout.' : 'Comes after your last set.'}
+        choices={[
+          ...(auto ? [{ value: FIT, label: 'The one that fits', short: fit?.name ?? 'None', meaning: fit ? `Now ${fit.name}. It follows what is in the workout.` : 'Add exercises and it picks one.' }] : []),
+          { value: NONE, label: 'None' },
+          ...all.map((w) => ({ value: w.id, label: w.name, meaning: routineLine(w) })),
+        ]}
+        value={value}
+        onChange={(v) => void attempt(() => setPlanRoutine(db, planId, part, v === FIT ? undefined : v === NONE ? null : v), setError)}
       />
       <ErrorText message={error} />
     </>
   );
 }
 
-/** The warm-up's moves, each one tap to check off, round by round. */
-export function WarmupMoves({ session }: { session: Session }) {
-  const moves = session.warmupMoves ?? [];
-  const rounds = session.warmupRounds ?? 1;
-  const checked = new Set(session.warmupChecked ?? []);
+/** In the list of every set: the warm-up first, the cool-down last. Each move ticks with a tap; it folds when all are done. */
+export function RoutineCard({ session, part }: { session: Session; part: Part }) {
+  const r = sessionRoutine(session, part);
+  const total = routineTotal(r);
+  const done = routineDone(r);
+  const [open, setOpen] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const finished = session.finishedAt !== null;
+  useEffect(() => setOpen(null), [r.name]);
+  // Nothing was done of it, and the workout is over: nothing to show.
+  if (total === 0 || (finished && done === 0)) return null;
+  const all = done === total;
+  const word = NAME[part];
+  if (!(open ?? (part === 'warmup' && !all && !finished))) {
+    return (
+      <section className="card warmup-done" aria-label={word}>
+        <span>{all && <span className="step-mark done"><Icon name="check" size={15} strong /></span>}{all ? `${word} done` : <>{word} <span className="row-sub">{done ? `${done} of ${total}` : r.name}</span></>}</span>
+        <button className="ui-text-btn" onClick={() => setOpen(true)}>Show</button>
+      </section>
+    );
+  }
+  const checked = new Set(r.checked);
   return (
-    <>
-      {Array.from({ length: rounds }, (_, r) => (
-        <div key={r}>
-          {rounds > 1 && <div className="group-title">Round {r + 1} of {rounds}</div>}
+    <section className="card warmup-card" aria-label={word}>
+      <div className="section-head">
+        <div className="card-title">{word} <span className="row-sub">{done} of {total}</span></div>
+        <button className="ui-text-btn" onClick={() => setOpen(false)}>Hide</button>
+      </div>
+      {!finished && !all && <button className="btn-secondary one-at-a-time" onClick={() => setLogPlace(session.id, { view: 'focus', unit: part })}>One move at a time</button>}
+      {Array.from({ length: r.rounds }, (_, n) => (
+        <div key={n}>
+          {r.rounds > 1 && <div className="group-title">Round {n + 1} of {r.rounds}</div>}
           <ul className="warmup-moves">
-            {moves.map((m, i) => {
-              // Round r's move i is position r * moves.length + i (W-19).
-              const at = r * moves.length + i;
+            {r.moves.map((m, i) => {
+              // Round n's move i is position n * moves.length + i (W-19).
+              const at = n * r.moves.length + i;
               return (
                 <li key={at}>
                   <button
                     className={`warmup-move${checked.has(at) ? ' checked' : ''}`}
                     aria-pressed={checked.has(at)}
-                    aria-label={rounds > 1 ? `${m.name}, round ${r + 1}` : undefined}
-                    onClick={() => attempt(() => toggleWarmupMove(db, session.id, at), setError)}
+                    aria-label={r.rounds > 1 ? `${m.name}, round ${n + 1}` : undefined}
+                    onClick={() => attempt(() => toggleMove(db, session.id, part, at), setError)}
                   >
                     <span className="tick" aria-hidden>{checked.has(at) && <Icon name="check" size={18} strong />}</span>
                     <span className="warmup-name">{m.name}</span>
@@ -247,32 +362,7 @@ export function WarmupMoves({ session }: { session: Session }) {
         </div>
       ))}
       <ErrorText message={error} />
-    </>
-  );
-}
-
-/** In the list of every set: the warm-up first; it folds when all its moves are done. */
-export function WarmupCard({ session }: { session: Session }) {
-  const total = (session.warmupMoves?.length ?? 0) * (session.warmupRounds ?? 1);
-  const checked = [...new Set(session.warmupChecked ?? [])].filter((i) => i < total).length;
-  const [open, setOpen] = useState(false);
-  if (total === 0) return null;
-  const done = checked === total;
-  if (done && !open) {
-    return (
-      <section className="card warmup-done">
-        <span><span className="step-mark done"><Icon name="check" size={15} strong /></span> Warm-up done</span>
-        <button className="ui-text-btn" onClick={() => setOpen(true)}>Show</button>
-      </section>
-    );
-  }
-  return (
-    <section className="card warmup-card" aria-label="Warm-up">
-      <div className="section-head">
-        <div className="card-title">Warm-up <span className="row-sub">{checked} of {total}</span></div>
-        {done && <button className="ui-text-btn" onClick={() => setOpen(false)}>Hide</button>}
-      </div>
-      <WarmupMoves session={session} />
     </section>
   );
 }
+

@@ -2,9 +2,10 @@ import type { DateOverride, Exercise, ExerciseKind, PlanExercise, Session, SetLo
 import { ValidationError } from './errors';
 import { newId } from './ids';
 import { localTimestamp } from './dates';
+import { startingTargets } from './exerciseData';
 import { getEntries } from './plans';
 import { resolveDate, setDateWorkouts } from './schedule';
-import { warmupIdFor } from './warmups';
+import { routineDone, routineFields, routineFor, sessionRoutine, type Part } from './routines';
 
 /* ---------- sessions ---------- */
 
@@ -31,40 +32,54 @@ export async function findSession(db: WorkoutDB, input: StartInput): Promise<Ses
   return same.find((s) => !planned.has(s.time));
 }
 
+/** What choosing a workout's warm-up and cool-down reads. */
+const routineTables = (db: WorkoutDB) => [db.sessions, db.plans, db.planExercises, db.exercises, db.warmups, db.setLogs, db.settings];
+
 /**
- * A workout started but not finished, with nothing ticked and no warm-up yet,
- * takes the warm-up attached since Start (hotfix v0.12.1). Run whenever the
- * workout is opened. Returns true if it added one.
+ * Bring an unfinished workout's warm-up and cool-down up to date. One that is
+ * missing takes what was attached since Start (hotfix v0.12.1); one that came up
+ * by itself follows the workout as it is now, exercises added on the way
+ * included (W-33). One you picked, or began, stays as it is, and a warm-up stays
+ * once a set is logged. Run whenever the workout is opened.
  */
-export async function topUpWarmup(db: WorkoutDB, sessionId: string): Promise<boolean> {
-  return db.transaction('rw', [db.sessions, db.plans, db.warmups, db.setLogs], async () => {
+export async function topUpRoutines(db: WorkoutDB, sessionId: string): Promise<void> {
+  await db.transaction('rw', routineTables(db), async () => {
     const s = await db.sessions.get(sessionId);
-    if (!s || s.finishedAt !== null || (s.warmupMoves ?? []).length) return false;
-    if ((await db.setLogs.where('sessionId').equals(s.id).count()) > 0) return false;
+    if (!s || s.finishedAt !== null) return;
     const plan = s.planId ? await db.plans.get(s.planId) : undefined;
-    const wid = plan ? await warmupIdFor(db, plan) : null;
-    const warmup = wid ? await db.warmups.get(wid) : undefined;
-    if (!warmup?.moves.length) return false;
-    await db.sessions.update(s.id, { warmupMoves: warmup.moves.map((m) => ({ ...m })), warmupChecked: [], warmupRounds: warmup.rounds ?? 1 });
-    return true;
+    const opts = { fit: !s.loggedLater, swaps: s.swaps };
+    const change: Partial<Session> = {};
+    const refresh = async (part: Part, entries: PlanExercise[]) => {
+      const now = sessionRoutine(s, part);
+      const [chosen, fitted] = part === 'warmup' ? [s.warmupChosen, s.warmupFitted] : [s.cooldownChosen, s.cooldownFitted];
+      if (chosen || (now.moves.length && !fitted) || routineDone(now)) return;
+      const found = await routineFor(db, plan, part, entries, opts);
+      if (JSON.stringify(found.routine?.moves ?? []) !== JSON.stringify(now.moves) || found.fitted !== !!fitted) Object.assign(change, routineFields(part, found));
+    };
+    // What a workout made up on the spot will train isn't known at its start, so only the plan's exercises count here.
+    if (plan && !(await db.setLogs.where('sessionId').equals(s.id).count())) await refresh('warmup', await getEntries(db, plan.id));
+    await refresh('cooldown', await sessionEntries(db, s));
+    if (Object.keys(change).length) await db.sessions.update(s.id, change);
   });
 }
 
 /** Start a workout, or resume it if it was already started that day. Returns the session id. */
 export async function startOrResume(db: WorkoutDB, input: StartInput): Promise<string> {
-  return db.transaction('rw', [db.sessions, db.plans, db.warmups, db.setLogs], async () => {
+  return db.transaction('rw', routineTables(db), async () => {
     const existing = await findSession(db, input);
     if (existing) {
       if (existing.time !== input.time) await db.sessions.update(existing.id, { time: input.time });
-      await topUpWarmup(db, existing.id);
+      await topUpRoutines(db, existing.id);
       return existing.id;
     }
     const plan = await db.plans.get(input.planId);
     if (!plan) throw new ValidationError('That workout no longer exists.');
     const id = newId();
-    const wid = await warmupIdFor(db, plan);
-    const warmup = wid ? await db.warmups.get(wid) : undefined;
     const later = input.today !== undefined && input.date < input.today;
+    // A day filled in afterwards only gets what was picked for it by hand.
+    const entries = await getEntries(db, plan.id);
+    const warmup = await routineFor(db, plan, 'warmup', entries, { fit: !later });
+    const cooldown = await routineFor(db, plan, 'cooldown', entries, { fit: !later });
     await db.sessions.add({
       id,
       date: input.date,
@@ -77,9 +92,8 @@ export async function startOrResume(db: WorkoutDB, input: StartInput): Promise<s
       finishedAt: null,
       ...(later ? { loggedLater: true } : {}),
       swaps: {},
-      warmupMoves: warmup ? warmup.moves.map((m) => ({ ...m })) : [],
-      warmupChecked: [],
-      warmupRounds: warmup?.rounds ?? 1,
+      ...routineFields('warmup', warmup),
+      ...routineFields('cooldown', cooldown),
     });
     return id;
   });
@@ -242,7 +256,7 @@ export async function addExtraExercise(db: WorkoutDB, sessionId: string, exercis
     const ex = await db.exercises.get(exerciseId);
     if (!ex) throw new ValidationError('That exercise no longer exists.');
     const extras = s.extraEntries ?? [];
-    const target = ex.kind === 'activity' ? { targetSets: 1, repMin: 30, repMax: 30 } : ex.kind === 'timed' ? { targetSets: 3, repMin: 30, repMax: 60 } : { targetSets: 3, repMin: 8, repMax: 12 };
+    const target = ex.kind === 'activity' ? { targetSets: 1, repMin: 30, repMax: 30 } : (startingTargets(ex) ?? { targetSets: 3, repMin: 8, repMax: 12 });
     const entry: PlanExercise = {
       id: newId(),
       planId: s.planId ?? s.id,

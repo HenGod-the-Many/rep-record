@@ -106,24 +106,42 @@ export function readySound() {
   }
 }
 
-/** Two short notes, and a buzz on phones that allow it (iPhone doesn't, from a web app). */
-export function playRestOver() {
+/** Short notes, one after the other. Sound is a bonus, never a reason to fail. */
+function play(notes: number[], volume = 0.35) {
   try {
-    navigator.vibrate?.([200, 100, 200]);
     if (!audio || audio.state !== 'running') return;
     const t = audio.currentTime;
-    [660, 880].forEach((hz, i) => {
+    notes.forEach((hz, i) => {
       const o = audio!.createOscillator();
       const g = audio!.createGain();
       o.frequency.value = hz;
       g.gain.setValueAtTime(0.0001, t + i * 0.18);
-      g.gain.exponentialRampToValueAtTime(0.35, t + i * 0.18 + 0.02);
+      g.gain.exponentialRampToValueAtTime(volume, t + i * 0.18 + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.18 + 0.16);
       o.connect(g).connect(audio!.destination);
       o.start(t + i * 0.18);
       o.stop(t + i * 0.18 + 0.18);
     });
   } catch {
-    // Sound is a bonus, never a reason to fail.
+    // No sound here.
   }
+}
+const buzz = (pattern: number[]) => {
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {
+    // Not on this phone (iPhone doesn't, from a web app).
+  }
+};
+
+/** Two notes up, and a buzz where the phone allows it: the rest, or a timed move, is over. */
+export function playRestOver() {
+  buzz([200, 100, 200]);
+  play([660, 880]);
+}
+
+/** One quiet note: a timed move begins (W-33). */
+export function playGo() {
+  buzz([80]);
+  play([880], 0.25);
 }

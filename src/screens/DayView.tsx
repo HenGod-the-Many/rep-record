@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { backupOverdue, getLastBackup } from '../db/backup';
+import { backupOverdue, getLastBackup, setRemindsBackup, snoozeBackup } from '../db/backup';
 import { getUnit } from '../db/units';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { formatDate, formatDateLong, slotNow, todayLocal } from '../db/dates';
-import { dismissToast } from '../ui/overlays';
+import { dismissToast, Sheet, toast } from '../ui/overlays';
 import { useToday } from '../useToday';
 import { getEntries } from '../db/plans';
 import { createDateWorkout, makeDateCopy } from '../db/reschedule';
@@ -27,20 +27,43 @@ import { setDayKind } from '../db/journal';
 import { withUndo } from '../undo';
 import { attempt, ErrorText, Header } from './common';
 import { PlanSelect, TimeSelect, UndoBar } from './pickers';
-import { MoreMenu, Note, SecondaryButton, type MenuItem } from '../ui/components';
+import { ListRow, MoreMenu, Note, SecondaryButton, TextButton, type MenuItem } from '../ui/components';
 import { Icon } from '../ui/icons';
 
-/** One line on Today when the last backup is more than 7 days old (W-07). */
+const SNOOZES = [
+  { days: 1, label: 'Tomorrow' },
+  { days: 3, label: 'In 3 days' },
+  { days: 7, label: 'In a week' },
+];
+
+/** On Home when the last backup is more than 7 days old (W-07). It can be snoozed, or turned off for good (W-35). */
 export function BackupReminder() {
-  const state = useLiveQuery(async () => ({ overdue: await backupOverdue(db), last: await getLastBackup(db) }), []);
+  const today = useToday(); // a snooze ends when the day does
+  const state = useLiveQuery(async () => ({ overdue: await backupOverdue(db), last: await getLastBackup(db) }), [today]);
+  const [snoozing, setSnoozing] = useState(false);
   if (!state?.overdue) return null;
+  const never = async () => {
+    setSnoozing(false);
+    await setRemindsBackup(db, false);
+    toast('No more backup reminders', { label: 'Undo', run: () => void setRemindsBackup(db, true) });
+  };
   return (
-    <p className="banner backup-reminder">
-      {state.last === null ? 'Not backed up yet: your training is only on this phone.' : 'No backup in the last 7 days.'}{' '}
-      <button className="link" onClick={() => navigate('/settings')}>
-        Back up now
-      </button>
-    </p>
+    <div className="banner backup-reminder">
+      <p>{state.last === null ? 'Not backed up yet: your training is only on this phone.' : 'No backup in the last 7 days.'}</p>
+      <div className="backup-reminder-acts">
+        <TextButton onClick={() => navigate('/settings')}>Back up now</TextButton>
+        <TextButton onClick={() => setSnoozing(true)}>Snooze</TextButton>
+      </div>
+      {snoozing && (
+        <Sheet title="Remind me again" onClose={() => setSnoozing(false)}>
+          {SNOOZES.map((s) => (
+            <ListRow key={s.days} title={s.label} onClick={() => { setSnoozing(false); void snoozeBackup(db, s.days); }} />
+          ))}
+          <ListRow title="Never" caption="You can turn it on again in Settings" onClick={() => void never()} />
+          <div className="ui-sheet-actions"><button className="btn-secondary" onClick={() => setSnoozing(false)}>Cancel</button></div>
+        </Sheet>
+      )}
+    </div>
   );
 }
 

@@ -3,6 +3,7 @@ import { newId } from './ids';
 import { builtInRows } from './metricsData';
 import { BUILT_IN_ACTIVITIES } from './activityData';
 import { addGeneralSessions } from './generalData';
+import { addRoutines } from './routineData';
 import { SEED_EXERCISES, SEED_PLANS, SEED_SPLIT } from './seedData';
 
 const SEEDED_KEY = 'seeded';
@@ -91,6 +92,8 @@ export async function ensureSeeded(db: WorkoutDB): Promise<boolean> {
 
       // W-27: the general workouts and warm-ups (existing data gets them in the version-8 upgrade).
       await addGeneralSessions(db);
+      // W-33: warm-ups, cool-downs and stretching sessions (existing data: the version-9 upgrade).
+      await addRoutines(db);
 
       await db.settings.put({ key: SEEDED_KEY, value: true });
       await db.settings.put({ key: 'unit', value: 'lb' });

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useRoute, navigate } from './router';
 import { ExerciseList } from './screens/ExerciseList';
+import { AllExercises, SkillList, SkillPath } from './screens/Exercises';
 import { ExerciseForm } from './screens/ExerciseForm';
 import { PlanList } from './screens/PlanList';
 import { PlanDetail } from './screens/PlanDetail';
@@ -15,6 +16,8 @@ import { BodySettings, Settings } from './screens/Settings';
 import { LogWorkout } from './screens/LogWorkout';
 import { History } from './screens/History';
 import { WarmupEdit, WarmupList } from './screens/Warmups';
+import { MovePicker } from './screens/MovePicker';
+import { RoutineGo } from './screens/Player';
 import { BodyList, MetricPage, PhotosPage } from './screens/Body';
 import { WorkoutDone } from './screens/WorkoutDone';
 import { WorkoutLog } from './screens/WorkoutLog';
@@ -44,12 +47,17 @@ function Screen() {
   const back = query.get('back') ?? undefined;
   const today = useToday();
 
+  if (section === 'exercises' && id === 'all') return <AllExercises />;
+  if (section === 'skills' && id) return <SkillPath id={id} back={back?.startsWith('/') ? back : undefined} />;
+  if (section === 'skills') return <SkillList />;
   if (section === 'exercises' && id && sub === 'history') return <History exerciseId={id} back={back?.startsWith('/') ? back : '/exercises'} />;
   if (section === 'exercises' && id) return <ExerciseForm id={id === 'new' ? null : id} back={back?.startsWith('/') ? back : '/exercises'} startName={query.get('name') ?? ''} />;
   if (section === 'exercises') return <ExerciseList />;
   if (section === 'plans' && id && sub === 'entry' && subId) return <EntryEdit planId={id} entryId={subId} />;
   if (section === 'plans' && id) return <PlanDetail planId={id} backTo={back?.startsWith('/') ? back : undefined} />;
   if (section === 'plans') return <PlanList />;
+  if (section === 'warmups' && id && sub === 'add') return <MovePicker routineId={id} />;
+  if (section === 'warmups' && id && sub === 'go') return <RoutineGo id={id} />;
   if (section === 'warmups' && id) return <WarmupEdit warmupId={id} />;
   if (section === 'warmups') return <WarmupList />;
   if (section === 'library') return <LibraryRedirect />;

@@ -12,6 +12,9 @@ import { caloriesFor, formatDistance, formatDuration, paceOrSpeed } from '../db/
 import type { SetLog } from '../db/db';
 import { aboutMinutes, exerciseAverageMs } from '../db/averages';
 import { adviceDetail, forecastLine, progressionFor } from '../db/progression';
+import { libraryEntry } from '../db/exerciseData';
+import { AboutExercise, LibraryExerciseScreen } from './Exercises';
+import { currentPath } from '../router';
 
 /** Typed calories, or the estimate marked as such. Nothing when there is no bodyweight yet. */
 function ActivityCalories({ log, exerciseId, date }: { log: SetLog; exerciseId: string; date: string }) {
@@ -69,6 +72,9 @@ export function History({ exerciseId, back }: { exerciseId: string; back: string
 
   if (data === undefined) return <div className="screen"><Header title="History" back={back} /></div>;
   if (data === null) {
+    // From the library, and not one of yours yet.
+    const entry = libraryEntry({ id: exerciseId });
+    if (entry) return <LibraryExerciseScreen entry={entry} back={back} />;
     return (
       <div className="screen">
         <Header title="History" back={back} />
@@ -89,7 +95,10 @@ export function History({ exerciseId, back }: { exerciseId: string; back: string
     <div className="screen">
       <Header title={exercise.name} back={back} action={<button className="btn-secondary small-btn" onClick={() => navigate(`/exercises/${exerciseId}?back=${encodeURIComponent(`/exercises/${exerciseId}/history?back=${encodeURIComponent(back)}`)}`)}>Edit</button>} />
       {history.length === 0 ? (
-        <p className="banner">No sets logged yet.</p>
+        <>
+          <p className="banner">No sets logged yet.</p>
+          <AboutExercise entry={libraryEntry(exercise)} back={currentPath()} />
+        </>
       ) : (
         <>
           {progression && (
@@ -154,6 +163,8 @@ export function History({ exerciseId, back }: { exerciseId: string; back: string
               )}
             </section>
           )}
+
+          <AboutExercise entry={libraryEntry(exercise)} back={currentPath()} />
 
           {history.map(({ session, sets }) => (
             <section key={session.id} className="card history-session">

@@ -6,6 +6,7 @@ import { getUnit, setUnit, type Unit } from '../db/units';
 import { DEFAULT_LEVEL, getJump, getLevel, JUMPS, setJump, setLevel, type Level } from '../db/progression';
 import { listMetrics } from '../db/body';
 import { barShown, BARS, barToLb, getLoggingPrefs, REST_CHOICES, restLabel, setLoggingPref } from '../db/prefs';
+import { fitsByItself, setFitsByItself } from '../db/routines';
 import { navigate } from '../router';
 import { COLORS, setColor, setThemeChoice, useColor, useThemeChoice, type ThemeChoice } from '../theme';
 import { ChoiceRow, type RowChoice } from '../ui/ChoiceRow';
@@ -68,6 +69,7 @@ function WorkoutSection({ unit }: { unit: Unit }) {
   const prefs = useLiveQuery(() => getLoggingPrefs(db), []);
   const level = useLiveQuery(() => getLevel(db), []) ?? DEFAULT_LEVEL;
   const jump = useLiveQuery(() => getJump(db, unit), [unit]);
+  const fit = useLiveQuery(() => fitsByItself(db), []);
   if (!prefs) return null;
   const canStayOn = 'wakeLock' in navigator;
   const bar = prefs.barLb > 0 ? barShown(prefs.barLb, unit) : 0;
@@ -92,6 +94,16 @@ function WorkoutSection({ unit }: { unit: Unit }) {
           </span>
         </label>
       )}
+      <ChoiceRow
+        title="Warm-ups and cool-downs"
+        about="A workout can always have its own: open it in the Library, under Options."
+        choices={[
+          { value: 'fit', label: 'The ones that fit', meaning: 'Picked by what the workout trains. You can skip one with a tap.' },
+          { value: 'picked', label: 'Only the ones I pick', meaning: 'A workout with none picked starts with its first exercise.' },
+        ]}
+        value={fit === undefined ? undefined : fit ? 'fit' : 'picked'}
+        onChange={(v) => void setFitsByItself(db, v === 'fit')}
+      />
       {canStayOn && (
         <label className="switch-row switch-label">
           <input type="checkbox" checked={prefs.keepAwake} onChange={(e) => setLoggingPref(db, 'keepAwake', e.target.checked)} />

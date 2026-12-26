@@ -19,11 +19,13 @@ import { Sheet } from '../ui/overlays';
 import { ActivityCard } from './ActivityCard';
 import { attempt, ErrorText } from './common';
 import { WorkoutNote } from './Journal';
-import { Barbell, BigStepper, EffortScale } from './logParts';
+import { Barbell, BigStepper, EffortScale, StepMark } from './logParts';
 import { clockText, ExerciseCard, FoldedAdvice, RecordTag, SwapPanel, useWorkoutClock, type LogUnit, type Mode, type Slot, type TimerInput } from './LogWorkout';
 import { setsLine } from '../db/did';
 import { addRow, partsText, rowsOf, useSets, wholeOrNull } from './useSets';
-import { WarmupMoves } from './Warmups';
+import { routineMenu, SessionPlayer, SwapRoutineSheet } from './Player';
+import { routineDone, routineTotal, sessionRoutine, type Part } from '../db/routines';
+import { aboutRoutine } from '../routine';
 
 /** A tap this soon after the last big one is the same finger bouncing: it must not log the next set or skip the rest. */
 const BOUNCE_MS = 300;
@@ -60,6 +62,7 @@ interface Next {
 type Open =
   | { kind: 'list' }
   | { kind: 'swap'; slot: Slot }
+  | { kind: 'routine'; part: Part }
   | { kind: 'set'; slotId: string; n: number; mode?: Mode };
 
 /**
@@ -99,11 +102,14 @@ export function LogFocus(props: Props) {
     );
   };
 
-  const moves = session.warmupMoves ?? [];
-  const warmDone = new Set(session.warmupChecked ?? []).size >= moves.length * (session.warmupRounds ?? 1);
-  // The warm-up comes first, and stays until you move on, also once its last move is ticked.
-  const [warmFirst] = useState(() => moves.length > 0 && !warmDone);
-  const warming = moves.length > 0 && (place.unit === 'warmup' || (warmFirst && !place.pastWarmup && logs.length === 0 && place.unit == null));
+  const warm = sessionRoutine(session, 'warmup');
+  const cool = sessionRoutine(session, 'cooldown');
+  const warmDone = routineDone(warm) >= routineTotal(warm);
+  const coolDone = routineDone(cool) >= routineTotal(cool);
+  // The warm-up comes first, until it is done or passed over; the cool-down waits at the end.
+  const warming = warm.moves.length > 0 && (place.unit === 'warmup' || (!warmDone && !place.pastWarmup && logs.length === 0 && place.unit == null));
+  const cooling = cool.moves.length > 0 && place.unit === 'cooldown';
+  const part: Part | null = warming ? 'warmup' : cooling ? 'cooldown' : null;
 
   const chosen = units.find((u) => u.key === place.unit);
   const current = chosen ?? units.find((u) => !u.done);
@@ -123,8 +129,9 @@ export function LogFocus(props: Props) {
     refresh((x) => x + 1);
   };
   const paused = isPaused(session);
-  const setMenu: MenuItem[] =
-    next && !warming && !rest && next.slot.ex.kind !== 'activity' && next.slot.ex.kind !== 'timed'
+  const setMenu: MenuItem[] = part
+    ? routineMenu(part, () => setOpen({ kind: 'routine', part }))
+    : next && !rest && next.slot.ex.kind !== 'activity' && next.slot.ex.kind !== 'timed'
       ? [
           { label: 'Weight changed mid-set…', onSelect: () => setOpen({ kind: 'set', slotId: next.slot.entry.id, n: next.n, mode: { kind: 'weight', step: 'rep', setNumber: next.n } }) },
           { label: 'Failed this set…', onSelect: () => setOpen({ kind: 'set', slotId: next.slot.entry.id, n: next.n, mode: { kind: 'failed', step: 'value', setNumber: next.n } }) },
@@ -151,20 +158,22 @@ export function LogFocus(props: Props) {
   );
   const nameOf = (u: LogUnit) => (u.group ? u.members.map((m) => m.ex.name).join(' and ') : u.members[0].ex.name);
   const list = () => setOpen({ kind: 'list' });
+  const coolDown = () => setLogPlace(session.id, { unit: 'cooldown', pastWarmup: true });
   const edit = (l: SetLog) => l.planExerciseId && setOpen({ kind: 'set', slotId: l.planExerciseId, n: l.setNumber });
 
   let step: ReactNode;
-  if (warming) {
+  if (part) {
     const first = units.find((u) => !u.done);
     step = (
-      <div className="focus-scroll">
-        <h1 className="focus-name">Warm-up</h1>
-        <WarmupMoves session={session} />
-        <div className="focus-foot">
-          <MainAction onClick={once(() => choose(null))}>{first ? `On to ${nameOf(first)}` : 'Done'}</MainAction>
-          <div className="focus-links"><TextButton onClick={list}>Full list</TextButton></div>
-        </div>
-      </div>
+      <SessionPlayer
+        key={part}
+        session={session}
+        part={part}
+        sound={props.prefs.restSound}
+        after={first ? `On to ${nameOf(first)}` : 'Done'}
+        onEnd={() => setLogPlace(session.id, part === 'warmup' ? { unit: null, pastWarmup: true } : { unit: null, pastCooldown: true })}
+        onError={onError}
+      />
     );
   } else if (rest) {
     step = (
@@ -244,6 +253,7 @@ export function LogFocus(props: Props) {
     );
   } else {
     const did = didNow(newest, units);
+    const coolNext = cool.moves.length > 0 && !coolDone && !place.pastCooldown;
     const last = did[0]?.slot;
     const lastUnit = last && units.find((u) => u.members.includes(last));
     step = (
@@ -253,8 +263,10 @@ export function LogFocus(props: Props) {
         {last && <FoldedAdvice sessionId={session.id} date={session.date} exercise={last.ex} entry={last.entry} unit={unit} named />}
         <WorkoutNote key={session.id} sessionId={session.id} value={session.journalNote} />
         <div className="focus-foot">
-          <MainAction icon="check" onClick={once(props.onFinish)}>Finish workout</MainAction>
+          {coolNext ? <MainAction onClick={once(coolDown)}>Cool down</MainAction> : <MainAction icon="check" onClick={once(props.onFinish)}>Finish workout</MainAction>}
+          {coolNext && <p className="cool-line">{cool.name}, {aboutRoutine({ moves: cool.moves, rounds: cool.rounds, restSeconds: cool.rest })}</p>}
           <div className="focus-links">
+            {coolNext && <TextButton onClick={once(props.onFinish)}>Finish workout</TextButton>}
             {last && lastUnit && !lastUnit.group && last.ex.kind !== 'activity' && <TextButton onClick={() => oneMore(last, lastUnit.key)}>One more set</TextButton>}
             <TextButton onClick={props.onAdd}>+ Add exercise</TextButton>
             <TextButton onClick={list}>Full list</TextButton>
@@ -274,8 +286,7 @@ export function LogFocus(props: Props) {
         <ListSheet
           {...props}
           timer={timer}
-          now={warming ? 'warmup' : current?.key}
-          warmDone={warmDone}
+          now={part ?? current?.key}
           onPick={(key) => {
             setOpen(null);
             choose(key);
@@ -284,6 +295,7 @@ export function LogFocus(props: Props) {
           onClose={() => setOpen(null)}
         />
       )}
+      {open?.kind === 'routine' && <SwapRoutineSheet session={session} part={open.part} onClose={() => setOpen(null)} />}
       {open?.kind === 'swap' && (
         <Sheet title={`Swap ${open.slot.ex.name}`} tall onClose={() => setOpen(null)}>
           <SwapPanel session={session} entry={open.slot.entry} current={open.slot.exId} original={props.exercises.get(open.slot.entry.exerciseId)} onDone={() => setOpen(null)} />
@@ -504,25 +516,31 @@ function platesWords(weightLb: number, barLb: number, unit: Unit): string {
 }
 
 /** Everything in the workout as a plain list: what is done, what is next. Tap one to do it now. */
-function ListSheet(props: Props & { timer: TimerInput; now: string | undefined; warmDone: boolean; onPick: (key: string) => void; onClose: () => void }) {
+function ListSheet(props: Props & { timer: TimerInput; now: string | undefined; onPick: (key: string) => void; onClose: () => void }) {
   const { session, units, unit, onPick, onClose } = props;
   const { left } = useWorkoutClock(props.timer);
   const slots = units.flatMap((u) => u.members);
   const target = slots.reduce((n, s) => n + (s.ex.kind === 'activity' ? 1 : Math.max(1, s.entry.targetSets)), 0);
   const done = slots.reduce((n, s) => n + Math.min(s.ex.kind === 'activity' ? 1 : Math.max(1, s.entry.targetSets), s.own.length), 0);
   const allDone = units.length > 0 && units.every((u) => u.done);
+  const routineRow = (part: Part) => {
+    const r = sessionRoutine(session, part);
+    if (!r.moves.length) return null;
+    const isDone = routineDone(r) >= routineTotal(r);
+    return (
+      <li>
+        <button aria-current={props.now === part ? 'step' : undefined} onClick={() => onPick(part)}>
+          <StepMark done={isDone} now={props.now === part} />
+          <span className="plan-name">{part === 'warmup' ? 'Warm-up' : 'Cool-down'}</span>
+          <span className="plan-sets">{isDone ? 'done' : aboutRoutine({ moves: r.moves, rounds: r.rounds, restSeconds: r.rest })}</span>
+        </button>
+      </li>
+    );
+  };
   return (
     <Sheet title={session.planName} tall sub={[`${done} of ${target} ${target === 1 ? 'set' : 'sets'}`, left !== null && !session.loggedLater ? `${aboutDuration(left)} left` : null].filter(Boolean).join(', ')} onClose={onClose}>
       <ul className="plan-list">
-        {(session.warmupMoves?.length ?? 0) > 0 && (
-          <li>
-            <button aria-current={props.now === 'warmup' ? 'step' : undefined} onClick={() => onPick('warmup')}>
-              <StepMark done={props.warmDone} now={props.now === 'warmup'} />
-              <span className="plan-name">Warm-up</span>
-              <span className="plan-sets">{props.warmDone ? 'done' : `${session.warmupMoves!.length} moves`}</span>
-            </button>
-          </li>
-        )}
+        {routineRow('warmup')}
         {units.map((u) => (
           <li key={u.key}>
             {u.group && <span className="plan-group">{groupLabel(u.members[0].entry.groupKind ?? 'superset')}, {u.members[0].entry.groupRounds ?? u.members[0].entry.targetSets} rounds</span>}
@@ -535,6 +553,7 @@ function ListSheet(props: Props & { timer: TimerInput; now: string | undefined; 
             ))}
           </li>
         ))}
+        {routineRow('cooldown')}
       </ul>
       <div className="focus-foot">
         <button className={allDone ? 'btn-primary block' : 'btn-secondary block'} onClick={() => { onClose(); props.onFinish(); }}>Finish workout</button>
@@ -544,14 +563,5 @@ function ListSheet(props: Props & { timer: TimerInput; now: string | undefined; 
         </div>
       </div>
     </Sheet>
-  );
-}
-
-function StepMark({ done, now }: { done: boolean; now: boolean }) {
-  return (
-    <span className={`step-mark${done ? ' done' : now ? ' now' : ''}`}>
-      {done && <Icon name="check" size={15} strong />}
-      <span className="visually-hidden">{done ? 'Done: ' : now ? 'Now: ' : ''}</span>
-    </span>
   );
 }

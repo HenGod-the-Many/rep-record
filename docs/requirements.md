@@ -60,8 +60,9 @@ released unless Taylor gives feedback on it ([decision 0009](decisions/0009-acce
 | KF-18 | Log a general calisthenics or kettlebell session by its duration, with ready-made warm-ups | should | 5 | accepted |
 | KF-19 | See how my training splits between strength and cardio | should | 6 | accepted |
 | KF-20 | Mark days I'm sick or resting on purpose; being sick never counts against me, and choosing rest gets recovery suggestions | should | 7 | accepted |
-| KF-21 | Do everyday things without thinking about the app | should | 8 | built |
-| KF-22 | Like looking at the app and using it, in a colour I choose | should | 9 | built |
+| KF-21 | Do everyday things without thinking about the app | should | 8 | accepted |
+| KF-22 | Like looking at the app and using it, in a colour I choose | should | 9 | accepted |
+| KF-23 | Warm up, cool down and stretch for what I train that day, and find any exercise, up to advanced calisthenics | should | 10 | built |
 
 ---
 
@@ -318,19 +319,19 @@ by [user tests](user-tests.md) and by comparing with other workout apps. No spec
 
 | Requirement | Priority | Method | Item | Status | Evidence |
 |---|---|---|---|---|---|
-| R-21.1 From Home, any saved workout or an empty one starts in two taps; an empty one can be kept as a workout afterwards | should | Test | W-31 | built | src/db/usertest.test.ts; e2e/new-user.spec.ts. Not seen on the iPhone |
-| R-21.2 Ticking a set starts a rest timer (off, or 1 to 3 minutes; an exercise can have its own); it can be made longer, shorter or skipped, survives leaving the app, waits for the whole round in a superset, and makes a sound at the end while the app is open | should | Test, Demonstration | W-31 | built | e2e/lifter.spec.ts. The sound was not heard. Not seen on the iPhone |
-| R-21.3 A set that beats every earlier one says so when it is ticked | should | Test | W-31 | built | src/db/usertest.test.ts; e2e/lifter.spec.ts. Not seen on the iPhone |
-| R-21.4 Finish says when planned sets are missing, and then shows time, sets, weight lifted, records and last time | should | Test, Demonstration | W-31 | built | src/db/usertest.test.ts; e2e/new-user.spec.ts. Not seen on the iPhone |
-| R-21.5 A workout can be discarded and a set deleted, each with Undo | should | Test | W-31 | built | src/db/usertest.test.ts; e2e/mistakes.spec.ts. Not seen on the iPhone |
-| R-21.6 An open workout is one tap away from every screen, and still offered the next morning | should | Test | W-31 | built | src/db/usertest.test.ts; e2e/mistakes.spec.ts. Not seen on the iPhone |
-| R-21.7 A workout can be logged for a day gone by; its time is an estimate and leaves averages and pace alone | should | Test | W-31 | built | src/db/usertest.test.ts; e2e/mistakes.spec.ts. Not seen on the iPhone |
-| R-21.8 An exercise can be added to one workout only, and one that doesn't exist can be made on the way | should | Test | W-31 | built | src/db/usertest.test.ts; e2e/lifter.spec.ts, new-user.spec.ts. Not seen on the iPhone |
-| R-21.9 Barbell sets show the plates for each side, for the bar chosen in Settings | should | Test | W-31 | built | src/db/usertest.test.ts; e2e/new-user.spec.ts. Not seen on the iPhone |
-| R-21.10 An impossible weight, rep count or time is refused, and the message shows at the set | should | Test | W-31 | built | src/db/usertest.test.ts; e2e/mistakes.spec.ts. Not seen on the iPhone |
-| R-21.11 Back returns to the place you left; a card that folds never moves the set you are tapping | should | Test | W-31 | built | e2e/lifter.spec.ts (Chromium; Safari holds its place differently). Not seen on the iPhone |
-| R-21.12 Progress shows sets by muscle and every past workout, a chart point can be read by tapping, and all sets can be saved as a spreadsheet | should | Test, Demonstration | W-31 | built | src/db/usertest.test.ts; e2e/looking-back.spec.ts. Not seen on the iPhone |
-| R-21.13 Every screen fits a 320 px phone and 135% text, and passes the automatic WCAG 2.2 AA checks in light and dark | should | Test | W-31 | built | e2e/every-screen.spec.ts. Not seen on the iPhone |
+| R-21.1 From Home, any saved workout or an empty one starts in two taps; an empty one can be kept as a workout afterwards | should | Test | W-31 | accepted | src/db/usertest.test.ts; e2e/new-user.spec.ts. Not seen on the iPhone |
+| R-21.2 Ticking a set starts a rest timer (off, or 30 seconds to 3 minutes; an exercise can have its own); it can be made longer, shorter or skipped, survives leaving the app, waits for the whole round in a superset, and makes a sound at the end while the app is open | should | Test, Demonstration | W-31 | accepted | e2e/lifter.spec.ts. The sound was not heard. Not seen on the iPhone |
+| R-21.3 A set that beats every earlier one says so when it is ticked | should | Test | W-31 | accepted | src/db/usertest.test.ts; e2e/lifter.spec.ts. Not seen on the iPhone |
+| R-21.4 Finish says when planned sets are missing, and then shows time, sets, weight lifted, records and last time | should | Test, Demonstration | W-31 | accepted | src/db/usertest.test.ts; e2e/new-user.spec.ts. Not seen on the iPhone |
+| R-21.5 A workout can be discarded and a set deleted, each with Undo | should | Test | W-31 | accepted | src/db/usertest.test.ts; e2e/mistakes.spec.ts. Not seen on the iPhone |
+| R-21.6 An open workout is one tap away from every screen, and still offered the next morning | should | Test | W-31 | accepted | src/db/usertest.test.ts; e2e/mistakes.spec.ts. Not seen on the iPhone |
+| R-21.7 A workout can be logged for a day gone by; its time is an estimate and leaves averages and pace alone | should | Test | W-31 | accepted | src/db/usertest.test.ts; e2e/mistakes.spec.ts. Not seen on the iPhone |
+| R-21.8 An exercise can be added to one workout only, and one that doesn't exist can be made on the way | should | Test | W-31 | accepted | src/db/usertest.test.ts; e2e/lifter.spec.ts, new-user.spec.ts. Not seen on the iPhone |
+| R-21.9 Barbell sets show the plates for each side, for the bar chosen in Settings | should | Test | W-31 | accepted | src/db/usertest.test.ts; e2e/new-user.spec.ts. Not seen on the iPhone |
+| R-21.10 An impossible weight, rep count or time is refused, and the message shows at the set | should | Test | W-31 | accepted | src/db/usertest.test.ts; e2e/mistakes.spec.ts. Not seen on the iPhone |
+| R-21.11 Back returns to the place you left; a card that folds never moves the set you are tapping | should | Test | W-31 | accepted | e2e/lifter.spec.ts (Chromium; Safari holds its place differently). Not seen on the iPhone |
+| R-21.12 Progress shows sets by muscle and every past workout, a chart point can be read by tapping, and all sets can be saved as a spreadsheet | should | Test, Demonstration | W-31 | accepted | src/db/usertest.test.ts; e2e/looking-back.spec.ts. Not seen on the iPhone |
+| R-21.13 Every screen fits a 320 px phone and 135% text, and passes the automatic WCAG 2.2 AA checks in light and dark | should | Test | W-31 | accepted | e2e/every-screen.spec.ts. Not seen on the iPhone |
 
 ## KF-22 Like looking at the app and using it, in a colour I choose
 
@@ -339,16 +340,35 @@ from mock-ups; the answers are in [decision 0010](decisions/0010-one-colour-one-
 
 | Requirement | Priority | Method | Item | Status | Evidence |
 |---|---|---|---|---|---|
-| R-22.1 Every screen follows the [design system](design/design-system.md) of W-32 (replaces R-16.1) | should | Demonstration | W-32 | built | docs/evidence/w32/. Not seen on the iPhone |
-| R-22.2 Settings offers Lime (the default), Blue, Green, Red and Black; the choice stays, and works in light and dark | should | Test, Demonstration | W-32 | built | src/theme.test.ts; e2e/looking-back.spec.ts |
-| R-22.3 Text and shapes with a meaning are readable in every colour, light and dark (WCAG 2.1 AA) | should | Test | W-32 | built | src/ui/palette.test.ts; e2e/every-screen.spec.ts |
-| R-22.4 A workout shows one set at a time: weight, reps, Done, then the rest with the clock and what comes next | should | Test, Demonstration | W-32 | built | e2e/lifter.spec.ts, new-user.spec.ts |
-| R-22.5 The whole workout is one tap away, and any exercise in it can be done next; every set can still be seen and changed at once | should | Test | W-32 | built | e2e/lifter.spec.ts |
-| R-22.6 Tapping a day on Home or in Calendar shows everything done or planned that day, with what can be done about it | should | Test, Demonstration | W-32 | built | src/db/look.test.ts; e2e/looking-back.spec.ts, mistakes.spec.ts |
-| R-22.7 Notes stand out from everything else, and this week's are on Home | should | Test, Demonstration | W-32 | built | e2e/looking-back.spec.ts |
-| R-22.8 Progress opens on one lift, week by week, and remembers which (R-16.4: minutes, volume and trends moved here from Home) | should | Test, Demonstration | W-32 | built | src/db/look.test.ts; e2e/looking-back.spec.ts |
+| R-22.1 Every screen follows the [design system](design/design-system.md) of W-32 (replaces R-16.1) | should | Demonstration | W-32 | accepted | docs/evidence/w32/. Not seen on the iPhone |
+| R-22.2 Settings offers Lime (the default), Blue, Green, Red and Black; the choice stays, and works in light and dark | should | Test, Demonstration | W-32 | accepted | src/theme.test.ts; e2e/looking-back.spec.ts |
+| R-22.3 Text and shapes with a meaning are readable in every colour, light and dark (WCAG 2.1 AA) | should | Test | W-32 | accepted | src/ui/palette.test.ts; e2e/every-screen.spec.ts |
+| R-22.4 A workout shows one set at a time: weight, reps, Done, then the rest with the clock and what comes next | should | Test, Demonstration | W-32 | accepted | e2e/lifter.spec.ts, new-user.spec.ts |
+| R-22.5 The whole workout is one tap away, and any exercise in it can be done next; every set can still be seen and changed at once | should | Test | W-32 | accepted | e2e/lifter.spec.ts |
+| R-22.6 Tapping a day on Home or in Calendar shows everything done or planned that day, with what can be done about it | should | Test, Demonstration | W-32 | accepted | src/db/look.test.ts; e2e/looking-back.spec.ts, mistakes.spec.ts |
+| R-22.7 Notes stand out from everything else, and this week's are on Home | should | Test, Demonstration | W-32 | accepted | e2e/looking-back.spec.ts |
+| R-22.8 Progress opens on one lift, week by week, and remembers which (R-16.4: minutes, volume and trends moved here from Home) | should | Test, Demonstration | W-32 | accepted | src/db/look.test.ts; e2e/looking-back.spec.ts |
 
 Totals: 31 must, 99 should, 2 could, 1 later.
+
+## KF-23 Warm up, cool down and stretch for what I train that day, and find any exercise
+
+Added 2026-12-26. Taylor: warm-ups "can be different depending on the primary
+focus of the day's exercise… having some preset things would be good", "varied
+and advanced calisthenics, exercises, and stretches", "we should definitely add
+cool downs". No spec; how it works is in [decision 0011](decisions/0011-routines-follow-the-day.md).
+
+| Requirement | Priority | Method | Item | Status | Evidence |
+|---|---|---|---|---|---|
+| R-23.1 A workout starts with a warm-up and ends with a cool-down that fit what it trains, without setting anything up; one can be picked for a workout instead, or none, or changed for today only, or all of it turned off | should | Test, Demonstration | W-33 | built | src/db/routines.test.ts; e2e/warming-up.spec.ts |
+| R-23.2 A warm-up, cool-down or stretching session goes one move at a time: reps have Done; timed moves count down by themselves with time to get ready and to change sides, a sound, pause, skip and back | should | Test, Demonstration | W-33 | built | src/routine.test.ts; e2e/warming-up.spec.ts. The sound was not heard, only checked in code |
+| R-23.3 There are ready-made warm-ups and cool-downs for ten kinds of day, and stretching sessions to do on their own | should | Test | W-33 | built | src/db/routines.test.ts; e2e/warming-up.spec.ts |
+| R-23.4 A routine is put together by picking from a list of moves that say how they go, from any exercise, or in your own words; it can take over a kind of day | should | Test, Demonstration | W-33 | built | e2e/warming-up.spec.ts |
+| R-23.5 A cool-down does not make the workout longer in history, averages and predictions | should | Test | W-33 | built | e2e/warming-up.spec.ts |
+| R-23.6 The app knows 288 exercises with how to do each, its level and equipment, a good part of them bodyweight and advanced; one joins yours when you use it, also while planning or swapping | should | Test, Demonstration | W-33 | built | src/db/library.test.ts; e2e/finding-exercises.spec.ts |
+| R-23.7 Fifteen skills (handstand, muscle-up, front lever, planche, splits and more) go step by step, with what to reach before the next step, and find your place from what you have logged | should | Test, Demonstration | W-33 | built | src/db/library.test.ts; e2e/finding-exercises.spec.ts |
+| R-23.8 The update keeps everything: picked and changed warm-ups stay, no duplicates, older backups restore | must | Test | W-33 | built | src/db/routines.test.ts; update from v0.15.0 rehearsed, see the journal |
+| R-23.9 The backup reminder on Home can be snoozed (until tomorrow, for 3 days or a week) or turned off, and turned on again in Settings | should | Test | W-35 | built | src/db/backup.test.ts; e2e/looking-back.spec.ts |
 
 ## Riskiest assumption
 
@@ -362,7 +382,7 @@ plan needs a backup or sync design. Tested by W-02, right after the skeleton.
 - Accounts, sign-in, multiple users, cloud sync or cloud backup (JSON export is the backup)
 - Reading Apple Health directly, until the W-13 spike shows a way (KF-12)
 - Nutrition or calorie tracking (the calorie tip is shown as text only)
-- Interval timers (the rest timer moved into scope as R-21.2 on 2026-12-23; warm-up routines moved into scope as KF-14 on 2026-11-18; supersets and circuits as KF-15 on 2026-11-24)
+- Interval timers for workouts (timed warm-up, cool-down and stretching moves moved into scope as R-23.2 on 2026-12-26; the rest timer as R-21.2 on 2026-12-23; warm-up routines moved into scope as KF-14 on 2026-11-18; supersets and circuits as KF-15 on 2026-11-24)
 - Android-specific testing (it should work, but only iPhone is checked)
 
 ## Assumptions to confirm

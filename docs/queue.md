@@ -21,9 +21,10 @@ these, then delete each line.
   `fix/gear-and-tabbar` (#78), `fix/prefill-after-failure` (#76).
   `git push origin --delete <branch>` for each; check first that no open pull
   request uses it.
-- **Push the `v0.14.0` tag** (cloud sessions may not push tags). The release
-  merge is `9ccf167` on `main` ("Release v0.14.0 (#104)"):
-  `git fetch origin && git tag -a v0.14.0 -m "W-30 sick and rest days; accepted-unless-feedback (decision 0009)" 9ccf167 && git push origin v0.14.0`.
+- **Push the `v0.14.0` and `v0.15.0` tags** (cloud sessions may not push tags).
+  The release merges on `main` are `9ccf167` (#104) and `75487b1` (#109):
+  `git fetch origin && git tag -a v0.14.0 -m "W-30 sick and rest days; accepted-unless-feedback (decision 0009)" 9ccf167 && git push origin v0.14.0`, then
+  `git tag -a v0.15.0 -m "New look, one set at a time, colour choice, rest timer and everyday workout features" 75487b1 && git push origin v0.15.0`.
 - **Turn on the commit hook on the PC** if it isn't:
   `git config core.hooksPath` should print `.githooks`; if not, run
   `git config core.hooksPath .githooks` (Taylor OK'd this 2026-12-17).
@@ -72,24 +73,41 @@ these, then delete each line.
 | 23e | W-28 | Progression advice v2: quiet unless there is something to do, NSCA 2-for-2 and RPE rules, stall reset, Conservative / Standard / Aggressive setting | R-06.9–R-06.12 (new), R-06.5–R-06.7 (changed) | [W-28](specs/W-28-progression-v2.md) | W-21 | no | Accepted | From Taylor's request 2026-12-14 and the [adversarial review](reviews/2026-12-14-progression-and-balance.md). Spec approved by Taylor 2026-12-14 ("Yes, build W-28"). Built 2026-12-14 |
 | 23f | W-29 | Balance v2: cardio as moderate-equivalent minutes against 150 a week, strength days against 2, activity types | not yet | not yet (outline in the review) | W-23 | yes | Not ready | Proposed in the 2026-12-14 review; needs Taylor's yes before a spec |
 | 24 | W-30 | Sick and rest days: mark any date sick or resting; sick days never count against you, rest days get recovery suggestions | KF-20, R-20.1–R-20.6 | [W-30](specs/W-30-sick-and-rest-days.md) | W-09 | yes | Accepted | Asked by Taylor 2026-12-17 with four answers (in the spec). Spec approved by Taylor 2026-12-17 with the six defaults ("Agree with all your decisions"). Built 2026-12-17; released as v0.14.0 on Taylor's OK (#104) |
-| 25 | W-31 | User tests of the whole app, the problems they found, and what people expect of a workout app: rest timer, records as they happen, summary, start on the spot, plates, log a past day, undo, spreadsheet export | KF-21, R-21.1–R-21.13 | none: Taylor asked for it directly; the list is in [user-tests.md](user-tests.md) | W-30 | no | Merged into dev, not released | Asked by Taylor 2026-12-23 ("do a full use test of the entire app… fix any bugs… use whatever industry standard ui and app features"). Built 2026-12-23. Brings the rest timer, once out of scope, into the app |
-| 26 | W-32 | A new look: lime by default with five colours to choose from, weight plates, one set at a time, every screen redrawn | KF-22, R-22.1–R-22.8 | none: chosen by Taylor from mock-ups; [design system](design/design-system.md), decision [0010](decisions/0010-one-colour-one-set-at-a-time.md) | W-31 | no | Awaiting owner | Asked by Taylor 2026-12-25 ("I don't love the look and feel"); mock-ups approved 2026-12-26 ("Yes build it"). Built 2026-12-26 |
+| 25 | W-31 | User tests of the whole app, the problems they found, and what people expect of a workout app: rest timer, records as they happen, summary, start on the spot, plates, log a past day, undo, spreadsheet export | KF-21, R-21.1–R-21.13 | none: Taylor asked for it directly; the list is in [user-tests.md](user-tests.md) | W-30 | no | Accepted | Asked by Taylor 2026-12-23 ("do a full use test of the entire app… fix any bugs… use whatever industry standard ui and app features"). Built 2026-12-23. Brings the rest timer, once out of scope, into the app |
+| 26 | W-32 | A new look: lime by default with five colours to choose from, weight plates, one set at a time, every screen redrawn | KF-22, R-22.1–R-22.8 | none: chosen by Taylor from mock-ups; [design system](design/design-system.md), decision [0010](decisions/0010-one-colour-one-set-at-a-time.md) | W-31 | no | Accepted | Asked by Taylor 2026-12-25 ("I don't love the look and feel"); mock-ups approved 2026-12-26 ("Yes build it"). Built 2026-12-26 |
+| 27 | W-33 | Warm-ups and cool-downs that fit the day, one move at a time; stretching sessions; a list of moves to pick from; 288 exercises and 15 skills step by step | KF-23, R-23.1–R-23.8 | none: Taylor asked for it directly; decision [0011](decisions/0011-routines-follow-the-day.md) | W-32 | no | Awaiting owner | Asked by Taylor 2026-12-26 (after v0.15.0). Built 2026-12-26 on `claude/gallant-newton-5hm6bi`; Taylor sees it before a pull request |
+| 28 | W-35 | Snooze the backup reminder or turn it off; rest timer from 30 seconds | R-23.9, R-21.2 | none: Taylor asked for it directly | W-33 | no | Awaiting owner | Asked by Taylor 2026-12-26, to go out with W-33 |
+| 29 | W-34 | Rework the Progress page | not yet | not yet | W-33 | no | Not ready | **The next major focus** (Taylor, 2026-12-26: "the progress page is wildly unoptimized and should be the major focus of work after we improve warm ups and exercises"). Start by finding out what Taylor wants to see there, with mock-ups, as in W-32 |
 | 23 | W-24 | Recommendations: weak spots and improvements from the logs, short user surveys and other inputs | not yet | not yet | W-21, W-23 | no | Not ready | Pocketed by Taylor 2026-11-25 for later. Rules-based first; no backend, so no cloud AI unless Taylor decides otherwise |
 
 ## Delivered
 
+### W-35: backup reminder and short rests
+
+- Delivered in: with W-33
+- Result: the reminder on Home has Snooze: tomorrow, 3 days, a week, or never. "Remind me to back up" is a switch in Settings, Backup. The rest timer goes down to 30 seconds, for everything or one exercise
+- Evidence: src/db/backup.test.ts; e2e/looking-back.spec.ts, lifter.spec.ts
+
+### W-33: warm-ups, cool-downs, stretches and the exercise library
+
+- Delivered in: not yet; on `claude/gallant-newton-5hm6bi`, waiting for Taylor to see it
+- Result: every workout starts with a warm-up and ends with a cool-down that fit what it trains (push, pull, legs, upper body, whole body, calisthenics, skills, kettlebell, cardio). One move at a time, timed ones by themselves. 28 ready-made routines, 8 of them stretching sessions; 189 moves to pick from. 288 exercises with how-tos, 65 of them advanced; 15 skills step by step
+- Evidence: `npm run check` 580 tests; `npm run e2e` 69 user tests; pictures in `docs/evidence/w33/`
+- Not verified: on the iPhone, above all the sounds; the exercise content was written from general knowledge and search summaries (coaches' own pages can't be opened from a cloud session) and nobody qualified has read it. No independent review
+- Later, with Taylor: add the warm-ups Taylor actually does
+
 ### W-32: the new look
 
-- Delivered in: branch `claude/gallant-newton-5hm6bi`; no pull request yet, waiting for Taylor to see it
+- Delivered in: [#108](https://github.com/HenGod-the-Many/rep-record/pull/108) to `dev`; released as v0.15.0 when Taylor said "Send it to my phone" (#109, deployed 2026-12-26)
 - Result: every screen redrawn to the mock-ups Taylor approved. Colour choice in Settings (Lime, Blue, Green, Red, Black). A workout opens one set at a time, with the rest clock on the plate; Full list jumps anywhere. Tapping a day on Home opens all of it. Progress starts with one lift, week by week, and remembers which
 - Moved: minutes, volume and trends from Home to Progress; body measurements to their own page in Settings; "New ..." boxes behind the round +
 - Evidence: `npm run check` 534 tests; `npm run e2e` 58 user tests; pictures in `docs/evidence/w32/`
-- Not verified: on the iPhone. The main screens were looked at in Safari's engine; all the user tests run there only on GitHub, with the pull request. No independent review
+- All 58 user tests also pass in WebKit, on GitHub (#108). Not verified: on the iPhone. No independent review
 - Your calls: (a) the first tab still says Home, the mock-up said Today; (b) the app icon is still the blue dumbbell
 
 ### W-31: user tests and everyday workout features
 
-- Delivered in: [#107](https://github.com/HenGod-the-Many/rep-record/pull/107), merged into `dev` 2026-12-25; not released
+- Delivered in: [#107](https://github.com/HenGod-the-Many/rep-record/pull/107), merged into `dev` 2026-12-25; released as v0.15.0 (#109)
 - Result: the 24 problems in [user-tests.md](user-tests.md) are fixed; new: rest timer, "New record" on the set, a summary after Finish, Start a workout from Home (saved or empty), plates for each side, set-up note and rest per exercise, exercises added to one workout, logging a day gone by, Discard and Undo, a bar back to an open workout, screen kept on, muscle filter and Create in the picker, sets by muscle, All workouts, readable chart points, CSV export
 - Evidence: `npm run check` 501 tests; `npm run e2e` 33 user tests; screenshots in `docs/evidence/w31/`
 - Not verified: on the iPhone (the short list is in user-tests.md); no independent review

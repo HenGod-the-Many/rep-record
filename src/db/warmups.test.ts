@@ -9,11 +9,12 @@ import {
   removeMove,
   renameWarmup,
   reorderMove,
-  setPlanWarmup,
-  toggleWarmupMove,
+  setPlanRoutine,
   updateMove,
 } from './warmups';
 import { startOrResume } from './logging';
+import { pickedFor, toggleMove } from './routines';
+import { PRESET_ROUTINES } from './routineData';
 import { duplicatePlan } from './plans';
 import { makeDateCopy, saveCopyAsNewPlan, updatePlanEverywhere } from './reschedule';
 import { addWorkoutToDate } from './schedule';
@@ -24,8 +25,9 @@ import { exerciseId, freshDb, planId } from '../test/helpers';
 
 const reps = (name: string, n: number) => ({ name, reps: n, seconds: null });
 const secs = (name: string, n: number) => ({ name, reps: null, seconds: n });
-// A new install has these two warm-ups (W-27).
-const BUILT_IN = ['Calisthenics warm-up', 'Kettlebell warm-up'];
+// A new install has these (W-27, W-33).
+const READY = new Set(PRESET_ROUTINES.map((p) => p.id));
+const made = async (db: WorkoutDB) => (await listWarmups(db)).filter((w) => !READY.has(w.id)).map((w) => w.name);
 const mine = async (db: WorkoutDB, id: string) => (await listWarmups(db)).find((w) => w.id === id);
 
 async function pushWithWarmup(db: WorkoutDB) {
@@ -33,7 +35,7 @@ async function pushWithWarmup(db: WorkoutDB) {
   await addMove(db, w, reps('Arm circles', 10));
   await addMove(db, w, secs('Jump rope', 120));
   const push = await planId(db, 'Push');
-  await setPlanWarmup(db, push, w);
+  await setPlanRoutine(db, push, 'warmup', w);
   return { w, push };
 }
 
@@ -49,7 +51,7 @@ describe('building routines (R-14.1)', () => {
     await removeMove(db, w, 2);
     await renameWarmup(db, w, 'Leg day prep');
     const got = await mine(db, w);
-    expect(got).toEqual({ id: w, name: 'Leg day prep', moves: [reps('Leg swings', 12), reps('Bodyweight squats', 15)] });
+    expect(got).toEqual({ id: w, name: 'Leg day prep', kind: 'warmup', moves: [reps('Leg swings', 12), reps('Bodyweight squats', 15)] });
   });
 
   it('refuses a move without a name, with both or neither of reps and time, or with 0', async () => {
@@ -68,7 +70,7 @@ describe('building routines (R-14.1)', () => {
     await createWarmup(db, 'Upper');
     await createWarmup(db, 'arm day');
     await createWarmup(db, 'Legs');
-    expect((await listWarmups(db)).map((w) => w.name)).toEqual(['arm day', ...BUILT_IN, 'Legs', 'Upper']);
+    expect(await made(db)).toEqual(['arm day', 'Legs', 'Upper']);
   });
 
   it('reordering past either end does nothing', async () => {
@@ -94,11 +96,12 @@ describe('attaching to plans (R-14.2)', () => {
   it('one routine on many plans; deleting it detaches it after naming the plans', async () => {
     const db = await freshDb();
     const { w, push } = await pushWithWarmup(db);
-    await setPlanWarmup(db, await planId(db, 'Pull'), w);
+    await setPlanRoutine(db, await planId(db, 'Pull'), 'warmup', w);
     expect(await plansUsingWarmup(db, w)).toEqual(['Pull', 'Push']);
     await deleteWarmup(db, w);
-    expect((await db.plans.get(push))?.warmupId).toBeNull();
-    expect((await listWarmups(db)).map((x) => x.name)).toEqual(BUILT_IN);
+    // Back to the one that fits (W-33).
+    expect((await db.plans.get(push))?.warmupId).toBeUndefined();
+    expect(await made(db)).toEqual([]);
   });
 
   it('duplicate, a one-date edit, save as a new plan, and update everywhere all keep the warm-up', async () => {
@@ -109,7 +112,7 @@ describe('attaching to plans (R-14.2)', () => {
 
     await addWorkoutToDate(db, '2026-11-20', push, 'morning');
     const copy = await makeDateCopy(db, '2026-11-20', 0);
-    expect((await db.plans.get(copy))?.warmupId).toBe(w);
+    expect(await pickedFor(db, (await db.plans.get(copy))!, 'warmup')).toBe(w);
     await saveCopyAsNewPlan(db, copy, 'Push B');
     expect((await db.plans.get(copy))?.warmupId).toBe(w);
 
@@ -117,7 +120,7 @@ describe('attaching to plans (R-14.2)', () => {
     await addWorkoutToDate(db, '2026-11-21', push, 'morning');
     const copy2 = await makeDateCopy(db, '2026-11-21', 0);
     const other = await createWarmup(db, 'Short');
-    await setPlanWarmup(db, copy2, other);
+    await setPlanRoutine(db, copy2, 'warmup', other);
     await updatePlanEverywhere(db, copy2);
     expect((await db.plans.get(push))?.warmupId).toBe(other);
 
@@ -136,10 +139,10 @@ describe('in the workout (R-14.2)', () => {
     const { push } = await pushWithWarmup(db);
     const s = await startOrResume(db, { date: '2026-11-20', planId: push, time: 'morning' });
     expect((await db.sessions.get(s))?.warmupMoves).toEqual([reps('Arm circles', 10), secs('Jump rope', 120)]);
-    await toggleWarmupMove(db, s, 1);
-    await toggleWarmupMove(db, s, 0);
+    await toggleMove(db, s, 'warmup', 1);
+    await toggleMove(db, s, 'warmup', 0);
     expect((await db.sessions.get(s))?.warmupChecked).toEqual([0, 1]);
-    await toggleWarmupMove(db, s, 0);
+    await toggleMove(db, s, 'warmup', 0);
     expect((await db.sessions.get(s))?.warmupChecked).toEqual([1]);
   });
 
@@ -152,9 +155,11 @@ describe('in the workout (R-14.2)', () => {
     expect((await db.sessions.get(s))?.warmupMoves).toHaveLength(2);
   });
 
-  it('a plan with no warm-up starts with none', async () => {
+  it('a plan set to no warm-up starts with none', async () => {
     const db = await freshDb();
-    const s = await startOrResume(db, { date: '2026-11-20', planId: await planId(db, 'Pull'), time: 'morning' });
+    const pull = await planId(db, 'Pull');
+    await setPlanRoutine(db, pull, 'warmup', null);
+    const s = await startOrResume(db, { date: '2026-11-20', planId: pull, time: 'morning' });
     expect((await db.sessions.get(s))?.warmupMoves).toEqual([]);
   });
 
@@ -162,7 +167,7 @@ describe('in the workout (R-14.2)', () => {
     const db = await freshDb();
     const { push } = await pushWithWarmup(db);
     const s = await startOrResume(db, { date: '2026-11-20', planId: push, time: 'morning' });
-    await toggleWarmupMove(db, s, 0);
+    await toggleMove(db, s, 'warmup', 0);
     expect(await exerciseHistory(db, await exerciseId(db, 'Bench press'))).toEqual([]);
     expect(await db.setLogs.count()).toBe(0);
   });
@@ -173,7 +178,7 @@ describe('backup', () => {
     const db = await freshDb();
     const { w, push } = await pushWithWarmup(db);
     const s = await startOrResume(db, { date: '2026-11-20', planId: push, time: 'morning' });
-    await toggleWarmupMove(db, s, 1);
+    await toggleMove(db, s, 'warmup', 1);
     const file = JSON.stringify(await exportData(db));
     const other = await freshDb({ seed: false });
     await restoreBackup(other, readBackup(file, other.verno).backup);
