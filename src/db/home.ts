@@ -1,21 +1,14 @@
-import type { Exercise, Session, SetLog, WorkoutDB } from './db';
+import type { Session, SetLog, WorkoutDB } from './db';
 import { addDays, weekDates } from './dates';
 import { dayKindsBetween } from './journal';
 import { getWeekStart, resolveRange } from './schedule';
-import { liftingTotals, recentPrs, weekRange, type PrEvent } from './stats';
+import { recentPrs, weekRange, type PrEvent } from './stats';
 import { countedMs } from './timing';
 
 /**
  * The Home screen's numbers (W-20, R-16.4). Definitions are in the W-20 spec.
  * "This week" follows the first-day-of-week setting.
  */
-
-/** Exercises that set a new record (heaviest weight or best estimated 1-rep max) this week, each counted once. */
-export async function weekPrCount(db: WorkoutDB, today: string): Promise<number> {
-  const { from, to } = await weekRange(db, today);
-  const events = await recentPrs(db, Number.POSITIVE_INFINITY);
-  return new Set(events.filter((e) => e.date >= from && e.date <= to).map((e) => e.exerciseId)).size;
-}
 
 /** Seconds of logged activities per workout. */
 async function activitySecondsBySession(db: WorkoutDB, sessions: Session[]): Promise<Map<string, number>> {
@@ -50,16 +43,6 @@ export async function countedBySession(db: WorkoutDB, sessions: Session[]): Prom
   return out;
 }
 
-/** Minutes exercised this week: the timed duration of each workout (R-17.5). */
-export async function minutesExercised(db: WorkoutDB, today: string): Promise<number> {
-  const { from, to } = await weekRange(db, today);
-  const sessions = await db.sessions.where('date').between(from, to, true, true).toArray();
-  const counted = await countedBySession(db, sessions);
-  let ms = 0;
-  for (const s of sessions) ms += counted.get(s.id) ?? 0;
-  return Math.round(ms / 60_000);
-}
-
 /**
  * Weeks in a row, ending this week or last week, with at least one finished
  * workout or a logged activity. A week with a sick day up to today and nothing
@@ -85,33 +68,6 @@ export async function weekStreak(db: WorkoutDB, today: string): Promise<number> 
   return n;
 }
 
-export interface WeeklyVolume {
-  volumeLb: number;
-  /** The whole of last week. */
-  lastWeekLb: number;
-  /** Change against last week up to `upTo`'s weekday; null when there is nothing to compare yet. */
-  changePct: number | null;
-  /** The day compared up to: today once you have lifted today, else yesterday. Null at the end of the week, or with no comparison. */
-  upTo: string | null;
-}
-
-/**
- * This week's lifting volume (pounds) against last week's. Like for like
- * (W-31): last week counts only up to the same weekday, so a Monday morning
- * doesn't read as 100% down on a full week.
- */
-export async function weeklyVolume(db: WorkoutDB, today: string): Promise<WeeklyVolume> {
-  const { from, to } = await weekRange(db, today);
-  const volumeLb = (await liftingTotals(db, from, to)).volumeLb;
-  const lastWeekLb = (await liftingTotals(db, addDays(from, -7), addDays(to, -7))).volumeLb;
-  if (volumeLb === 0) return { volumeLb, lastWeekLb, changePct: null, upTo: null };
-  const liftedToday = (await liftingTotals(db, today, today)).volumeLb > 0;
-  const cut = liftedToday || today === from ? today : addDays(today, -1);
-  const byThen = (await liftingTotals(db, addDays(from, -7), addDays(cut, -7))).volumeLb;
-  const changePct = byThen > 0 ? Math.round(((volumeLb - byThen) / byThen) * 100) : null;
-  return { volumeLb, lastWeekLb, changePct, upTo: changePct === null || cut === to ? null : cut };
-}
-
 /**
  * Workouts finished this week out of workouts scheduled this week (programs
  * and one-date changes); null if none scheduled. A sick day's planned
@@ -130,7 +86,7 @@ export async function planAdherence(db: WorkoutDB, today: string): Promise<{ don
   return { done: finished.length, scheduled };
 }
 
-// ---------- Progress: this week in detail (slice 4) ----------
+// ---------- every workout ----------
 
 export interface WeekWorkout {
   sessionId: string;
@@ -171,20 +127,6 @@ const weekWorkout = (s: Session, ms: number): WeekWorkout => ({
   loggedLater: !!s.loggedLater,
 });
 
-/**
- * This week's workouts that count toward minutes exercised (any with a timed
- * duration), newest first. The minutes add up to minutesExercised.
- */
-export async function weekWorkouts(db: WorkoutDB, today: string): Promise<WeekWorkout[]> {
-  const { from, to } = await weekRange(db, today);
-  const all = await db.sessions.where('date').between(from, to, true, true).toArray();
-  const counted = await countedBySession(db, all);
-  return all
-    .filter((s) => (counted.get(s.id) ?? 0) > 0)
-    .sort((a, b) => (a.date === b.date ? b.startedAt - a.startedAt : a.date < b.date ? 1 : -1))
-    .map((s) => weekWorkout(s, counted.get(s.id) ?? 0));
-}
-
 /** This week's new records, one per exercise (the heaviest-weight record when it set both), newest first. */
 export async function weekPrs(db: WorkoutDB, today: string): Promise<PrEvent[]> {
   const { from, to } = await weekRange(db, today);
@@ -217,32 +159,4 @@ export async function recentExercises(db: WorkoutDB, limit: number): Promise<Rec
     .sort(([, a], [, b]) => (a < b ? 1 : a > b ? -1 : 0))
     .slice(0, limit)
     .map(([exerciseId, lastDate]) => ({ exerciseId, name: known.get(exerciseId)!.name, lastDate }));
-}
-
-/** Workouts with an exercise that make it a regular one. */
-const REGULAR = 3;
-
-/**
- * The exercises worth following on Progress (W-32): weights first, the ones done
- * regularly since `from` before the rest, heaviest first. Activities have
- * nothing to add weight to, so they are left out.
- */
-export async function mainLifts(db: WorkoutDB, from: string, limit: number): Promise<Pick<Exercise, 'id' | 'name' | 'kind'>[]> {
-  const dates = new Map((await db.sessions.toArray()).map((s) => [s.id, s.date]));
-  const seen = new Map<string, { workouts: Set<string>; bestLb: number }>();
-  for (const l of await db.setLogs.toArray()) {
-    const date = dates.get(l.sessionId);
-    if (!date) continue;
-    const e = seen.get(l.exerciseId) ?? { workouts: new Set<string>(), bestLb: 0 };
-    if (date >= from) e.workouts.add(l.sessionId);
-    e.bestLb = Math.max(e.bestLb, ...l.parts.map((p) => p.weightLb ?? 0));
-    seen.set(l.exerciseId, e);
-  }
-  const at = (x: Exercise) => seen.get(x.id)!;
-  const regular = (x: Exercise) => Number(at(x).workouts.size >= REGULAR);
-  return (await db.exercises.toArray())
-    .filter((x) => seen.has(x.id) && x.kind !== 'activity')
-    .sort((a, b) => Number(b.kind === 'weight') - Number(a.kind === 'weight') || regular(b) - regular(a) || at(b).bestLb - at(a).bestLb || at(b).workouts.size - at(a).workouts.size || a.name.localeCompare(b.name))
-    .slice(0, limit)
-    .map(({ id, name, kind }) => ({ id, name, kind }));
 }

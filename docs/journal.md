@@ -2,6 +2,41 @@
 
 Newest first.
 
+## 2026-12-26 (last): W-37, three things only the iPhone shows
+
+- **Taylor,** with a screenshot: a program slides sideways, and the top words look blurred. The screenshot also showed tabs without their words.
+- **Causes:** date boxes 40 px wider than their room on an iPhone; iOS 26's own blur at the top of home-screen apps; and the page being drawn only down to 894 of 956 pt, which cut off the tab words since v0.11.1 (that fix trusted `100lvh`, but nothing below the short page gets painted). Measured on the screenshot; the rest from other developers' reports, since the WebKit bug pages can't be opened from here.
+- **Not done on purpose:** the other cure is a different status-bar style, but an iPhone reads that only when the app is added to the home screen. Taking the app off the home screen deletes its data, so that needs a backup and a restore. The style stays as it is.
+- **Tests:** `e2e/iphone.spec.ts` pretends to have a notch, a short page and an iPhone's date boxes. No test had a notch before, which also hid a bar in the wrong place on the new Progress.
+- **Checks:** 604 unit tests, 88 user tests. Not seen on the iPhone. Not released.
+
+## 2026-12-26 (later still): W-34 built
+
+- **Taylor picked** the overview and one graph for the lifts, wants to see the navigation built, and has no ring, watch or smart scale: "I'm relying on you to find reference and screenshots online".
+- **Built:** Progress as an overview with four pages; the last 7 days against your own usual instead of "this week" ([decision 0012](decisions/0012-progress-against-your-own-usual.md)); the round + on every tab, for any day. No database change.
+- **References:** Oura, Apple Vitals and Eight Sleep pages with screenshots are blocked from a cloud session; written descriptions only, in `docs/design/progress-options/`. They matter for health data, which is for later.
+- **Found on the way:** buttons announced differently from what they show (three on Progress, one on Home since v0.15.0), "7 of 4 workouts done", a mostly blank "1 year" with three months of data, a sick day counted as a rest day. All fixed, with tests.
+- **Speed:** with two years of data (10,500 sets) the first opening takes about a second in the test browser; going back to it about 0.03 seconds.
+- **Checks:** 604 unit tests, 83 user tests. Not seen on the iPhone. Not released: waiting for Taylor's word.
+
+## 2026-12-26 (late): W-34, Progress drawn three ways
+
+- **Taylor:** records look random, body weight is too far down, lifting could be denser, navigation is clunky, nothing for cardio. Asked for a look at other apps and measures, health data later, and pictures.
+- **Done:** measured today's page, read up on other apps and measures, drew three layouts, three ways to show several lifts, the pages behind the first layout, an Add button, and health data. All in `docs/design/progress-options/`. Nothing built.
+- **Claude's pick:** the overview with four pages, and one graph in percent. Waiting for Taylor.
+
+## 2026-12-26 (night, last): W-36, sick days in the past
+
+- **Taylor:** "I can't go back and add sick days in the past." True since v0.15.0: the redesign left the button on today only, and no test covered another day. Back on every day, with a test. For "a future release", so not released.
+
+## 2026-12-26 (night): v0.16.0 released
+
+- On Taylor's "Please send the latest to my phone": #110 into `dev`, release PR #111 into `main` (merge commit `937701b`). The Pages deploy run 51908871271 succeeded. This session can't open the live site, so it wasn't checked there.
+- Contains W-33 and W-35, both Accepted under decision 0009. The released files are exactly the ones tested on #110: 580 unit tests, 69 user tests in Chromium and in WebKit.
+- **Update rehearsed again** with the final build, from v0.15.0: every set and workout came through.
+- **Tag `v0.16.0` not on GitHub**, the same proxy limit as before; in the queue's housekeeping list.
+- **Next, from Taylor:** the Progress page (W-34), and Taylor's own warm-ups when they send them.
+
 ## 2026-12-26 (night, later): W-35, and the go for v0.16.0
 
 - **Taylor on W-33:** "I like the addition of skills!" The short how-tos are "okay for now"; small body pictures are on the ideas list.

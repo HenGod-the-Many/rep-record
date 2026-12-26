@@ -3,11 +3,8 @@ import type { SetLog, SetPart, WorkoutDB } from './db';
 import { addDays } from './dates';
 import { dayInfo, daysInShort, shortName } from './dayInfo';
 import { setsLine } from './did';
-import { chartPoints, exerciseHistory, weeklyBest } from './history';
-import { mainLifts } from './home';
 import { saveDayNote, setDayKind } from './journal';
 import { finishSession, logSet, startOrResume } from './logging';
-import { logActivity } from './activities';
 import { platesFor, platesText } from './prefs';
 import { addWorkoutToDate, listSplits, programWorkouts, scheduleSplit } from './schedule';
 import { bestWeights } from './stats';
@@ -102,30 +99,6 @@ describe('a week in short', () => {
 
   it('takes the first word of a name', () => {
     expect(['Push', 'Legs & Abs', 'Chest, Back, Arms', '& more'].map(shortName)).toEqual(['Push', 'Legs', 'Chest', '& more']);
-  });
-});
-
-describe('Progress: one lift, week by week', () => {
-  it('takes the best of each week, and leaves a week without one empty', async () => {
-    const db = await freshDb();
-    await train(db, '2026-11-02', [['Bench press', W(165, 8)]]);
-    await train(db, '2026-11-04', [['Bench press', W(170, 5)]]);
-    await train(db, '2026-11-18', [['Bench press', W(175, 5)], ['Bench press', W(155, 9)]]);
-    const points = chartPoints(await exerciseHistory(db, await exerciseId(db, 'Bench press')), 'weight');
-    expect(weeklyBest(points, ['2026-11-02', '2026-11-09', '2026-11-16'])).toEqual([170, null, 175]);
-    expect(weeklyBest([], ['2026-11-16'])).toEqual([null]);
-  });
-
-  it('offers the heavy lifts done regularly first, then the rest, and no activities', async () => {
-    const db = await freshDb();
-    for (const back of [21, 14, 7]) await train(db, addDays(TODAY, -back), [['Bench press', W(175, 8)], ['Dumbbell lateral raise', W(20, 12)]]);
-    await train(db, addDays(TODAY, -6), [['Leg press', W(400, 8)], ['Back extension', W(null, 20)]], { plan: 'Legs & Abs' });
-    const s = await train(db, addDays(TODAY, -5), [], { plan: 'Pull', finish: false });
-    await logActivity(db, { sessionId: s, exerciseId: await exerciseId(db, 'Run'), planExerciseId: null, seconds: 1800, distanceMi: 3 });
-    const names = (await mainLifts(db, addDays(TODAY, -84), 10)).map((x) => x.name);
-    expect(names).toEqual(['Bench press', 'Dumbbell lateral raise', 'Leg press', 'Back extension']);
-    expect(await mainLifts(db, addDays(TODAY, -84), 1)).toHaveLength(1);
-    expect(await mainLifts(await freshDb(), TODAY, 5)).toEqual([]);
   });
 });
 

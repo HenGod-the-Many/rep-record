@@ -44,7 +44,7 @@ function measure(): string[] {
     `screen ${screen.width} x ${screen.height}, ratio ${window.devicePixelRatio}`,
     `inner ${window.innerWidth} x ${window.innerHeight}, outer ${window.outerHeight}`,
     `visual viewport ${vv ? `${Math.round(vv.height)} (top ${Math.round(vv.offsetTop)})` : 'none'}`,
-    `document ${document.documentElement.clientHeight}`,
+    `document ${document.documentElement.clientHeight}, page ${document.documentElement.scrollHeight} (scrolled ${Math.round(window.scrollY)})`,
     `100vh ${heightOf('100vh')}, 100lvh ${heightOf('100lvh')}, 100dvh ${heightOf('100dvh')}, 100svh ${heightOf('100svh')}`,
     `inset top ${ins.top}, bottom ${ins.bottom}`,
     `app ${rect('.app')}`,

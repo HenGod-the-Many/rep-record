@@ -6,6 +6,7 @@ import { workoutLog, type PastWorkout } from '../db/home';
 import { navigate } from '../router';
 import { ListRow, TextButton } from '../ui/components';
 import { Header } from './common';
+import { lastProgressPath } from './progressPages';
 
 const PAGE = 60;
 
@@ -22,7 +23,7 @@ export function WorkoutLog() {
   const count = (m: string) => (all ?? []).filter((w) => w.date.startsWith(m)).length;
   return (
     <div className="screen">
-      <Header title="All workouts" back="/body" />
+      <Header title="All workouts" back={lastProgressPath()} />
       {all?.length === 0 && <p className="banner">Workouts appear here once you finish one.</p>}
       {months.map(([m, list]) => (
         <section key={m} className="progress-section">

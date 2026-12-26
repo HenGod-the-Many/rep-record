@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Metric, type MetricEntry } from '../db/db';
 import {
@@ -9,7 +9,6 @@ import {
   entriesFor,
   entryOn,
   formatMetric,
-  latestEntry,
   listMetrics,
   listPhotos,
   parseShown,
@@ -17,111 +16,16 @@ import {
   rollingAverage,
   saveEntry,
   setMetricEnabled,
-  shownMetrics,
   toShown,
   unitLabel,
   updateEntry,
 } from '../db/body';
-import { formatDate, todayLocal, weekdayLong } from '../db/dates';
+import { formatDate, todayLocal } from '../db/dates';
 import { getUnit, type Unit } from '../db/units';
-import { arrivedBy, navigate } from '../router';
-import { attempt, ErrorText, Header, RenameField } from './common';
-import { LargeTitle, ListRow, SecondaryButton, TextButton } from '../ui/components';
-import { weekWorkouts } from '../db/home';
-import { bodyweightCard } from '../db/stats';
-import { useToday } from '../useToday';
-import { toDisplay } from '../db/units';
-import { WeightSheet } from './Home';
-import { LIFT_WEEKS, LiftCard } from './LiftCard';
-import { bodyweightText, useWeekNumbers, whole } from './WeekNumbers';
-import { LineChart } from './LineChart';
-import { StatsCards } from './Stats';
 import { confirmSheet } from '../ui/overlays';
-import { BalanceSection } from './Balance';
-
-// ---------- Progress tab ----------
-
-/**
- * Progress (W-32, R-16.6): how one lift is going, the numbers you chose, this
- * week, strength against cardio, and your body. Home's numbers open here at the
- * matching part (?focus=records|workouts|trends).
- */
-export function BodyList({ focus }: { focus?: string | null }) {
-  const today = useToday();
-  const week = useWeekNumbers(today);
-  const data = useLiveQuery(async () => {
-    const [metrics, unit, all] = await Promise.all([shownMetrics(db), getUnit(db), listMetrics(db)]);
-    const latest = await Promise.all(metrics.map((m) => latestEntry(db, m.id))); // one indexed read each
-    const photosOn = all.find((m) => m.id === 'photos')?.enabled ?? false;
-    const photoCount = photosOn ? await db.photos.count() : 0;
-    return { metrics, latest, unit, photosOn, photoCount, bodyweight: await bodyweightCard(db), workouts: await weekWorkouts(db, today) };
-  }, [today]);
-  const [weighing, setWeighing] = useState(false);
-  const ready = !!data && !!week;
-  useEffect(() => {
-    // Coming back reopens Progress where it was left instead.
-    if (ready && focus && arrivedBy() === 'new') document.getElementById(`progress-${focus}`)?.scrollIntoView({ block: 'start' });
-  }, [ready, focus]);
-
-  const title = <LargeTitle context={`The last ${LIFT_WEEKS} weeks`} title="Progress" />;
-  if (!data || !week) return <div className="screen">{title}</div>;
-  const { volume } = week;
-  const weight = (lb: number) => `${whole(toDisplay(lb, data.unit))} ${data.unit}`;
-
-  return (
-    <div className="screen">
-      {title}
-      <LiftCard today={today} />
-      <StatsCards records={focus === 'records'} />
-
-      <section id="progress-workouts" className="progress-section">
-        <h2 className="ui-section-label">This week</h2>
-        {data.workouts.map((w) => (
-          <ListRow key={w.sessionId} title={w.name} caption={`${formatDate(w.date)}${w.finished ? '' : ', not finished'}${w.byHand ? ', time set by hand' : w.loggedLater ? ', time estimated' : ''}`} value={`${w.minutes} min`} onClick={() => navigate(`/log/${w.sessionId}?back=${encodeURIComponent('/body?focus=workouts')}`)} />
-        ))}
-        <div id="progress-trends">
-          <ListRow quiet title="Workouts done" value={week.adherence ? `${week.adherence.done} of ${week.adherence.scheduled}` : week.done} />
-          <ListRow quiet title="Time training" value={`${whole(week.minutes)} min`} />
-          <ListRow
-            quiet
-            title="Weight lifted"
-            caption={volume.changePct !== null
-              ? `${volume.changePct === 0 ? 'The same as' : `${Math.abs(volume.changePct)}% ${volume.changePct > 0 ? 'more' : 'less'} than`} last week${volume.upTo ? ` by ${weekdayLong(volume.upTo)}` : ''}`
-              : volume.lastWeekLb > 0 ? `${weight(volume.lastWeekLb)} last week` : undefined}
-            value={weight(volume.volumeLb)}
-          />
-          <ListRow quiet title="Weeks in a row" value={week.streak} />
-        </div>
-        <ListRow title="All workouts" onClick={() => navigate('/workouts')} />
-      </section>
-
-      <BalanceSection today={today} from={week.week.from} to={week.week.to} />
-
-      <section className="progress-section">
-        <h2 className="ui-section-label">Body</h2>
-        {data.metrics.map((m, i) => {
-          const e = data.latest[i];
-          return (
-            <Fragment key={m.id}>
-              <ListRow quiet title={m.name} caption={e ? formatDate(e.date) : undefined} value={e ? formatMetric(m, e.value, data.unit) : 'None yet'} onClick={() => navigate(`/body/${m.id}`)} />
-              {m.id === 'bodyweight' && data.bodyweight && <ListRow quiet title="Average of the last 7 days" value={formatMetric(m, data.bodyweight.averageLb, data.unit)} />}
-            </Fragment>
-          );
-        })}
-        {data.photosOn && <ListRow quiet title="Progress photos" value={data.photoCount || 'None yet'} onClick={() => navigate('/body/photos')} />}
-        <div className="body-actions">
-          <SecondaryButton onClick={() => setWeighing(true)}>Add bodyweight</SecondaryButton>
-          <TextButton onClick={() => navigate('/settings/body')}>Choose measurements</TextButton>
-        </div>
-      </section>
-
-      <section className="progress-section">
-        <ListRow title="History of every exercise" onClick={() => navigate('/exercises')} />
-      </section>
-      {weighing && <WeightSheet today={today} unit={data.unit} current={week.bodyweight?.date === today ? bodyweightText(week.bodyweight.value, data.unit) : ''} onClose={() => setWeighing(false)} />}
-    </div>
-  );
-}
+import { attempt, ErrorText, Header, RenameField } from './common';
+import { LineChart } from './LineChart';
+import { lastProgressPath } from './progressPages';
 
 // ---------- one metric ----------
 
@@ -170,14 +74,17 @@ function readValue(m: Metric, unit: Unit, text: string, ft: string, inch: string
   return parseShown(m.kind, text, unit, current);
 }
 
-/** A metric's page: add an entry, its chart, and its history with edit and delete (R-10.1, R-10.3, R-10.5). */
-export function MetricPage({ metricId }: { metricId: string }) {
+/** A day from the address, if it is one that has been. */
+const dayFrom = (day: string | undefined) => (day && day <= todayLocal() ? day : todayLocal());
+
+/** A metric's page: its chart, a way to add an entry, and its history with edit and delete (R-10.1, R-10.3, R-10.5). */
+export function MetricPage({ metricId, day, back = lastProgressPath() }: { metricId: string; day?: string; back?: string }) {
   const data = useLiveQuery(async () => {
     const metric = await db.metrics.get(metricId);
     if (!metric) return null;
     return { metric, entries: await entriesFor(db, metricId), unit: await getUnit(db) };
   }, [metricId]);
-  const [date, setDate] = useState(todayLocal());
+  const [date, setDate] = useState(() => dayFrom(day));
   const [text, setText] = useState('');
   const [ft, setFt] = useState('');
   const [inch, setInch] = useState('');
@@ -196,11 +103,11 @@ export function MetricPage({ metricId }: { metricId: string }) {
     }));
   }, [data]);
 
-  if (data === undefined) return <div className="screen"><Header title="Stats" back="/body" /></div>;
+  if (data === undefined) return <div className="screen"><Header title=" " back={back} /></div>;
   if (data === null) {
     return (
       <div className="screen">
-        <Header title="Stats" back="/body" />
+        <Header title="Measurement" back={back} />
         <p className="muted">This metric no longer exists.</p>
       </div>
     );
@@ -238,7 +145,18 @@ export function MetricPage({ metricId }: { metricId: string }) {
 
   return (
     <div className="screen">
-      <Header title={metric.name} back="/body" />
+      <Header title={metric.name} back={back} />
+      {points.length > 0 && (
+        <section className="card">
+          <div className="card-title">Chart</div>
+          <LineChart
+            points={points}
+            series={metric.id === 'bodyweight' ? [{ label: 'Entries', style: 'dots', quiet: true }, { label: '7-day average', style: 'line' }] : [{ label: metric.name, style: 'both' }]}
+            unitLabel={unitLabel(metric, unit)}
+            gapDays={metric.id === 'bodyweight' ? 7 : undefined}
+          />
+        </section>
+      )}
       <section className="card stack">
         <label className="field">
           <span>Date</span>
@@ -264,18 +182,6 @@ export function MetricPage({ metricId }: { metricId: string }) {
         )}
         <ErrorText message={error} />
       </section>
-
-      {points.length > 0 && (
-        <section className="card">
-          <div className="card-title">Chart</div>
-          <LineChart
-            points={points}
-            series={metric.id === 'bodyweight' ? [{ label: 'Entries', style: 'dots', quiet: true }, { label: '7-day average', style: 'line' }] : [{ label: metric.name, style: 'both' }]}
-            unitLabel={unitLabel(metric, unit)}
-            gapDays={metric.id === 'bodyweight' ? 7 : undefined}
-          />
-        </section>
-      )}
 
       <section className="card">
         <div className="card-title">History</div>
@@ -390,7 +296,7 @@ function useBlobUrl(blob: Blob | undefined): string | undefined {
   return url;
 }
 
-function Thumb({ blob, onOpen, label }: { blob: Blob; onOpen: () => void; label: string }) {
+export function Thumb({ blob, onOpen, label }: { blob: Blob; onOpen: () => void; label: string }) {
   const url = useBlobUrl(blob);
   return (
     <button className="thumb" onClick={onOpen} aria-label={label}>
@@ -400,9 +306,9 @@ function Thumb({ blob, onOpen, label }: { blob: Blob; onOpen: () => void; label:
 }
 
 /** Progress photos (R-10.6): taken or picked on the phone, kept only on the phone, by date. */
-export function PhotosPage() {
+export function PhotosPage({ day, back = lastProgressPath() }: { day?: string; back?: string }) {
   const photos = useLiveQuery(() => listPhotos(db), []);
-  const [date, setDate] = useState(todayLocal());
+  const [date, setDate] = useState(() => dayFrom(day));
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -422,6 +328,7 @@ export function PhotosPage() {
         const { blob, width, height } = await shrink(f);
         await addPhoto(db, date, blob, width, height);
       }
+      await setMetricEnabled(db, 'photos', true); // so Progress shows them
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The photo could not be added.');
     } finally {
@@ -434,7 +341,7 @@ export function PhotosPage() {
 
   return (
     <div className="screen">
-      <Header title="Progress photos" back="/body" />
+      <Header title="Progress photos" back={back} />
       <section className="card stack">
         <label className="field">
           <span>Date</span>

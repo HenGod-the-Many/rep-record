@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, test, type App } from './app';
+import { expect, test } from './app';
+import { screens } from './screens';
 
 /**
  * The automatic part of WCAG 2.2 AA. (A calendar day reads "21 Push" and is
@@ -10,45 +11,6 @@ import { expect, test, type App } from './app';
 const checker = (page: Page) =>
   new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']);
 
-/** Every screen, with believable data in it. */
-async function screens(app: App): Promise<Record<string, string>> {
-  const id = async (table: string, name?: string) => (await app.rows<{ id: string; name?: string }>(table)).find((r) => !name || r.name === name)!.id;
-  const push = await id('plans', 'Push');
-  const bench = await id('exercises', 'Bench press');
-  const sessions = (await app.rows<{ id: string; date: string }>('sessions')).sort((a, b) => (a.date < b.date ? 1 : -1));
-  const entry = (await app.rows<{ id: string; planId: string }>('planExercises')).find((e) => e.planId === push)!.id;
-  return {
-    home: '/today',
-    calendar: '/calendar',
-    day: '/day/2026-12-08',
-    log: `/log/${sessions[0].id}`,
-    done: `/done/${sessions[0].id}?back=/workouts`,
-    workouts: '/workouts',
-    progress: '/body',
-    bodyweight: '/body/bodyweight',
-    history: `/exercises/${bench}/history`,
-    exercise: `/exercises/${bench}`,
-    exercises: '/exercises',
-    allExercises: '/exercises/all',
-    libraryExercise: '/exercises/lib-tuck-planche/history',
-    skills: '/skills',
-    skill: '/skills/planche',
-    plans: '/plans',
-    plan: `/plans/${push}`,
-    entry: `/plans/${push}/entry/${entry}`,
-    picker: `/pick?mode=add&plan=${push}`,
-    programs: '/splits',
-    program: `/splits/${await id('splits')}`,
-    warmups: '/warmups',
-    warmup: `/warmups/${await id('warmups')}`,
-    addMoves: `/warmups/${await id('warmups')}/add`,
-    stretching: '/warmups/stretch-hips/go',
-    move: '/move/2026-12-22',
-    settings: '/settings',
-    measurements: '/settings/body',
-  };
-}
-
 for (const [name, size, zoom] of [
   ['a small phone', { width: 320, height: 568 }, 1],
   ['large text', { width: 390, height: 844 }, 1.35],
@@ -56,6 +18,7 @@ for (const [name, size, zoom] of [
   test(`nothing runs off the side on ${name}`, async ({ app, page }) => {
     await page.setViewportSize(size);
     await app.addHistory();
+    await app.addTheRest();
     if (zoom !== 1) await page.addStyleTag({ content: `html { font-size: ${zoom * 100}% !important }` });
     const bad: string[] = [];
     for (const [screen, path] of Object.entries(await screens(app))) {
@@ -119,6 +82,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test.setTimeout(90_000);
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await app.addHistory();
+    await app.addTheRest();
     const bad: string[] = [];
     for (const [screen, path] of Object.entries(await screens(app))) {
       await app.go(path);
@@ -169,6 +133,7 @@ for (const color of ['Blue', 'Green', 'Red', 'Black']) test(`${color.toLowerCase
   test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await app.addHistory();
+  await app.addTheRest();
   await app.startPlanned();
   const log = (await app.hash()).slice(1);
   const bad: string[] = [];
@@ -176,7 +141,7 @@ for (const color of ['Blue', 'Green', 'Red', 'Black']) test(`${color.toLowerCase
     await app.go('/settings');
     await page.getByRole('radio', { name: color }).click();
     await app.button(theme).click();
-    for (const path of ['/settings', '/today', '/calendar', '/body', log]) {
+    for (const path of ['/settings', '/today', '/calendar', '/body', '/body?p=strength', '/body?p=cardio', '/body?p=recovery', log]) {
       await app.go(path);
       await page.waitForTimeout(200);
       const { violations } = await checker(page).disableRules(['label-content-name-mismatch']).analyze();
@@ -209,6 +174,17 @@ for (const scheme of ['light', 'dark'] as const) {
     await app.go('/body');
     await app.button('Choose what shows').click();
     await check('what shows');
+    await app.go('/body?p=strength');
+    await app.button('Choose your lifts').click();
+    await check('your lifts');
+    await app.go('/body?p=cardio');
+    await app.button('Change your goal').click();
+    await check('cardio goal');
+    for (const [row, name] of [['', 'add'], ['Workout', 'add a workout'], ['Cardio', 'add cardio'], ['Bodyweight', 'weigh in'], ['How you feel', 'how you feel'], ['Photo or measurement', 'add a measurement'], ['Sick or resting', 'sick or resting']]) {
+      await app.button('Add something').click();
+      if (row) await app.sheet.getByRole('button', { name: new RegExp(`^${row}`) }).click();
+      await check(name);
+    }
     await app.go('/settings');
     await app.button(/^Rest timer/).click();
     await check('rest timer');

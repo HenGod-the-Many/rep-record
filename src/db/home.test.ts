@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { minutesExercised, planAdherence, recentExercises, weekPrCount, weekPrs, weekStreak, weeklyVolume, weekWorkouts } from './home';
+import { planAdherence, recentExercises, weekPrs, weekStreak } from './home';
+import { loadProgress, volumeNow } from './progress';
 import { finishSession, logSet, startOrResume } from './logging';
 import { logActivity } from './activities';
 import { createExercise, setArchived } from './exercises';
 import { addWorkoutToDate, scheduleSplit, setWeekStart } from './schedule';
 import type { SetPart, WorkoutDB } from './db';
-import { exerciseId, freshDb, planId } from '../test/helpers';
+import { exerciseId, freshDb, minutesFor, planId } from '../test/helpers';
 
 const w = (weightLb: number, reps: number): SetPart => ({ weightLb, reps, seconds: null });
 const MIN = 60_000;
@@ -46,7 +47,7 @@ describe('Home: new PRs this week (R-16.4)', () => {
     await workout(db, '2026-11-09', [['Bench press', [w(135, 5)]], ['Shoulder press', [w(85, 5)]]]); // starting marks
     await workout(db, '2026-11-17', [['Bench press', [w(145, 5)]], ['Shoulder press', [w(85, 5)]]]); // bench: heavier and e1RM
     await workout(db, '2026-11-18', [['Incline dumbbell press', [w(50, 8)]]]); // first ever: not a PR
-    expect(await weekPrCount(db, TODAY)).toBe(1);
+    expect((await weekPrs(db, TODAY)).map((p) => p.name)).toEqual(['Bench press']);
   });
 
   it('a record from last week does not count this week', async () => {
@@ -54,7 +55,7 @@ describe('Home: new PRs this week (R-16.4)', () => {
     await workout(db, '2026-11-02', [['Bench press', [w(135, 5)]]]);
     await workout(db, '2026-11-10', [['Bench press', [w(155, 5)]]]);
     await workout(db, '2026-11-17', [['Bench press', [w(135, 5)]]]);
-    expect(await weekPrCount(db, TODAY)).toBe(0);
+    expect(await weekPrs(db, TODAY)).toEqual([]);
   });
 });
 
@@ -85,33 +86,33 @@ async function timed(db: WorkoutDB, date: string, ticks: number[], opts: { finis
 }
 
 // Replaced in W-25 (R-17.5): minutes used to be Start to Finish; they are now the timed duration.
-describe('Home: minutes exercised this week use the timer (R-17.5)', () => {
+describe('minutes exercised use the timer (R-17.5)', () => {
   it('each workout counts Start to its last tick, not to Finish; last week does not count', async () => {
     const db = await freshDb();
     await timed(db, '2026-11-16', [5, 20, 35, 50], { finish: 80 }); // 50, not 80
     await timed(db, '2026-11-18', [4, 10], { finish: null }); // never finished: still 10
     await timed(db, '2026-11-12', [5, 60], { finish: 60 }); // last week
-    expect(await minutesExercised(db, TODAY)).toBe(60);
+    expect(await minutesFor(db, '2026-11-16', '2026-11-22')).toBe(60);
   });
 
   it('a forgotten tick caught up at Finish counts at most 15 minutes', async () => {
     const db = await freshDb();
     await timed(db, '2026-11-16', [4, 8, 68], { finish: 68 }); // 4 + 4 + 15
-    expect(await minutesExercised(db, TODAY)).toBe(23);
+    expect(await minutesFor(db, '2026-11-16', '2026-11-22')).toBe(23);
   });
 
   it('a workout with no ticks counts Start to Finish; one left open with none counts 0', async () => {
     const db = await freshDb();
     await timed(db, '2026-11-16', [], { finish: 45 });
     await timed(db, '2026-11-17', [], { finish: null });
-    expect(await minutesExercised(db, TODAY)).toBe(45);
+    expect(await minutesFor(db, '2026-11-16', '2026-11-22')).toBe(45);
   });
 
   it('an activity inside a workout is inside its time; an activity-only workout never finished counts the activity', async () => {
     const db = await freshDb();
     await timed(db, '2026-11-16', [2], { finish: 40, run: [32, 30] }); // Start to the run's tick: 32
     await timed(db, '2026-11-18', [], { finish: null, run: [120, 30] }); // activity only, open: 30
-    expect(await minutesExercised(db, TODAY)).toBe(62);
+    expect(await minutesFor(db, '2026-11-16', '2026-11-22')).toBe(62);
   });
 });
 
@@ -148,18 +149,19 @@ describe('Home: week streak (R-16.4)', () => {
   });
 });
 
-describe('Home: weekly volume (R-16.4)', () => {
-  it('this week against last week, in percent', async () => {
+describe('Progress: weight lifted (R-16.4, W-34)', () => {
+  it('the last 7 days against the 7 before, in percent', async () => {
     const db = await freshDb();
     await workout(db, '2026-11-17', [['Bench press', [w(100, 10), w(100, 10)]]]); // 2000
-    await workout(db, '2026-11-10', [['Bench press', [w(100, 8), w(100, 8)]]]); // 1600
-    expect(await weeklyVolume(db, TODAY)).toEqual({ volumeLb: 2000, lastWeekLb: 1600, changePct: 25, upTo: '2026-11-18' });
+    await workout(db, '2026-11-13', [['Bench press', [w(100, 5)]]]); // 500, the first of the 7 days
+    await workout(db, '2026-11-10', [['Bench press', [w(100, 10), w(100, 10)]]]); // 2000
+    expect(volumeNow(await loadProgress(db, TODAY))).toEqual({ volumeLb: 2500, changePct: 25 });
   });
 
-  it('no change figure when last week had no volume', async () => {
+  it('no change figure with nothing lifted in the 7 days before', async () => {
     const db = await freshDb();
     await workout(db, '2026-11-17', [['Bench press', [w(100, 10)]]]);
-    expect(await weeklyVolume(db, TODAY)).toEqual({ volumeLb: 1000, lastWeekLb: 0, changePct: null, upTo: null });
+    expect(volumeNow(await loadProgress(db, TODAY))).toEqual({ volumeLb: 1000, changePct: null });
   });
 });
 
@@ -192,16 +194,16 @@ describe('Home: plan adherence (R-16.4)', () => {
   });
 });
 
-describe('Progress: this week in detail (R-16.4, R-16.6)', () => {
+describe('Progress: the latest workouts (R-16.4, R-16.6)', () => {
   // Replaced in W-25 (R-17.5): the list uses the timed duration, like minutes exercised.
-  it("lists this week's timed workouts, newest first, with their timed minutes", async () => {
+  it('lists the workouts, oldest first, with their timed minutes', async () => {
     const db = await freshDb();
     const a = await timed(db, '2026-11-16', [5, 20, 35, 50], { finish: 70 });
     const b = await timed(db, '2026-11-18', [3, 15, 30], { finish: 31 });
     await timed(db, '2026-11-17', [], { finish: null }); // open, nothing ticked: not listed
     await timed(db, '2026-11-12', [5, 40], { finish: 40 }); // last week
-    const list = await weekWorkouts(db, TODAY);
-    expect(list.map((x) => [x.sessionId, x.date, x.minutes])).toEqual([[b, '2026-11-18', 30], [a, '2026-11-16', 50]]);
+    const list = (await loadProgress(db, TODAY)).trained.filter((x) => x.date >= '2026-11-16');
+    expect(list.map((x) => [x.id, x.date, x.strengthMs / MIN])).toEqual([[a, '2026-11-16', 50], [b, '2026-11-18', 30]]);
     expect(list[0].name).toBe('Push');
   });
 
@@ -210,9 +212,9 @@ describe('Progress: this week in detail (R-16.4, R-16.6)', () => {
     await timed(db, '2026-11-16', [5, 20, 35, 50], { finish: 70 });
     const open = await timed(db, '2026-11-17', [4, 12, 20], { finish: null });
     const run = await timed(db, '2026-11-18', [], { finish: null, run: [60, 30] });
-    const list = await weekWorkouts(db, TODAY);
-    expect(list.map((x) => [x.sessionId, x.minutes, x.finished])).toEqual([[run, 30, false], [open, 20, false], [expect.any(String), 50, true]]);
-    expect(list.reduce((n, x) => n + x.minutes, 0)).toBe(await minutesExercised(db, TODAY));
+    const list = (await loadProgress(db, TODAY)).trained;
+    expect(list.map((x) => [x.id, (x.strengthMs + x.cardioMs) / MIN, x.finished])).toEqual([[expect.any(String), 50, true], [open, 20, false], [run, 30, false]]);
+    expect(list.reduce((n, x) => n + (x.strengthMs + x.cardioMs) / MIN, 0)).toBe(await minutesFor(db, '2026-11-16', '2026-11-22'));
   });
 
   it("lists this week's new records, one line per exercise with its best record", async () => {
@@ -222,7 +224,6 @@ describe('Progress: this week in detail (R-16.4, R-16.6)', () => {
     await workout(db, '2026-11-18', [['Shoulder press', [w(85, 8)]]]); // same weight, more reps: e1RM only
     const list = await weekPrs(db, TODAY);
     expect(list.map((p) => [p.name, p.record])).toEqual([['Shoulder press', 'e1rm'], ['Bench press', 'heaviest']]);
-    expect(await weekPrCount(db, TODAY)).toBe(list.length);
   });
 });
 

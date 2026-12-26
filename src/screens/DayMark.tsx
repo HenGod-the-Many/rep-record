@@ -9,6 +9,9 @@ import { attempt, ErrorText } from './common';
 /** Sick and rest days (W-30, R-20.1 to R-20.5): the mark on a date, how to set it, and recovery suggestions. */
 
 export const KIND_NAME: Record<DayKind, string> = { sick: 'Sick', rest: 'Resting' };
+/** The one name for marking a day, and for taking the mark off, wherever it is offered. */
+export const MARK_DAY = 'Sick or resting';
+export const NOT_AFTER_ALL: Record<DayKind, string> = { sick: 'Not sick after all', rest: 'Not resting after all' };
 
 /** The date's mark, or null; undefined while loading. */
 export function useDayKind(date: string): DayKind | null | undefined {
@@ -22,8 +25,8 @@ export function MarkChooser({ date, onDone }: { date: string; onDone: () => void
     if (await attempt(() => setDayKind(db, date, k), setError)) onDone();
   };
   return (
-    <div className="card day-mark-choose" role="group" aria-label="Not training">
-      <div className="card-title">Not training</div>
+    <div className="card day-mark-choose" role="group" aria-label={MARK_DAY}>
+      <div className="card-title">{MARK_DAY}</div>
       <div className="button-row two">
         <button className="btn-secondary" onClick={() => mark('sick')}>Sick</button>
         <button className="btn-secondary" onClick={() => mark('rest')}>Resting</button>

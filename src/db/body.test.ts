@@ -5,7 +5,6 @@ import {
   addPhoto,
   bodyweightOn,
   deletePhoto,
-  latestEntry,
   deleteCustomMetric,
   deleteEntry,
   entriesFor,
@@ -18,10 +17,10 @@ import {
   rollingAverage,
   saveEntry,
   setMetricEnabled,
-  shownMetrics,
   toShown,
   updateEntry,
 } from './body';
+import { loadProgress } from './progress';
 import { backupParts, exportData, readBackup, restoreBackup } from './backup';
 import { WorkoutDB } from './db';
 import { freshDb } from '../test/helpers';
@@ -32,7 +31,7 @@ describe('built-in metrics', () => {
     const ms = await listMetrics(db);
     expect(ms.map((m) => m.name)).toEqual(['Bodyweight', 'Height', 'Waist', 'Chest', 'Hips', 'Upper arm', 'Thigh', 'Neck', 'Calf', 'Body fat', 'Progress photos']);
     expect(ms.filter((m) => m.enabled).map((m) => m.id)).toEqual(['bodyweight', 'height']);
-    expect((await shownMetrics(db)).map((m) => m.id)).toEqual(['bodyweight', 'height']);
+    expect((await loadProgress(db, '2026-11-20')).metrics.map((m) => m.id)).toEqual(['bodyweight', 'height']);
   });
 
   it('existing data from version 3 gets them through the upgrade', async () => {
@@ -62,8 +61,7 @@ describe('bodyweight entries (R-10.1)', () => {
     const replaced = await saveEntry(db, 'bodyweight', '2026-11-05', 180.6);
     expect((await entriesFor(db, 'bodyweight')).map((e) => [e.date, e.value])).toEqual([['2026-11-05', 180.6], ['2026-11-01', 182.4]]);
     expect((await entryOn(db, 'bodyweight', '2026-11-05'))?.id).toBe(replaced);
-    expect((await latestEntry(db, 'bodyweight'))?.value).toBe(180.6);
-    expect(await latestEntry(db, 'height')).toBeUndefined();
+    expect(await entriesFor(db, 'height')).toEqual([]);
 
     await updateEntry(db, replaced, '2026-11-06', 180.2);
     expect((await entriesFor(db, 'bodyweight'))[0]).toMatchObject({ date: '2026-11-06', value: 180.2 });
@@ -143,9 +141,9 @@ describe('optional and custom metrics (R-10.4, R-10.5)', () => {
     const db = await freshDb();
     await setMetricEnabled(db, 'waist', true);
     await saveEntry(db, 'waist', '2026-11-20', 33);
-    expect((await shownMetrics(db)).map((m) => m.id)).toContain('waist');
+    expect((await loadProgress(db, '2026-11-20')).metrics.map((m) => m.id)).toContain('waist');
     await setMetricEnabled(db, 'waist', false);
-    expect((await shownMetrics(db)).map((m) => m.id)).not.toContain('waist');
+    expect((await loadProgress(db, '2026-11-20')).metrics.map((m) => m.id)).not.toContain('waist');
     expect(await entriesFor(db, 'waist')).toHaveLength(1);
     await setMetricEnabled(db, 'waist', true);
     expect((await entriesFor(db, 'waist'))[0].value).toBe(33);
@@ -154,7 +152,7 @@ describe('optional and custom metrics (R-10.4, R-10.5)', () => {
   it('custom metrics: named with a unit, renamed, unique names, removed only when empty', async () => {
     const db = await freshDb();
     const hr = await addCustomMetric(db, ' Resting HR ', 'bpm');
-    expect((await shownMetrics(db)).find((m) => m.id === hr)).toMatchObject({ name: 'Resting HR', unit: 'bpm', kind: 'custom' });
+    expect((await loadProgress(db, '2026-11-20')).metrics.find((m) => m.id === hr)).toMatchObject({ name: 'Resting HR', unit: 'bpm', kind: 'custom' });
     await expect(addCustomMetric(db, 'resting hr', 'bpm')).rejects.toThrow('already');
     await expect(addCustomMetric(db, 'Waist', 'in')).rejects.toThrow('already');
     await expect(addCustomMetric(db, '', 'bpm')).rejects.toThrow('name');
