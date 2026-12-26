@@ -2,6 +2,7 @@ import type { DateOverride, Exercise, ExerciseKind, PlanExercise, Session, SetLo
 import { ValidationError } from './errors';
 import { newId } from './ids';
 import { localTimestamp } from './dates';
+import { startingTargets } from './exerciseData';
 import { getEntries } from './plans';
 import { resolveDate, setDateWorkouts } from './schedule';
 import { routineDone, routineFields, routineFor, sessionRoutine, type Part } from './routines';
@@ -255,7 +256,7 @@ export async function addExtraExercise(db: WorkoutDB, sessionId: string, exercis
     const ex = await db.exercises.get(exerciseId);
     if (!ex) throw new ValidationError('That exercise no longer exists.');
     const extras = s.extraEntries ?? [];
-    const target = ex.kind === 'activity' ? { targetSets: 1, repMin: 30, repMax: 30 } : ex.kind === 'timed' ? { targetSets: 3, repMin: 30, repMax: 60 } : { targetSets: 3, repMin: 8, repMax: 12 };
+    const target = ex.kind === 'activity' ? { targetSets: 1, repMin: 30, repMax: 30 } : (startingTargets(ex) ?? { targetSets: 3, repMin: 8, repMax: 12 });
     const entry: PlanExercise = {
       id: newId(),
       planId: s.planId ?? s.id,

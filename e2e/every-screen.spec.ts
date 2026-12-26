@@ -29,6 +29,10 @@ async function screens(app: App): Promise<Record<string, string>> {
     history: `/exercises/${bench}/history`,
     exercise: `/exercises/${bench}`,
     exercises: '/exercises',
+    allExercises: '/exercises/all',
+    libraryExercise: '/exercises/lib-tuck-planche/history',
+    skills: '/skills',
+    skill: '/skills/planche',
     plans: '/plans',
     plan: `/plans/${push}`,
     entry: `/plans/${push}/entry/${entry}`,
@@ -37,6 +41,8 @@ async function screens(app: App): Promise<Record<string, string>> {
     program: `/splits/${await id('splits')}`,
     warmups: '/warmups',
     warmup: `/warmups/${await id('warmups')}`,
+    addMoves: `/warmups/${await id('warmups')}/add`,
+    stretching: '/warmups/stretch-hips/go',
     move: '/move/2026-12-22',
     settings: '/settings',
     measurements: '/settings/body',
@@ -78,7 +84,14 @@ for (const [name, size, zoom] of [
     await page.setViewportSize(size);
     await app.addHistory();
     if (zoom !== 1) await page.addStyleTag({ content: `html { font-size: ${zoom * 100}% !important }` });
-    await app.startPlanned();
+    // The warm-up: beginning, and with its clock running.
+    await app.button('Start workout').click();
+    await expect(app.button('Start')).toBeInViewport({ ratio: 1 });
+    await app.button('Start').click();
+    await expect(app.button('Start now')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.rest-big')).toBeInViewport({ ratio: 1 });
+    await app.button('Skip warm-up').click();
+    await expect(app.focus.getByLabel('Reps, set 1', { exact: true })).not.toHaveValue('');
     for (const n of [1, 2]) {
       await expect(app.button(`Done, log set ${n}`)).toBeInViewport({ ratio: 1 });
       await expect(app.focus.getByLabel(`Weight, set ${n}`, { exact: true })).toBeInViewport({ ratio: 0.9 });
@@ -119,8 +132,19 @@ for (const scheme of ['light', 'dark'] as const) {
   test(`a running workout passes the accessibility check, ${scheme}`, async ({ app, page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await app.addHistory();
-    await app.startPlanned();
     const check = async () => (await checker(page).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].target.join(' ')}`);
+    await app.button('Start workout').click();
+    await expect(app.button('Skip warm-up')).toBeVisible();
+    expect(await check()).toEqual([]);
+    await app.button('Start').click();
+    await page.clock.runFor(6_000);
+    await expect(app.button('Pause')).toBeVisible();
+    expect(await check()).toEqual([]);
+    await app.button('All moves').click();
+    expect(await check()).toEqual([]);
+    await page.keyboard.press('Escape');
+    await app.button('Skip warm-up').click();
+    await expect(app.focus.getByLabel('Reps, set 1', { exact: true })).not.toHaveValue('');
     expect(await check()).toEqual([]);
     await app.done(1);
     await expect(app.rest).toBeVisible();
@@ -191,6 +215,17 @@ for (const scheme of ['light', 'dark'] as const) {
     await app.go('/splits');
     await app.button('New program').click();
     await check('new program');
+    await app.go('/warmups/warmup-push');
+    await page.locator('.move-main').first().click();
+    await check('a move');
+    await app.button(/^Comes up by itself on/).click();
+    await check('which days');
+    await app.go('/warmups/warmup-push/add');
+    await app.button('Write your own move').click();
+    await check('own move');
+    await app.go('/exercises/lib-tuck-planche/history');
+    await app.button('Add to a workout').click();
+    await check('add to a workout');
     expect(bad).toEqual([]);
   });
 }

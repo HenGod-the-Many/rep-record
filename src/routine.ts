@@ -118,9 +118,16 @@ export function tick(steps: Step[], p: Playing, now: number): Tick | null {
   return { next: arrive(steps, p.at + 1, now, !away), finished: steps[p.at], sound: away ? undefined : 'end' };
 }
 
-/** The first step whose move is not ticked; past the end when all are. */
+/**
+ * Where to go on after leaving the screen: the move after the last one ticked, so
+ * one you passed over is not brought back. After the final move, the first one
+ * still open; past the end when all are done.
+ */
 export function firstOpen(steps: Step[], checked: number[]): number {
   const done = new Set(checked);
-  const i = steps.findIndex((s) => !done.has(s.position));
-  return i < 0 ? steps.length : i;
+  const last = Math.max(-1, ...checked);
+  const after = steps.findIndex((s) => s.position > last);
+  if (after >= 0) return after;
+  const open = steps.findIndex((s) => !done.has(s.position));
+  return open < 0 ? steps.length : open;
 }

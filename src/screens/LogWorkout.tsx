@@ -31,7 +31,7 @@ import { displayNumber, formatWeight, parseWeight, quickDrop, type Unit } from '
 import { formatTargets } from '../format';
 import { currentPath, goBack, navigate } from '../router';
 import { WorkoutNote } from './Journal';
-import { WarmupCard } from './Warmups';
+import { RoutineCard } from './Warmups';
 import { ActivityCard } from './ActivityCard';
 import { attempt, CardTitle, ErrorText, Header, MoveButtons, type SlotControls } from './common';
 import { Icon } from '../ui/icons';
@@ -45,6 +45,8 @@ import { adviceLine, cardAdviceFor, isActionable, type Advice } from '../db/prog
 import { partsText, useSets, wholeOrNull } from './useSets';
 import { LogFocus } from './LogFocus';
 import { useTyped } from './logParts';
+import { matches } from './MuscleChips';
+import { notMine, takeExercise } from '../db/library';
 import { setFocusView, setLogPlace, useLogPlace } from '../logView';
 import { getLoggingPrefs, platesText, restFor, type LoggingPrefs } from '../db/prefs';
 import { sessionProgress } from '../db/summary';
@@ -401,7 +403,7 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
       {session.finishedAt === null && entries.length > 0 && (
         <button className="btn-secondary one-at-a-time" onClick={() => setLogPlace(session.id, { view: 'focus' })}>One set at a time</button>
       )}
-      <WarmupCard session={session} />
+      <RoutineCard session={session} part="warmup" />
       {entries.length === 0 && <p className="banner">Nothing in this workout yet. Add your first exercise and log as you go.</p>}
       {units.map((u, i) => {
         // Same wrapper for every card, so a card never remounts when it stops being the current one.
@@ -432,6 +434,7 @@ export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; 
       <button className={`${entries.length === 0 ? 'btn-primary' : 'btn-secondary'} block add-exercise`} onClick={addExercise}>
         + Add exercise
       </button>
+      <RoutineCard session={session} part="cooldown" />
       <WorkoutNote key={session.id} sessionId={session.id} value={session.journalNote} />
       <ErrorText message={error} />
       {session.finishedAt === null && (
@@ -1211,11 +1214,14 @@ export function SwapPanel(props: { session: Session; entry: PlanExercise; curren
   const choices = useLiveQuery(() => swapChoices(db, props.entry, props.current), [props.entry.id, props.current]);
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const library = useLiveQuery(async () => notMine(await db.exercises.toArray()), []);
   const pick = async (id: string) => {
-    if (await attempt(() => swapForSession(db, props.session.id, props.entry, id), setError)) props.onDone();
+    if (await attempt(async () => swapForSession(db, props.session.id, props.entry, await takeExercise(db, id)), setError)) props.onDone();
   };
   const q = search.trim().toLowerCase();
-  const others = (choices?.others ?? []).filter((e) => !q || e.name.toLowerCase().includes(q));
+  const others = (choices?.others ?? []).filter((e) => matches(e, q, null));
+  // Searching goes past your own exercises (W-33).
+  const more = q ? (library ?? []).filter((c) => (c.kind === 'activity') === (props.original?.kind === 'activity') && matches(c, q, null)) : [];
   return (
     <div className="swap-panel">
       <p className="small-print muted">For this workout only. The saved workout doesn't change.</p>
@@ -1247,6 +1253,14 @@ export function SwapPanel(props: { session: Session; entry: PlanExercise; curren
             <button className="row" onClick={() => pick(e.id)}>
               <span className="row-main">{e.name}</span>
               <span className="row-sub">{e.muscleGroup}, {e.equipment}</span>
+            </button>
+          </li>
+        ))}
+        {more.map((c) => (
+          <li key={c.id}>
+            <button className="row" onClick={() => pick(c.id)}>
+              <span className="row-main">{c.name} <span className="tag">new</span></span>
+              <span className="row-sub">{c.muscleGroup}, {c.equipment}</span>
             </button>
           </li>
         ))}

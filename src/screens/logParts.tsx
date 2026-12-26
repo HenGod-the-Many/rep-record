@@ -92,3 +92,13 @@ export function EffortScale({ value, label, onPick }: { value: number | null; la
     </div>
   );
 }
+
+/** Done, now, or still to come, at the front of a line. */
+export function StepMark({ done, now }: { done: boolean; now: boolean }) {
+  return (
+    <span className={`step-mark${done ? ' done' : now ? ' now' : ''}`}>
+      {done && <Icon name="check" size={15} strong />}
+      <span className="visually-hidden">{done ? 'Done: ' : now ? 'Now: ' : ''}</span>
+    </span>
+  );
+}

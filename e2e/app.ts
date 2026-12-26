@@ -48,9 +48,10 @@ export class App {
   get rest(): Locator {
     return this.page.getByRole('group', { name: 'Rest timer' });
   }
-  /** Start today's planned workout, and wait for last time's numbers as a person would. */
+  /** Start today's planned workout, pass over its warm-up, and wait for last time's numbers as a person would. */
   async startPlanned() {
     await this.button('Start workout').click();
+    await this.button('Skip warm-up').click();
     await expect(this.focus.getByLabel('Reps, set 1', { exact: true })).not.toHaveValue('');
   }
   /** Tap the big Done, and see the set saved. */

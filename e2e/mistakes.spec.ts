@@ -65,7 +65,8 @@ test.describe('Riley makes mistakes', () => {
   });
 
   test('types the very moment the set appears, and keeps what was typed', async ({ app, page }) => {
-    await expect(app.button('Start workout')).toBeVisible();
+    await app.button('Start workout').click();
+    await expect(app.button('Skip warm-up')).toBeVisible();
     await page.evaluate(async () => {
       const find = () => document.querySelector<HTMLInputElement>('.log-focus [aria-label="Weight, set 1"]');
       const shown = new Promise<HTMLInputElement>((ok) => {
@@ -77,7 +78,7 @@ test.describe('Riley makes mistakes', () => {
         });
         watch.observe(document.body, { childList: true, subtree: true });
       });
-      [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Start workout')!.click();
+      [...document.querySelectorAll('button')].find((b) => b.textContent === 'Skip warm-up')!.click();
       const box = await shown;
       box.focus();
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, '180');

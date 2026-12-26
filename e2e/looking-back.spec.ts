@@ -39,6 +39,7 @@ test.describe('Casey looks back at the training', () => {
     await app.sheet.getByRole('button', { name: /Mon.*Push/ }).click();
     await expect(app.sheet).toContainText('Bench press');
     await app.sheet.getByRole('button', { name: 'Start workout' }).click();
+    await app.button('Skip warm-up').click();
     await expect(page.getByRole('heading', { name: 'Bench press' })).toBeVisible();
   });
 

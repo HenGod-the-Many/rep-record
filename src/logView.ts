@@ -10,10 +10,12 @@ export type LogView = 'focus' | 'all';
 
 export interface LogPlace {
   view?: LogView;
-  /** The exercise or group chosen by hand, instead of the first one not done. */
+  /** The exercise or group chosen by hand, instead of the first one not done; or 'warmup' or 'cooldown'. */
   unit?: string | null;
   /** The warm-up was passed over, or finished. */
   pastWarmup?: boolean;
+  /** So was the cool-down (W-33). */
+  pastCooldown?: boolean;
 }
 const places = new Map<string, LogPlace>();
 const listeners = new Set<() => void>();

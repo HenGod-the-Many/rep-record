@@ -17,6 +17,7 @@
   width: 100%; min-height: 64px; padding: 8px 24px; display: flex; align-items: center; justify-content: center; gap: 10px;
   background: var(--go); color: var(--on-go); border: 0; border-radius: var(--pill); font-weight: 700; font-size: 1.24rem; line-height: 1.15;
 }
+.ui-main-action.quiet { background: var(--soft); color: var(--ink); }
 .ui-secondary {
   min-height: var(--tap); display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 20px;
   background: var(--soft); color: var(--ink); border: 0; border-radius: var(--pill); font-weight: 650; line-height: 1.2;

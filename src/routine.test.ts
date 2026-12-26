@@ -38,7 +38,8 @@ describe('steps', () => {
     expect(firstOpen(s, [])).toBe(0);
     expect(firstOpen(s, [0, 1])).toBe(2);
     expect(firstOpen(s, [0, 1, 2])).toBe(4);
-    expect(firstOpen(s, [1])).toBe(0);
+    expect(firstOpen(s, [1])).toBe(2); // the first was passed over
+    expect(firstOpen(s, [2])).toBe(0); // the last is ticked, the others are still open
   });
 });
 
