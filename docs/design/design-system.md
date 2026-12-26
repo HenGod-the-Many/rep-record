@@ -93,6 +93,10 @@ Built once in `src/ui/` and `src/screens/logParts.tsx`; screens don't restyle th
   than three.
 - **Sheet:** from the bottom. A question shows the filled action first, the way
   out last. A tall one (a day, the full list) has a round ✕.
+- **One move at a time** (`Player`): a warm-up, cool-down or stretching session.
+  The rest screen's plate with the time or the reps, the move and how it goes
+  above it, what is next and one button below. Pause is the quiet button:
+  nothing needs a tap while the clock runs. "Skip warm-up" is always in sight.
 - **Short message:** `--ink` on the page's colour, above the tabs or above Done,
   4 seconds, 8 with Undo.
 - **Chart card:** dark, one line in `--arc`, one axis, no legend for one line.
@@ -105,9 +109,12 @@ Built once in `src/ui/` and `src/screens/logParts.tsx`; screens don't restyle th
 - **A workout:** one set at a time. Done → the rest, with the clock on the plate,
   how hard it was, and what is next → the next set. No tabs. "Full list" shows
   everything and jumps anywhere; "…" → Change sets or order opens every
-  exercise with all its sets (also used for a day logged late).
+  exercise with all its sets (also used for a day logged late). The warm-up
+  comes before the first set and the cool-down after the last, on the same screen.
 - **Calendar:** the month, and the chosen day under it.
 - **Library:** Programs, Workouts, Exercises, Warm-ups. The round + adds one.
+  Exercises shows yours, with doors to all of them and to the skills; Warm-ups
+  also holds cool-downs and stretching.
 - **Progress:** one lift large, then short lists.
 - **Settings:** colour first, then a workout, units, backup.
 

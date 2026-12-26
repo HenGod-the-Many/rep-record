@@ -6,6 +6,8 @@ import { Sheet } from './overlays';
 export interface RowChoice<T> {
   value: T;
   label: string;
+  /** What the row says once it is chosen, when the label is no answer by itself. */
+  short?: string;
   /** What choosing it does, when the label can't say it. */
   meaning?: string;
 }
@@ -16,7 +18,7 @@ export function ChoiceRow<T extends string | number>({ title, about, choices, va
   const now = choices.find((c) => c.value === value);
   return (
     <div className="choice-row">
-      <ListRow quiet title={title} end={now?.label ?? ''} onClick={() => setOpen(true)} />
+      <ListRow quiet title={title} end={now?.short ?? now?.label ?? ''} onClick={() => setOpen(true)} />
       {open && (
         <Sheet title={title} sub={about} scroll onClose={() => setOpen(false)}>
           <div className="choices" role="radiogroup" aria-label={title}>

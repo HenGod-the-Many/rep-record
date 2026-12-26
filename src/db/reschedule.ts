@@ -3,7 +3,7 @@ import { addDays, daysBetween, weekDates } from './dates';
 import { ValidationError } from './errors';
 import { newId } from './ids';
 import { getEntries } from './plans';
-import { warmupIdFor } from './warmups';
+import { pickedFor } from './routines';
 import { getWeekStart, loadCalendar, resolveFrom, scheduleFor, setDateWorkouts } from './schedule';
 
 /** One day's workouts, moved as a block. */
@@ -228,7 +228,7 @@ export async function makeDateCopy(db: WorkoutDB, date: string, index: number): 
     if (!plan) throw new ValidationError('That workout no longer exists.');
     if (plan.hidden) return plan.id;
     const copyId = newId();
-    await db.plans.add({ id: copyId, name: plan.name, notes: plan.notes, hidden: true, sourcePlanId: plan.id, warmupId: plan.warmupId ?? null });
+    await db.plans.add({ id: copyId, name: plan.name, notes: plan.notes, hidden: true, sourcePlanId: plan.id });
     for (const e of await getEntries(db, plan.id)) {
       await db.planExercises.add({ ...e, id: newId(), planId: copyId, alternateIds: [...e.alternateIds] });
     }
@@ -274,9 +274,10 @@ export async function updatePlanEverywhere(db: WorkoutDB, copyId: string): Promi
         o.workouts = o.workouts.map((w) => (w.planId === copyId ? { ...w, planId: sourceId } : w));
       });
     await db.sessions.where('planId').equals(copyId).modify({ planId: sourceId });
-    // A warm-up picked for the date becomes the plan's. Otherwise the date was
-    // following the plan, so the plan keeps its own (hotfix v0.12.1).
-    if (copy.warmupChosen && copy.warmupId !== undefined) await db.plans.update(sourceId, { warmupId: copy.warmupId });
+    // A warm-up or cool-down picked for the date becomes the plan's. Otherwise the
+    // date was following the plan, so the plan keeps its own (hotfix v0.12.1).
+    if (copy.warmupChosen) await db.plans.update(sourceId, { warmupId: copy.warmupId });
+    if (copy.cooldownChosen) await db.plans.update(sourceId, { cooldownId: copy.cooldownId });
     await db.plans.delete(copyId);
   });
 }
@@ -289,9 +290,10 @@ export async function saveCopyAsNewPlan(db: WorkoutDB, copyId: string, name: str
   if (!copy?.hidden) throw new ValidationError('This workout is not a one-date copy.');
   // The new plan goes in the same folder as the plan it was edited from (W-18).
   const source = copy.sourcePlanId ? await db.plans.get(copy.sourcePlanId) : undefined;
-  // It keeps the warm-up the date was showing, now as its own (hotfix v0.12.1).
-  const warmupId = await warmupIdFor(db, copy);
-  await db.plans.update(copyId, { name: n, hidden: false, sourcePlanId: null, folderId: source?.folderId ?? null, warmupId, warmupChosen: undefined });
+  // It keeps the warm-up and cool-down picked for what the date was showing, now as its own (hotfix v0.12.1).
+  const warmupId = await pickedFor(db, copy, 'warmup');
+  const cooldownId = await pickedFor(db, copy, 'cooldown');
+  await db.plans.update(copyId, { name: n, hidden: false, sourcePlanId: null, folderId: source?.folderId ?? null, warmupId, warmupChosen: undefined, cooldownId, cooldownChosen: undefined });
 }
 
 /**

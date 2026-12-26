@@ -49,20 +49,12 @@ describe('Ready-made workouts and warm-ups (R-18.2, R-18.3)', () => {
     }
   });
 
-  it('a new install has both warm-ups with the moves in answer 4', async () => {
+  it('a new install has a warm-up for each, which comes up with its workout by itself (W-33)', async () => {
     const db = await freshDb();
-    const cal = (await db.warmups.get('warmup-calisthenics'))!;
-    const kb = (await db.warmups.get('warmup-kettlebell'))!;
-    expect(cal.name).toBe('Calisthenics warm-up');
-    expect(cal.moves.map((m) => [m.name, m.reps ?? `${m.seconds} s`])).toEqual([
-      ['Arm circles', '30 s'], ['Leg swings (each side)', 10], ['Cat-cow', 8], ['Inchworms', 5],
-      ['Bodyweight squats', 10], ['Scapular push-ups', 10], ['Glute bridges', 10],
-    ]);
-    expect(kb.name).toBe('Kettlebell warm-up');
-    expect(kb.moves.map((m) => [m.name, m.reps ?? `${m.seconds} s`])).toEqual([
-      ['Arm circles', '30 s'], ['Hip hinges (no weight)', 10], ['Halos (each way)', 5],
-      ['Goblet squats (light)', 8], ['Deadlifts (light)', 8], ['Swings (light)', 10],
-    ]);
+    for (const [planId, name] of [['plan-general-calisthenics', 'Calisthenics warm-up'], ['plan-general-kettlebell', 'Kettlebell warm-up']]) {
+      const s = await startOrResume(db, { date: '2026-12-01', planId, time: 'morning' });
+      expect((await db.sessions.get(s))?.warmupName).toBe(name);
+    }
   });
 });
 

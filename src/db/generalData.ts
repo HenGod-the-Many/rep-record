@@ -18,7 +18,10 @@ export const GENERAL_WORKOUTS = [
   { planId: 'plan-general-kettlebell', name: 'Kettlebell (general)', activityId: 'activity-kettlebell' },
 ];
 
-/** Answer 4: one round each. */
+/**
+ * The two warm-ups as version 8 first added them (answer 4), still made this way
+ * when old data passes through version 8. Version 9 replaces them (routineData.ts).
+ */
 export const GENERAL_WARMUPS: Warmup[] = [
   {
     id: 'warmup-calisthenics',

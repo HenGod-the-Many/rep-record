@@ -5,8 +5,9 @@ import { addEntry, duplicatePlan, getEntries, moveEntry, removeEntry, updateTarg
 import { finishSession, logSet, moveSlot, orderedEntries, startOrResume } from './logging';
 import { prefillFor } from './logging';
 import { exerciseId, freshDb, planId } from '../test/helpers';
-import { addMove, createWarmup, setWarmupRounds, toggleWarmupMove } from './warmups';
-import { setPlanWarmup } from './warmups';
+import { addMove, createWarmup, setWarmupRounds } from './warmups';
+import { toggleMove } from './routines';
+import { setPlanRoutine } from './warmups';
 import { exportData, readBackup, restoreBackup } from './backup';
 import { createExercise } from './exercises';
 
@@ -166,11 +167,11 @@ describe('warm-ups with rounds (R-15.3)', () => {
     await addMove(db, w, { name: 'Arm circles', reps: 10, seconds: null });
     await addMove(db, w, { name: 'Jump rope', reps: null, seconds: 30 });
     await setWarmupRounds(db, w, 2);
-    await setPlanWarmup(db, id, w);
+    await setPlanRoutine(db, id, 'warmup', w);
     const s = await startOrResume(db, { date: '2026-11-24', planId: id, time: 'morning' });
     expect((await db.sessions.get(s))!.warmupRounds).toBe(2);
     // Round 2's moves are positions 2 and 3.
-    for (const i of [0, 1, 2, 3]) await toggleWarmupMove(db, s, i);
+    for (const i of [0, 1, 2, 3]) await toggleMove(db, s, 'warmup', i);
     expect((await db.sessions.get(s))!.warmupChecked).toEqual([0, 1, 2, 3]);
     await expect(setWarmupRounds(db, w, 0)).rejects.toThrow('Rounds');
   });
