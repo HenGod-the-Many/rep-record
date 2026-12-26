@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-26 (late): W-34, Progress drawn three ways
+
+- **Taylor:** records look random, body weight is too far down, lifting could be denser, navigation is clunky, nothing for cardio. Asked for a look at other apps and measures, health data later, and pictures.
+- **Done:** measured today's page, read up on other apps and measures, drew three layouts, three ways to show several lifts, the pages behind the first layout, an Add button, and health data. All in `docs/design/progress-options/`. Nothing built.
+- **Claude's pick:** the overview with four pages, and one graph in percent. Waiting for Taylor.
+
 ## 2026-12-26 (night, last): W-36, sick days in the past
 
 - **Taylor:** "I can't go back and add sick days in the past." True since v0.15.0: the redesign left the button on today only, and no test covered another day. Back on every day, with a test. For "a future release", so not released.
