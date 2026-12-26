@@ -4,7 +4,7 @@ import { db, type ExerciseKind } from '../db/db';
 import { createExercise, loggedSetCount, muscleGroups, setArchived, updateExercise, type ExerciseInput } from '../db/exercises';
 import { goBack, navigate } from '../router';
 import { handBack } from '../madeExercise';
-import { restLabel } from '../db/prefs';
+import { REST_CHOICES, restLabel } from '../db/prefs';
 import { confirmSheet } from '../ui/overlays';
 import { attempt, ErrorText, Header } from './common';
 import { KIND_LABEL } from '../format';
@@ -12,7 +12,7 @@ import { KIND_LABEL } from '../format';
 const EQUIPMENT = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'EZ bar', 'Kettlebell', 'Band'];
 
 /** Rest choices for one exercise; null follows the setting. */
-const RESTS: (number | null)[] = [null, 0, 45, 60, 90, 120, 180, 240, 300];
+const RESTS: (number | null)[] = [null, ...REST_CHOICES, 240, 300];
 
 export function ExerciseForm({ id, back = '/exercises', startName = '' }: { id: string | null; back?: string; startName?: string }) {
   // null = looked up and not found; undefined = still loading.

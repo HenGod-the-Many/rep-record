@@ -1,4 +1,5 @@
 import Dexie from 'dexie';
+import { addDays, todayLocal } from './dates';
 import { WorkoutDB } from './db';
 import { newId } from './ids';
 
@@ -128,9 +129,33 @@ export async function getLastBackup(db: WorkoutDB): Promise<number | null> {
   return typeof s?.value === 'number' ? s.value : null;
 }
 
-/** True when Today should remind: at least one workout logged and no backup in the last 7 days. */
+/** The day a snoozed reminder may come back, and whether there is a reminder at all (W-35). */
+const SNOOZE_KEY = 'backupSnoozedUntil';
+const REMIND_KEY = 'backupReminder';
+
+export const remindsBackup = async (db: WorkoutDB): Promise<boolean> => (await db.settings.get(REMIND_KEY))?.value !== false;
+
+/** Turning it on again also ends a snooze: you asked to be reminded. */
+export async function setRemindsBackup(db: WorkoutDB, on: boolean): Promise<void> {
+  await db.transaction('rw', db.settings, async () => {
+    await db.settings.put({ key: REMIND_KEY, value: on });
+    await db.settings.delete(SNOOZE_KEY);
+  });
+}
+
+/** Leave me alone for `days` days: 1 = until tomorrow, whatever the time is now. */
+export async function snoozeBackup(db: WorkoutDB, days: number, now = Date.now()): Promise<void> {
+  await db.settings.put({ key: SNOOZE_KEY, value: addDays(todayLocal(new Date(now)), days) });
+}
+
+/**
+ * True when Home should remind: at least one workout logged and no backup in the
+ * last 7 days, unless the reminder is snoozed or off.
+ */
 export async function backupOverdue(db: WorkoutDB, now = Date.now()): Promise<boolean> {
-  if ((await db.setLogs.count()) === 0) return false;
+  if (!(await remindsBackup(db)) || (await db.setLogs.count()) === 0) return false;
+  const until = (await db.settings.get(SNOOZE_KEY))?.value;
+  if (typeof until === 'string' && todayLocal(new Date(now)) < until) return false;
   const last = await getLastBackup(db);
   return last === null || now - last > 7 * 24 * 60 * 60 * 1000;
 }

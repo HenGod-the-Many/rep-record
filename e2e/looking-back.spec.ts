@@ -105,6 +105,34 @@ test.describe('Casey looks back at the training', () => {
     expect(file.suggestedFilename()).toBe('rep-record-sets-2026-12-21.csv');
   });
 
+  test('is reminded to back up, snoozes it, and then turns it off', async ({ app, page }) => {
+    await app.addHistory({ backedUp: false });
+    const reminder = page.getByText('Not backed up yet');
+    await expect(reminder).toBeVisible();
+    await app.button('Snooze').click();
+    await app.sheet.getByRole('button', { name: 'Tomorrow' }).click();
+    await expect(reminder).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('.home-facts')).toBeVisible();
+    await expect(reminder).toHaveCount(0);
+
+    await page.clock.fastForward(14 * 3600_000);
+    await app.open();
+    await expect(reminder).toBeVisible();
+    await app.button('Snooze').click();
+    await app.sheet.getByRole('button', { name: /^Never/ }).click();
+    await expect(reminder).toHaveCount(0);
+    await expect(app.toast).toContainText('No more backup reminders');
+
+    await app.go('/settings');
+    const on = page.getByRole('checkbox', { name: /^Remind me to back up/ });
+    await expect(on).not.toBeChecked();
+    await on.click();
+    await expect(on).toBeChecked();
+    await app.go('/today');
+    await expect(reminder).toBeVisible();
+  });
+
   test('moves to a new phone with a backup', async ({ app, page, browser }) => {
     await app.addHistory();
     await app.go('/settings');

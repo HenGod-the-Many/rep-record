@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   BackupError,
   LAST_BACKUP_KEY,
+  remindsBackup,
+  setRemindsBackup,
+  snoozeBackup,
   backupFileName,
   backupOverdue,
   decodeValue,
@@ -206,5 +209,27 @@ describe('backup reminder', () => {
     await markBackedUp(db, 10 * day);
     expect(await backupOverdue(db, 16 * day)).toBe(false);
     expect(await backupOverdue(db, 17 * day + 1)).toBe(true);
+  });
+
+  it('snoozed, it stays away until that day begins; off, it stays away until it is turned on (W-35)', async () => {
+    const db = await freshDb();
+    const at = (d: string) => new Date(d).getTime();
+    const s = await startOrResume(db, { date: '2026-12-20', planId: await planId(db, 'Push'), time: 'morning' });
+    await logSet(db, { sessionId: s, exerciseId: await exerciseId(db, 'Bench press'), planExerciseId: null, setNumber: 1, parts: [{ weightLb: 135, reps: 5, seconds: null }] });
+    // Snoozed late in the evening for a day: it is back in the morning, not 24 hours later.
+    await snoozeBackup(db, 1, at('2026-12-21T22:30:00'));
+    expect(await backupOverdue(db, at('2026-12-21T23:59:00'))).toBe(false);
+    expect(await backupOverdue(db, at('2026-12-22T06:00:00'))).toBe(true);
+    await snoozeBackup(db, 7, at('2026-12-22T06:00:00'));
+    expect(await backupOverdue(db, at('2026-12-28T23:00:00'))).toBe(false);
+    expect(await backupOverdue(db, at('2026-12-29T00:01:00'))).toBe(true);
+
+    await setRemindsBackup(db, false);
+    expect(await remindsBackup(db)).toBe(false);
+    expect(await backupOverdue(db, at('2027-12-29T12:00:00'))).toBe(false);
+    // On again ends an old snooze too.
+    await snoozeBackup(db, 7, at('2026-12-29T12:00:00'));
+    await setRemindsBackup(db, true);
+    expect(await backupOverdue(db, at('2026-12-29T12:00:00'))).toBe(true);
   });
 });

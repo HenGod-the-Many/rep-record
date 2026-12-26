@@ -7,7 +7,7 @@ whole program runs again with one command.
 
 ## Run it
 
-- `npm run e2e`: builds the app and runs every test (67 tests, about a minute and a half).
+- `npm run e2e`: builds the app and runs every test (69 tests, about a minute and a half).
 - `npx playwright test mistakes`: one file. Add `--headed` to watch, or
   `--ui` to step through.
 - A failed test leaves a screenshot in `screenshots-tmp/e2e/`.
@@ -25,7 +25,7 @@ on Monday 21 December 2026 at 5:30 pm. Any error in the page fails the test.
 | **Sam**, first day | `new-user.spec.ts` | Start a workout with nothing set up. Tick an empty set. Start with no plan, make an exercise that is missing, keep the result as a workout. Start by mistake and leave nothing behind. Follow a program |
 | **Jordan**, five days a week | `lifter.spec.ts` | Go through an exercise one set at a time, then with all its sets on the screen. Tap Done twice. Do another exercise first. Swap one. Rest, leave the screen, reload. Beat a record. Look at History mid-workout. Add an exercise for today. Superset. Run |
 | **Riley**, makes mistakes | `mistakes.spec.ts` | Start the wrong workout. Delete a set, or find it was one rep short. Type 99999. Finish too early. Forget to finish until morning. Log a workout from another day. Open a day that hasn't come |
-| **Casey**, looks back | `looking-back.spec.ts` | Pick a day on Home. Write a note. Follow one lift. Change the colour. Progress, every past workout, a point on a chart, sets as a spreadsheet, a backup onto a new phone |
+| **Casey**, looks back | `looking-back.spec.ts` | Pick a day on Home. Write a note. Follow one lift. Change the colour. Progress, every past workout, a point on a chart, sets as a spreadsheet, a backup onto a new phone. Snooze the backup reminder, then turn it off |
 | **Robin**, warms up properly | `warming-up.spec.ts` | Run the warm-up with the phone on the floor. Pause, go back, skip, take the short one. Cool down after the last set. Pick one for a workout, or none. Put one together, with a move of their own. Stretch on a day off |
 | **Lee**, wants something harder | `finding-exercises.spec.ts` | Find an advanced bodyweight exercise and put it in a workout. Follow the front lever step by step. Add one while planning, and swap one in mid-workout |
 | **Alex**, small phone or large text | `every-screen.spec.ts` | All 28 screens at 320 px wide, and at 135% text: nothing off the side, and Done always within reach |

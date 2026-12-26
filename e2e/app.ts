@@ -119,9 +119,9 @@ export class App {
    * Twelve weeks of believable training, written straight into the database,
    * with the starter program on the calendar. The same numbers every time.
    */
-  async addHistory({ weeks = 12, unit = 'lb', scheduled = true } = {}) {
+  async addHistory({ weeks = 12, unit = 'lb', scheduled = true, backedUp = true } = {}) {
     await this.page.evaluate(
-      async ({ weeks, today, unit, scheduled }) => {
+      async ({ weeks, today, unit, scheduled, backedUp }) => {
         interface Row { id: string; [k: string]: any } // eslint-disable-line
         const wait = <R>(r: IDBRequest<R>) =>
           new Promise<R>((ok, no) => {
@@ -181,11 +181,11 @@ export class App {
         if (scheduled) await put('schedules', [{ id: 'sch-1', splitId: splits[0].id, startDate: start, lengthDays: 7 * (weeks + 12), createdAt: 1, offset: 0 }]);
         await put('settings', [
           { key: 'unit', value: unit },
-          { key: 'lastBackupAt', value: Date.parse(`${today}T12:00:00Z`) - 86_400_000 },
+          ...(backedUp ? [{ key: 'lastBackupAt', value: Date.parse(`${today}T12:00:00Z`) - 86_400_000 }] : []),
         ]);
         db.close();
       },
-      { weeks, today: TODAY, unit, scheduled },
+      { weeks, today: TODAY, unit, scheduled, backedUp },
     );
     await this.page.reload();
     await expect(this.page.locator('.tabbar')).toBeVisible();

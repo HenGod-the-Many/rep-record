@@ -320,7 +320,7 @@ by [user tests](user-tests.md) and by comparing with other workout apps. No spec
 | Requirement | Priority | Method | Item | Status | Evidence |
 |---|---|---|---|---|---|
 | R-21.1 From Home, any saved workout or an empty one starts in two taps; an empty one can be kept as a workout afterwards | should | Test | W-31 | accepted | src/db/usertest.test.ts; e2e/new-user.spec.ts. Not seen on the iPhone |
-| R-21.2 Ticking a set starts a rest timer (off, or 1 to 3 minutes; an exercise can have its own); it can be made longer, shorter or skipped, survives leaving the app, waits for the whole round in a superset, and makes a sound at the end while the app is open | should | Test, Demonstration | W-31 | accepted | e2e/lifter.spec.ts. The sound was not heard. Not seen on the iPhone |
+| R-21.2 Ticking a set starts a rest timer (off, or 30 seconds to 3 minutes; an exercise can have its own); it can be made longer, shorter or skipped, survives leaving the app, waits for the whole round in a superset, and makes a sound at the end while the app is open | should | Test, Demonstration | W-31 | accepted | e2e/lifter.spec.ts. The sound was not heard. Not seen on the iPhone |
 | R-21.3 A set that beats every earlier one says so when it is ticked | should | Test | W-31 | accepted | src/db/usertest.test.ts; e2e/lifter.spec.ts. Not seen on the iPhone |
 | R-21.4 Finish says when planned sets are missing, and then shows time, sets, weight lifted, records and last time | should | Test, Demonstration | W-31 | accepted | src/db/usertest.test.ts; e2e/new-user.spec.ts. Not seen on the iPhone |
 | R-21.5 A workout can be discarded and a set deleted, each with Undo | should | Test | W-31 | accepted | src/db/usertest.test.ts; e2e/mistakes.spec.ts. Not seen on the iPhone |
@@ -368,6 +368,7 @@ cool downs". No spec; how it works is in [decision 0011](decisions/0011-routines
 | R-23.6 The app knows 288 exercises with how to do each, its level and equipment, a good part of them bodyweight and advanced; one joins yours when you use it, also while planning or swapping | should | Test, Demonstration | W-33 | built | src/db/library.test.ts; e2e/finding-exercises.spec.ts |
 | R-23.7 Fifteen skills (handstand, muscle-up, front lever, planche, splits and more) go step by step, with what to reach before the next step, and find your place from what you have logged | should | Test, Demonstration | W-33 | built | src/db/library.test.ts; e2e/finding-exercises.spec.ts |
 | R-23.8 The update keeps everything: picked and changed warm-ups stay, no duplicates, older backups restore | must | Test | W-33 | built | src/db/routines.test.ts; update from v0.15.0 rehearsed, see the journal |
+| R-23.9 The backup reminder on Home can be snoozed (until tomorrow, for 3 days or a week) or turned off, and turned on again in Settings | should | Test | W-35 | built | src/db/backup.test.ts; e2e/looking-back.spec.ts |
 
 ## Riskiest assumption
 

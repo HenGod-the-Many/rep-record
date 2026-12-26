@@ -121,6 +121,19 @@ test.describe('Jordan trains five days a week from the program', () => {
     await app.done(1);
     await expect(app.rest).toContainText('3:00');
   });
+
+  test('keeps the rests short: 30 seconds', async ({ app, page }) => {
+    const log = await app.hash();
+    await app.go('/settings');
+    await app.button(/^Rest timer/).click();
+    await app.sheet.getByRole('radio', { name: '30 s' }).click();
+    await expect(app.button(/^Rest timer/)).toContainText('30 s');
+    await app.go(log.slice(1));
+    await app.done(1);
+    await expect(app.rest).toContainText(/0:(30|29)/);
+    await page.clock.fastForward(31_000);
+    await expect(app.rest.getByRole('alert')).toHaveText('Rest over');
+  });
 });
 
 test.describe('Jordan opens every exercise with all its sets', () => {

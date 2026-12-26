@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-26 (night, later): W-35, and the go for v0.16.0
+
+- **Taylor on W-33:** "I like the addition of skills!" The short how-tos are "okay for now"; small body pictures are on the ideas list.
+- **Taylor:** "Please send the latest to my phone once" the backup reminder can be snoozed and turned off, and the rest timer goes down to 30 seconds. All three built.
+- **Checks:** 580 unit tests, 69 user tests. Not seen on the iPhone.
+
 ## 2026-12-26 (night): W-33, warm-ups, cool-downs, stretches and exercises
 
 - **Taylor** hadn't put a warm-up on any workout: no time, and the feature couldn't do timed moves on their own or offer moves to pick from. So a workout now gets one by itself, by what it trains (`src/db/focus.ts`), and Taylor's own can take over later. The choices are in [decision 0011](decisions/0011-routines-follow-the-day.md).

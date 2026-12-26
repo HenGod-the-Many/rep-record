@@ -212,6 +212,18 @@ for (const scheme of ['light', 'dark'] as const) {
     await app.go('/settings');
     await app.button(/^Rest timer/).click();
     await check('rest timer');
+    await page.evaluate(() => new Promise<void>((ok) => {
+      const open = indexedDB.open('workout-journal');
+      open.onsuccess = () => {
+        const tx = open.result.transaction('settings', 'readwrite');
+        tx.objectStore('settings').delete('lastBackupAt');
+        tx.oncomplete = () => { open.result.close(); ok(); };
+      };
+    }));
+    await app.go('/today');
+    await page.reload();
+    await app.button('Snooze').click();
+    await check('snooze the backup reminder');
     await app.go('/splits');
     await app.button('New program').click();
     await check('new program');

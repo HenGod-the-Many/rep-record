@@ -7,6 +7,7 @@ Newest first.
 
 | Date | Idea | Where it came from | Taylor's view |
 |---|---|---|---|
+| 2026-12-26 | **Small body pictures that show how to do each exercise and move**, beside the short how-to | Taylor: "Eventually would like for you to make small body icons that show how to do the exercise" | Wants it, "eventually"; the words are "okay for now". 288 exercises and 189 moves, so start with a style Taylor likes on a few, then the warm-up moves |
 | 2026-12-26 | **A voice that talks you through a warm-up:** "arm circles for 30 seconds… rest for 10… other side" | Taylor: "I've had it in another app and it was really useful" | Wants it "in the future". W-33 is ready for it: `cueFor` in `src/routine.ts` already makes the sentence for each step. First to find out: whether the iPhone speaks from a web app with the screen on, over music, and in a voice worth hearing |
 | 2026-12-26 | **Count stretching done on its own:** a session from the Library leaves no trace now; it could show in the calendar | Came up building W-33 | Not asked yet |
 | 2026-12-23 | **Mark a set as a warm-up set**, so it doesn't count in volume, records or sets by muscle | Common in other workout apps; found while comparing for W-31. Warm-up routines already cover moves before the workout, so it was left out | Not asked yet |
