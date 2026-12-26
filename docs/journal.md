@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-26 (last): W-37, three things only the iPhone shows
+
+- **Taylor,** with a screenshot: a program slides sideways, and the top words look blurred. The screenshot also showed tabs without their words.
+- **Causes:** date boxes 40 px wider than their room on an iPhone; iOS 26's own blur at the top of home-screen apps; and the page being drawn only down to 894 of 956 pt, which cut off the tab words since v0.11.1 (that fix trusted `100lvh`, but nothing below the short page gets painted). Measured on the screenshot; the rest from other developers' reports, since the WebKit bug pages can't be opened from here.
+- **Not done on purpose:** the other cure is a different status-bar style, but an iPhone reads that only when the app is added to the home screen. Taking the app off the home screen deletes its data, so that needs a backup and a restore. The style stays as it is.
+- **Tests:** `e2e/iphone.spec.ts` pretends to have a notch, a short page and an iPhone's date boxes. No test had a notch before, which also hid a bar in the wrong place on the new Progress.
+- **Checks:** 604 unit tests, 88 user tests. Not seen on the iPhone. Not released.
+
 ## 2026-12-26 (later still): W-34 built
 
 - **Taylor picked** the overview and one graph for the lifts, wants to see the navigation built, and has no ring, watch or smart scale: "I'm relying on you to find reference and screenshots online".

@@ -7,7 +7,7 @@ whole program runs again with one command.
 
 ## Run it
 
-- `npm run e2e`: builds the app and runs every test (83 tests, about three minutes).
+- `npm run e2e`: builds the app and runs every test (88 tests, about three minutes).
 - `npx playwright test mistakes`: one file. Add `--headed` to watch, or
   `--ui` to step through.
 - A failed test leaves a screenshot in `screenshots-tmp/e2e/`.
@@ -31,6 +31,7 @@ on Monday 21 December 2026 at 5:30 pm. Any error in the page fails the test.
 | **Robin**, warms up properly | `warming-up.spec.ts` | Run the warm-up with the phone on the floor. Pause, go back, skip, take the short one. Cool down after the last set. Pick one for a workout, or none. Put one together, with a move of their own. Stretch on a day off |
 | **Lee**, wants something harder | `finding-exercises.spec.ts` | Find an advanced bodyweight exercise and put it in a workout. Follow the front lever step by step. Add one while planning, and swap one in mid-workout |
 | **Alex**, small phone or large text | `every-screen.spec.ts` | All 33 screens at 320 px wide, and at 135% text: nothing off the side, and Done always within reach |
+| **Taylor**, on an iPhone with a notch | `iphone.spec.ts` | All 33 screens and a workout with the notch, the home bar and the iPhone's date boxes acted out: nothing in the blur at the top, nothing slides sideways, the words under the tabs show |
 | **Morgan**, uses VoiceOver or needs contrast | `every-screen.spec.ts` | All 33 screens, a running warm-up, a running workout and the sheets against the automatic WCAG 2.2 AA checks, light and dark, and the main ones in every colour |
 | **Kai**, basement gym | `offline.spec.ts` | Open the app and log with no signal |
 
@@ -45,6 +46,7 @@ Only a phone can show these. Worth a look on the iPhone after a release:
 5. VoiceOver through one set.
 6. A warm-up with the phone on the floor: are the two sounds (go, and time is up) loud enough, also over music? Does the screen stay on?
 7. Progress: swipe between the pages with your thumb. Does it feel right, and does swiping back from the left edge still work?
+8. The top line of every screen is sharp, no screen slides sideways, and the tabs have words under them with only a small gap below.
 
 With no signal, the app was also checked in WebKit with its server shut down
 (2026-12-25): it opened, logged a set and kept it.

@@ -42,12 +42,12 @@
 .card-choice .switch-label { flex-direction: row-reverse; justify-content: flex-end; min-height: 60px; }
 
 /* ---------- Progress ---------- */
-/* The pages stay in reach while you scroll. The strip above them covers what goes past under the status bar. */
+/* The pages stay in reach while you scroll (the strip above them: log.css, with the workout clock's). */
 .progress .ui-large-title { position: relative; z-index: 6; margin-bottom: 10px; }
 .progress .ui-title-action { margin-right: 0; }
-.progress-switch { position: sticky; top: env(safe-area-inset-top); z-index: 5; margin: 0 0 16px; padding: 4px 0; background: var(--bg); }
-.progress-switch::before { content: ''; position: absolute; z-index: -1; inset: calc(-1 * env(safe-area-inset-top) - 8px) calc(-1 * var(--gutter)) 0; background: var(--bg); }
+.progress-switch { position: sticky; top: -4px; z-index: 5; margin: 0 0 16px; padding: 4px 0; background: var(--bg); }
 .progress-switch .ui-switch { margin: 0; }
+.progress .progress-section { scroll-margin-top: calc(var(--top) + 60px); }
 .progress-switch button { font-size: min(0.88rem, 4.1vw); padding: 2px min(6px, 1.2vw); }
 .progress-page > :first-child { margin-top: 0; }
 .progress-page.from-right { animation: page-right 170ms ease-out; }

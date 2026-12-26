@@ -71,6 +71,9 @@ Lists in a sentence use commas ("71 min, 19 sets"), not dots or bars.
 - Side margin 24 px (16 on a 320 px phone). Sections are apart by space, rows by
   a thin line. Few boxes: only the chart card, a group, and sheets.
 - Buttons and fields are fully round; sheets 28 px on top; the chart card 28 px.
+- Nothing rests above `--top` or below `--bottom` (`src/styles.css`): an iPhone
+  blurs the top of the page and may not draw the last strip. Use those two, not
+  `env(safe-area-inset-…)`.
 - At least 44 × 44 pt to touch; 56 to 72 for the main button and − / +.
 
 ## 4. The pieces

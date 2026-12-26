@@ -25,7 +25,7 @@ button.note { cursor: pointer; min-height: 44px; }
 
 /* The bar as you load it, from one edge of the screen to the other. */
 /* The drawing takes the room the two numbers leave (about 41rem with everything else), and none at all if that is too little. */
-.barbell { --room: calc(var(--app-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 41rem - var(--notes, 0rem)); container-type: size; display: flex; align-items: center; justify-content: center; gap: 2px; height: clamp(0px, var(--room), 112px); margin: 0 calc(-1 * var(--gutter)); overflow: hidden; }
+.barbell { --room: calc(100dvh - var(--top) - var(--bottom) + 8px - 41rem - var(--notes, 0rem)); container-type: size; display: flex; align-items: center; justify-content: center; gap: 2px; height: clamp(0px, var(--room), 112px); margin: 0 calc(-1 * var(--gutter)); overflow: hidden; }
 .barbell > span { flex: none; }
 .focus-set:has(.note) { --notes: 4.4rem; }
 @container (max-height: 52px) { .barbell > span { display: none; } }
@@ -102,6 +102,9 @@ button.note { cursor: pointer; min-height: 44px; }
 .step-mark.now { border-color: var(--ring); border-width: 8px; }
 
 /* ---------- every exercise with all its sets ---------- */
+/* A bar that stays at the top while you scroll hides what goes past above it; the title passes in front. */
+.workout-timer::before, .progress-switch::before { content: ''; position: absolute; z-index: -1; inset: calc(-1 * var(--top)) calc(-1 * var(--gutter)) 0; background: var(--bg); }
+.log-screen > .header, .log-screen > .subtitle { position: relative; z-index: 6; }
 .workout-timer {
   position: sticky; top: -8px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
   margin: 0 0 4px; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line);
@@ -126,7 +129,7 @@ button.note { cursor: pointer; min-height: 44px; }
 
 .log-unit > .card { margin: 0; }
 /* What you're on now stands on a soft panel; everything quiet inside it turns to the page's colour, so it still shows. */
-.log-current { scroll-margin-top: calc(env(safe-area-inset-top) + 88px); padding: 10px 0; }
+.log-current { scroll-margin-top: calc(var(--top) + 80px); padding: 10px 0; }
 .log-current > .card { margin: 0 -10px; padding: 18px 14px; border: 0; border-radius: 26px; background: var(--soft); --soft: var(--bg); }
 .log-current .stepper-box, .log-current .btn-secondary, .log-current .diff-chip { background: var(--bg); }
 .log-current .note { background: var(--bg); }
@@ -256,7 +259,7 @@ button.note { cursor: pointer; min-height: 44px; }
 .log-screen { padding-bottom: 72px; }
 
 /* A short screen, or large text: the numbers scroll, Done stays under the thumb. */
-.focus-set .focus-foot { position: sticky; bottom: calc(-1 * (env(safe-area-inset-bottom) + 14px)); padding-bottom: calc(env(safe-area-inset-bottom) + 14px); margin-bottom: calc(-1 * (env(safe-area-inset-bottom) + 14px)); background: var(--bg); }
+.focus-set .focus-foot { position: sticky; bottom: calc(-1 * (var(--bottom) + 14px)); padding-bottom: calc(var(--bottom) + 14px); margin-bottom: calc(-1 * (var(--bottom) + 14px)); background: var(--bg); }
 
 /* ---------- a warm-up or cool-down, one move at a time ---------- */
 .focus-play { flex: 1; display: flex; flex-direction: column; }

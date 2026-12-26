@@ -46,31 +46,40 @@ strong, b { font-weight: 700; }
  * gets stuck mid-screen on iPhone after the keyboard closes (hotfix v0.9.1).
  */
 /*
- * Height: iOS 26 home-screen apps with the see-through status bar make 100%,
- * 100dvh and even position: fixed + inset: 0 short by the status bar (about
- * 59 pt), so the tab bar floated above a gap. Only 100lvh reports the full
- * screen there. min() keeps it exact where the bug is fixed: dvh is then
- * already full, and lvh caps the sum. Outside the home-screen app the top
- * inset is 0 in portrait, so nothing changes. The page still never scrolls.
+ * Two things iOS 26 does to a home-screen app with the see-through status bar
+ * (W-37; measured on Taylor's phone, 440 x 956 with a 62 pt status bar):
+ *
+ * - It blurs the top of the page, down to about 36 pt below the status bar, and
+ *   a page can't turn that off. So nothing rests higher than --top.
+ * - It makes the page short by the status bar and draws nothing below that
+ *   line, unless the page itself is as tall as the screen (WebKit 301108). So
+ *   html gets that height. If the page is still short, --bottom takes the
+ *   missing strip off the room kept for the home bar, and everything stays
+ *   above the line. Only 100lvh reports the full screen there.
  */
-.app { position: fixed; top: 0; left: 0; right: 0; height: 100%; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; --app-h: 100dvh; }
-@media (display-mode: standalone) {
-  .app { height: min(100lvh, calc(100dvh + env(safe-area-inset-top))); --app-h: min(100lvh, calc(100dvh + env(safe-area-inset-top))); }
+:root {
+  --top: calc(env(safe-area-inset-top) + max(8px, min(env(safe-area-inset-top), 36px)));
+  --bottom: env(safe-area-inset-bottom);
 }
+@media (display-mode: standalone) {
+  :root { --bottom: max(0px, calc(env(safe-area-inset-bottom) - (100lvh - 100dvh))); }
+  html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); }
+}
+.app { position: fixed; top: 0; left: 0; right: 0; height: 100%; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 .content {
   flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
   /* Full width so it scrolls anywhere on a wide screen; the column stays 640 px wide. */
-  padding: calc(env(safe-area-inset-top) + 8px) max(var(--gutter), calc((100% - 640px) / 2 + var(--gutter))) 32px;
+  padding: var(--top) max(var(--gutter), calc((100% - 640px) / 2 + var(--gutter))) 32px;
   width: 100%;
   /* The logging screen holds its own place when a card folds, so Safari and Chrome behave the same. */
   overflow-anchor: none;
 }
 /* One set at a time and resting have the screen to themselves: no tabs under them. */
-.app.bare .content { padding-bottom: calc(env(safe-area-inset-bottom) + 14px); }
+.app.bare .content { padding-bottom: calc(var(--bottom) + 14px); }
 
 .tabbar {
   flex: none; position: relative; z-index: 10; display: flex; background: var(--bg); border-top: 1px solid var(--line);
-  padding: 6px 12px env(safe-area-inset-bottom);
+  padding: 6px 12px var(--bottom);
 }
 .tabbar button {
   flex: 1; min-width: 0; min-height: 56px; padding: 2px; background: none; border: 0; color: var(--sub);
@@ -130,6 +139,9 @@ input:not([type='checkbox']), .select {
   font-size: max(16px, 1rem); /* 16px+ stops iOS zooming on focus */
 }
 input:not([type='checkbox']) { padding-right: 18px; }
+/* An iPhone draws date and time boxes its own way, 40 px wider than the room they have, unless told not to. */
+input[type='date'], input[type='time'] { appearance: none; -webkit-appearance: none; min-width: 0; }
+input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 .ui-sheet input:not([type='checkbox']), .ui-sheet .select { background-color: var(--sheet); }
 input::placeholder, textarea::placeholder { color: var(--sub); opacity: 1; }
 .select { color: var(--ink); }
@@ -227,11 +239,12 @@ input::placeholder, textarea::placeholder { color: var(--sub); opacity: 1; }
 .mini-list li:first-child { border-top: 0; }
 .section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 6px; }
 .section-head .ui-text-btn { margin-right: -8px; }
-.progress-section { margin: 28px 0 0; scroll-margin-top: calc(env(safe-area-inset-top) + 8px); }
+.progress-section { margin: 28px 0 0; scroll-margin-top: var(--top); }
 .progress-section > .ui-text-btn, .after-section { margin-left: -8px; }
 
 /* App update banner (pwa.ts) */
-.update-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(env(safe-area-inset-top) + 8px) 16px 8px; background: var(--soft); }
+.update-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: var(--top) 16px 8px; background: var(--soft); }
+.update-bar + .content { --top: 8px; }
 
 /* ---------- the day screen ---------- */
 .day-part .time-select { margin: 0 0 4px; }
@@ -360,7 +373,7 @@ input::placeholder, textarea::placeholder { color: var(--sub); opacity: 1; }
 .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .thumb { padding: 0; border: 0; background: var(--soft); border-radius: 14px; overflow: hidden; aspect-ratio: 3 / 4; min-height: 44px; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.photo-view { position: fixed; inset: 0; z-index: 50; background: rgb(0 0 0 / 0.92); display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px); }
+.photo-view { position: fixed; inset: 0; z-index: 50; background: rgb(0 0 0 / 0.92); display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: var(--top) 12px calc(var(--bottom) + 12px); }
 .photo-view img { max-width: 100%; max-height: 75vh; object-fit: contain; margin: 0 auto; }
 
 /* ---------- right after Finish ---------- */
