@@ -1,7 +1,6 @@
 import Dexie from 'dexie';
 import { describe, expect, it } from 'vitest';
 import {
-  activityTotals,
   caloriesFor,
   estimateCalories,
   formatDistance,
@@ -18,10 +17,11 @@ import { addEntry, getEntries, setActivityTarget, createPlan } from './plans';
 import { startOrResume, swapChoices } from './logging';
 import { saveEntry } from './body';
 import { exerciseHistory, records } from './history';
-import { liftingTotals, recentPrs } from './stats';
+import { recentPrs } from './stats';
 import { exportData, readBackup, restoreBackup } from './backup';
 import { formatTargets } from '../format';
-import { exerciseId, freshDb, planId } from '../test/helpers';
+import { loadProgress } from './progress';
+import { exerciseId, freshDb, planId, totalsFor } from '../test/helpers';
 
 async function rideWorkout(db: WorkoutDB, date: string, minutes: number, mi: number | null, extra: { calories?: number; difficulty?: number; avgHr?: number } = {}) {
   const plan = await createPlan(db, `Cardio ${date}`);
@@ -166,9 +166,10 @@ describe('not sets, and history', () => {
     const db = await freshDb();
     await rideWorkout(db, '2026-11-17', 30, 8);
     await rideWorkout(db, '2026-11-18', 45, 12);
-    expect(await liftingTotals(db, '2026-11-16', '2026-11-22')).toEqual({ sets: 0, volumeLb: 0 });
+    expect(await totalsFor(db, '2026-11-16', '2026-11-22')).toMatchObject({ sets: 0, volumeLb: 0, strengthMin: 0, cardioMin: 75 });
     expect(await recentPrs(db)).toEqual([]);
-    expect(await activityTotals(db, '2026-11-16', '2026-11-22')).toEqual({ count: 2, seconds: 4500, distanceMi: 20 });
+    const { moved } = await loadProgress(db, '2026-11-22');
+    expect(moved.map((m) => [m.date, m.seconds, m.distanceMi])).toEqual([['2026-11-17', 1800, 8], ['2026-11-18', 2700, 12]]);
   });
 
   it("an activity's records are longest distance and longest duration", async () => {

@@ -130,6 +130,32 @@ test.describe('Riley makes mistakes', () => {
     await expect(page.getByRole('region', { name: 'Tue 8 Dec' })).toContainText('1 set');
   });
 
+  test('was sick last week: marks the day afterwards, and takes it back', async ({ app, page }) => {
+    await app.tab('Calendar');
+    await expect(page.getByText(/1 missed/)).toBeVisible();
+    await page.getByLabel(/^Tue 8 Dec: Pull, missed/).click();
+    await app.button('Sick or resting').click();
+    await app.button('Sick').click();
+    await expect(page.getByRole('region', { name: 'Tue 8 Dec' })).toContainText('Pull skipped');
+    await expect(page.getByLabel(/^Tue 8 Dec: .*sick/i)).toBeVisible();
+    await expect(page.getByText(/missed$/)).toHaveCount(0);
+    await app.button('Not sick after all').click();
+    await expect(page.getByLabel(/^Tue 8 Dec: Pull, missed/)).toBeVisible();
+
+    // A day with nothing planned, and one with a workout in it, from the day's own list.
+    await page.getByLabel(/^Thu 10 Dec/).click();
+    await app.button('Sick or resting').click();
+    await app.button('Sick').click();
+    await expect(app.button('Not sick after all')).toBeVisible();
+    await page.getByLabel(/^Wed 9 Dec/).click();
+    await app.button('See what I did').click();
+    await app.sheet.getByRole('button', { name: 'Sick or resting' }).click();
+    await app.sheet.getByRole('button', { name: 'Sick', exact: true }).click();
+    await expect(app.sheet).toContainText('Marked as sick.');
+    await app.sheet.getByRole('button', { name: 'Not sick after all' }).click();
+    await expect(app.sheet).not.toContainText('Marked as sick.');
+  });
+
   test('looks at a day ahead: it can be changed, not logged', async ({ app, page }) => {
     await app.tab('Calendar');
     await page.getByLabel(/^Wed 23 Dec/).click();

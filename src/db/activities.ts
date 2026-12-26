@@ -130,16 +130,3 @@ export async function caloriesFor(db: WorkoutDB, log: SetLog, exercise: Exercise
   if (lb === null) return { kcal: null, needsBodyweight: true };
   return { kcal: estimateCalories(exercise.met ?? DEFAULT_MET, lb, seconds), estimated: true };
 }
-
-/** Activities in a date range: how many, total time and total distance (W-12's card). */
-export async function activityTotals(db: WorkoutDB, from: string, to: string): Promise<{ count: number; seconds: number; distanceMi: number }> {
-  const sessions = await db.sessions.where('date').between(from, to, true, true).toArray();
-  if (!sessions.length) return { count: 0, seconds: 0, distanceMi: 0 };
-  const activityIds = new Set((await db.exercises.toArray()).filter((e) => e.kind === 'activity').map((e) => e.id));
-  const logs = (await db.setLogs.where('sessionId').anyOf(sessions.map((s) => s.id)).toArray()).filter((l) => activityIds.has(l.exerciseId));
-  return {
-    count: logs.length,
-    seconds: logs.reduce((s, l) => s + (l.parts[0]?.seconds ?? 0), 0),
-    distanceMi: logs.reduce((s, l) => s + (l.distanceMi ?? 0), 0),
-  };
-}

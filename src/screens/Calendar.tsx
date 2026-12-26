@@ -8,6 +8,7 @@ import { useToday } from '../useToday';
 import { navigate } from '../router';
 import { DayDot, DAY_SAID, IconButton, LargeTitle, Note, TextButton } from '../ui/components';
 import { ErrorText } from './common';
+import { MARK_DAY, MarkChooser, NOT_AFTER_ALL } from './DayMark';
 import { DaySheet, dayFacts, dayName, useDayActions, workoutFacts } from './DaySheet';
 import { UndoBar } from './pickers';
 
@@ -82,28 +83,35 @@ export function Calendar({ month, date }: { month: string; date?: string }) {
 /** The chosen day under the month: what is on it, and the one or two things you'd do with it. */
 function DayPanel({ d, today, back, onFull }: { d: DayInfo; today: string; back: string; onFull: () => void }) {
   const act = useDayActions(today, back);
+  const [marking, setMarking] = useState(false);
   const skipped = !!d.kind && !d.workouts.some((w) => w.session);
   const single = !skipped && d.workouts.length === 1 ? d.workouts[0] : null;
   const isToday = d.date === today;
   const past = d.date < today;
   const words = [d.note.note.trim(), ...d.workouts.map((w) => w.session?.journalNote.trim() ?? '')].filter(Boolean);
   const list = <button className="btn-secondary" onClick={onFull}>See the full list</button>;
+  const mark = d.kind
+    ? <button className="btn-secondary" onClick={() => void act.clearKind(d.date)}>{NOT_AFTER_ALL[d.kind]}</button>
+    : <button className="btn-secondary" onClick={() => setMarking(true)}>{MARK_DAY}</button>;
   return (
     <section className="day-panel" aria-label={formatDate(d.date)}>
       <p className="muted">{formatDateLong(d.date)}</p>
       <h2>{dayName(d, today)}</h2>
       {single || skipped || !d.workouts.length ? (
-        d.workouts.length > 0 && <p className="muted">{single && !isToday && d.status !== 'missed' ? workoutFacts(single) : dayFacts(d, today, 'Planned')}</p>
+        d.workouts.length > 0 && <p className="muted">{skipped && !isToday ? `${d.workouts.map((w) => w.name).join(' and ')} skipped` : single && !isToday && d.status !== 'missed' ? workoutFacts(single) : dayFacts(d, today, 'Planned')}</p>
       ) : (
         d.workouts.map((w) => <p key={w.key} className="muted">{w.name}: {w.state === 'done' ? `done, ${workoutFacts(w)}` : `${timeLabel(w.time).toLowerCase()}, ${workoutFacts(w)}`}</p>)
       )}
       {d.overridden && d.scheduled && <p className="ui-caption">Changed by hand.</p>}
       {words.map((t, i) => <Note key={i}>{t}</Note>)}
-      <div className="pill-row">
+      {marking && !d.kind ? <MarkChooser date={d.date} onDone={() => setMarking(false)} /> : <div className="pill-row">
         {skipped ? (
-          <button className="btn-secondary" onClick={() => void act.clearKind(d.date)}>{d.kind === 'sick' ? 'Not sick after all' : 'Not resting after all'}</button>
+          mark
         ) : !d.workouts.length ? (
-          <button className="btn-secondary" onClick={() => act.edit(d.date, true)}>Add a workout</button>
+          <>
+            <button className="btn-secondary" onClick={() => act.edit(d.date, true)}>Add a workout</button>
+            {mark}
+          </>
         ) : !single ? (
           list
         ) : single.state === 'done' ? (
@@ -120,6 +128,7 @@ function DayPanel({ d, today, back, onFull }: { d: DayInfo; today: string; back:
           <>
             <button className={single.state === 'open' ? 'btn-primary' : 'btn-secondary'} disabled={!single.plan} onClick={act.open(single, d.date)}>{single.state === 'open' ? 'Finish logging' : 'Log it late'}</button>
             {single.state === 'planned' && <button className="btn-secondary" onClick={() => act.move(d.date)}>Do it another day</button>}
+            {mark}
             {list}
           </>
         ) : (
@@ -127,9 +136,10 @@ function DayPanel({ d, today, back, onFull }: { d: DayInfo; today: string; back:
             {list}
             <button className="btn-secondary" onClick={() => act.move(d.date)}>Move it</button>
             <button className="btn-secondary" onClick={() => act.edit(d.date)}>Change it</button>
+            {mark}
           </>
         )}
-      </div>
+      </div>}
       <ErrorText message={act.error} />
     </section>
   );

@@ -12,7 +12,7 @@ import { navigate } from '../router';
 import { ListRow, MainAction, Note, TextButton, WeekRow } from '../ui/components';
 import { dismissToast, Sheet } from '../ui/overlays';
 import { attempt, ErrorText } from './common';
-import { KIND_NAME, MarkChooser } from './DayMark';
+import { KIND_NAME, MARK_DAY, MarkChooser, NOT_AFTER_ALL } from './DayMark';
 
 const sets = (n: number) => `${n} ${n === 1 ? 'set' : 'sets'}`;
 const minutes = (ms: number) => `${Math.max(1, Math.round(ms / 60_000))} min`;
@@ -95,6 +95,11 @@ export function DaySheet({ date: first, today, back, onClose }: { date: string; 
   const past = date < today;
   const single = shown.length === 1 ? shown[0] : null;
 
+  /** Any day can be marked, gone by or still to come (R-20.1), and unmarked in the same place. */
+  const mark = d && (d.kind
+    ? <TextButton onClick={() => void act.clearKind(date)}>{NOT_AFTER_ALL[d.kind]}</TextButton>
+    : <TextButton onClick={() => setChoosing(true)}>{MARK_DAY}</TextButton>);
+
   const foot = d && (
     <div className="day-foot">
       {single && isToday && single.state !== 'done' && (
@@ -104,7 +109,7 @@ export function DaySheet({ date: first, today, back, onClose }: { date: string; 
       <div className="day-links">
         {skipped ? (
           <>
-            <TextButton onClick={() => void act.clearKind(date)}>{d.kind === 'sick' ? 'Not sick after all' : 'Not resting after all'}</TextButton>
+            {mark}
             <TextButton onClick={() => act.edit(date)}>Change this day</TextButton>
           </>
         ) : single?.state === 'done' ? (
@@ -112,27 +117,31 @@ export function DaySheet({ date: first, today, back, onClose }: { date: string; 
             <TextButton onClick={() => act.change(single)}>Change it</TextButton>
             {act.canRepeat(single) && <TextButton onClick={act.again(single)}>Do it again</TextButton>}
             {isToday && <TextButton onClick={() => act.edit(date, true)}>Add a workout</TextButton>}
+            {mark}
           </>
         ) : isToday ? (
           <>
             <TextButton onClick={() => act.edit(date, shown.length === 0)}>{shown.length ? 'Change today' : 'Add a workout'}</TextButton>
-            <TextButton onClick={() => setChoosing(true)}>Not training</TextButton>
+            {mark}
           </>
         ) : shown.length === 0 ? (
           <>
             <TextButton onClick={() => act.edit(date, true)}>Add a workout</TextButton>
+            {mark}
             <TextButton onClick={() => act.edit(date)}>Change this day</TextButton>
           </>
         ) : past ? (
           <>
             {d.status === 'missed' && <TextButton onClick={() => act.move(date)}>Do it another day</TextButton>}
             {single && single.state === 'planned' && single.plan && <TextButton onClick={act.open(single, date)}>Log it late</TextButton>}
-            {!single && <TextButton onClick={() => act.edit(date)}>Change this day</TextButton>}
+            {mark}
+            <TextButton onClick={() => act.edit(date)}>Change this day</TextButton>
           </>
         ) : (
           <>
             <TextButton onClick={() => act.move(date)}>Move it</TextButton>
             <TextButton onClick={() => act.edit(date)}>Change it</TextButton>
+            {mark}
           </>
         )}
       </div>

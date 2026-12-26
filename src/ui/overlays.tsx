@@ -30,9 +30,9 @@ function store<T>(initial: T) {
  * A sheet from the bottom of the screen. The browser keeps focus inside it and
  * closes it on Escape. `tall` takes almost the whole screen and scrolls, with a
  * close button beside its title; `scroll` is for a short one that may still
- * outgrow the screen; `above` sits over the title.
+ * outgrow the screen; `above` sits over the title and `corner` beside it.
  */
-export function Sheet({ title, sub, onClose, tall, scroll, above, children }: { title: string; sub?: ReactNode; onClose: () => void; tall?: boolean; scroll?: boolean; above?: ReactNode; children: ReactNode }) {
+export function Sheet({ title, sub, onClose, tall, scroll, above, corner, children }: { title: string; sub?: ReactNode; onClose: () => void; tall?: boolean; scroll?: boolean; above?: ReactNode; corner?: ReactNode; children: ReactNode }) {
   const box = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -63,8 +63,9 @@ export function Sheet({ title, sub, onClose, tall, scroll, above, children }: { 
     >
       <div className={tall || scroll ? 'ui-sheet-body scroll' : 'ui-sheet-body'}>
         {above}
-        <div className="ui-sheet-head">
+        <div className={corner ? 'ui-sheet-head roomy' : 'ui-sheet-head'}>
           <h2 className="ui-sheet-title" tabIndex={-1}>{title}</h2>
+          {corner}
           {tall && <button className="ui-sheet-close" aria-label="Close" onClick={onClose}><Icon name="close" size={20} strong /></button>}
         </div>
         {sub && <p className="ui-sheet-text">{sub}</p>}

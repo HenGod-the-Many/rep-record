@@ -49,10 +49,10 @@ describe('four tabs (W-20, R-16.3)', () => {
     expect(route('/nonsense')).toBe('home');
   });
 
-  it('tapping a tab: Library goes back to the part last used', () => {
-    expect(tabPath('home', '/plans')).toBe('/today');
-    expect(tabPath('calendar', '/plans')).toBe('/calendar');
-    expect(tabPath('library', '/plans')).toBe('/plans');
-    expect(tabPath('progress', '/plans')).toBe('/body');
+  it('tapping a tab: Library and Progress go back to the part last used', () => {
+    expect(tabPath('home', '/plans', '/body')).toBe('/today');
+    expect(tabPath('calendar', '/plans', '/body')).toBe('/calendar');
+    expect(tabPath('library', '/plans', '/body')).toBe('/plans');
+    expect(tabPath('progress', '/plans', '/body?p=cardio')).toBe('/body?p=cardio');
   });
 });

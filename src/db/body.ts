@@ -1,4 +1,3 @@
-import Dexie from 'dexie';
 import type { Metric, MetricEntry, Photo, WorkoutDB } from './db';
 import { addDays } from './dates';
 import { ValidationError } from './errors';
@@ -16,11 +15,6 @@ export const CM_PER_IN = 2.54;
 
 export async function listMetrics(db: WorkoutDB): Promise<Metric[]> {
   return db.metrics.orderBy('order').toArray();
-}
-
-/** Metrics shown on the Body screen: always-on ones and those switched on (photos are listed separately). */
-export async function shownMetrics(db: WorkoutDB): Promise<Metric[]> {
-  return (await listMetrics(db)).filter((m) => (m.alwaysOn || m.enabled) && m.kind !== 'photos');
 }
 
 export async function setMetricEnabled(db: WorkoutDB, id: string, enabled: boolean): Promise<void> {
@@ -127,10 +121,6 @@ export async function deleteEntry(db: WorkoutDB, id: string): Promise<void> {
 export async function entriesFor(db: WorkoutDB, metricId: string): Promise<MetricEntry[]> {
   const rows = await db.metricEntries.where('metricId').equals(metricId).toArray();
   return rows.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-}
-
-export async function latestEntry(db: WorkoutDB, metricId: string): Promise<MetricEntry | undefined> {
-  return db.metricEntries.where('[metricId+date]').between([metricId, Dexie.minKey], [metricId, Dexie.maxKey]).last();
 }
 
 /** The latest bodyweight on or before a date, in pounds (used by W-15's calorie estimate). */

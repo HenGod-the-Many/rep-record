@@ -141,7 +141,7 @@ export class App {
         const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
         const start = day(today, -7 * weeks);
         const program = days.filter((d) => d.splitId === splits[0].id).sort((a, b) => a.dayIndex - b.dayIndex);
-        const base: Record<string, number> = { 'Bench press': 155, Squat: 185, 'Leg press': 270, 'Romanian deadlift': 155, 'Barbell row': 135, 'Lat pulldown': 120, 'Shoulder press': 45 };
+        const base: Record<string, number> = { 'Bench press': 155, Squat: 185, 'Hack squat': 180, 'Leg press': 270, 'Romanian deadlift': 155, 'Barbell row': 135, 'Lat pulldown': 120, 'Shoulder press': 45 };
         const sessions: Row[] = [];
         const logs: Row[] = [];
         const metrics: Row[] = [];
@@ -187,6 +187,61 @@ export class App {
       },
       { weeks, today: TODAY, unit, scheduled, backedUp },
     );
+    await this.page.reload();
+    await expect(this.page.locator('.tabbar')).toBeVisible();
+  }
+
+  /** After `addHistory`: runs and rides, how you felt, three sick days, height and waist. The same every time. */
+  async addTheRest() {
+    await this.page.evaluate(async (today) => {
+      const wait = <R>(r: IDBRequest<R>) =>
+        new Promise<R>((ok, no) => {
+          r.onsuccess = () => ok(r.result);
+          r.onerror = () => no(r.error);
+        });
+      const db = await wait(indexedDB.open('workout-journal'));
+      const ago = (n: number) => {
+        const x = new Date(`${today}T12:00:00Z`);
+        x.setUTCDate(x.getUTCDate() - n);
+        return x.toISOString().slice(0, 10);
+      };
+      let seed = 11;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const rows: Record<string, object[]> = { plans: [], sessions: [], setLogs: [], dayNotes: [], metricEntries: [] };
+      const went = (n: number, name: string, seconds: number, distanceMi: number, difficulty: number, avgHr: number | null) => {
+        const id = `c-${n}-${name}`;
+        const startedAt = Date.parse(`${ago(n)}T13:30:00Z`);
+        rows.plans.push({ id: `p-${id}`, name, hidden: true });
+        rows.sessions.push({ id: `s-${id}`, date: ago(n), time: 'morning', planId: `p-${id}`, planName: name, splitId: null, journalNote: '', startedAt, finishedAt: startedAt + seconds * 1000, swaps: {}, warmupMoves: [], cooldownMoves: [] });
+        rows.setLogs.push({ id: `l-${id}`, sessionId: `s-${id}`, exerciseId: `activity-${name.toLowerCase()}`, planExerciseId: null, setNumber: 1, parts: [{ weightLb: null, reps: null, seconds }], distanceMi, avgHr, calories: null, difficulty, toFailure: false, note: '', loggedAt: startedAt + seconds * 1000 });
+      };
+      for (let w = 11; w >= 0; w--) {
+        const sick = w === 4;
+        const f = 11 - w;
+        const easy = 2.6 + f * 0.05;
+        if (!sick) went(w * 7 + 4, 'Run', Math.round(easy * (682 - f * 4 + rnd() * 12)), Math.round(easy * 10) / 10, 4, Math.round(152 - f * 0.6 + rnd() * 3));
+        const long = Math.round((3.6 + f * 0.15) * 10) / 10;
+        if (!sick) went(w * 7 + 1, 'Run', Math.round(long * (690 - f * 4 + rnd() * 10)), long, 5, Math.round(155 - f * 0.6 + rnd() * 3));
+        if (w % 3 === 0) went(w * 7 + 2, 'Bike', 2400 + Math.round(rnd() * 900), 9 + Math.round(rnd() * 30) / 10, 4, null);
+      }
+      for (let n = 80; n >= 0; n--) {
+        const sick = n >= 28 && n <= 30;
+        if (n && !sick && rnd() < 0.3) continue;
+        const r = (mid: number) => Math.max(1, Math.min(5, Math.round(mid + (rnd() - 0.5) * 1.8)));
+        rows.dayNotes.push({ date: ago(n), sleep: sick ? 2 : r(n < 8 ? 4.2 : 3.5), energy: sick ? 1 : r(3.4), soreness: r(sick ? 3.6 : 2.6), note: n === 0 ? 'Slept well again' : '', dayKind: sick ? 'sick' : null });
+      }
+      rows.metricEntries.push({ id: 'h-1', metricId: 'height', date: ago(200), value: 70 });
+      [35.4, 35.1, 34.9, 34.6, 34.2].forEach((value, i) => rows.metricEntries.push({ id: `w-${i}`, metricId: 'waist', date: ago(80 - i * 19), value }));
+      const metrics = (await wait(db.transaction('metrics').objectStore('metrics').getAll())) as { id: string; enabled: boolean }[];
+      const names = [...Object.keys(rows), 'metrics'];
+      await new Promise<void>((ok) => {
+        const tx = db.transaction(names, 'readwrite');
+        for (const [t, list] of Object.entries(rows)) for (const r of list) tx.objectStore(t).put(r);
+        for (const m of metrics) if (m.id === 'waist') tx.objectStore('metrics').put({ ...m, enabled: true });
+        tx.oncomplete = () => ok();
+      });
+      db.close();
+    }, TODAY);
     await this.page.reload();
     await expect(this.page.locator('.tabbar')).toBeVisible();
   }

@@ -1,4 +1,5 @@
 import { WorkoutDB } from '../db/db';
+import { loadProgress, totals } from '../db/progress';
 import { ensureSeeded } from '../db/seed';
 
 let n = 0;
@@ -21,4 +22,15 @@ export async function planId(db: WorkoutDB, name: string): Promise<string> {
   const p = await db.plans.filter((x) => x.name === name).first();
   if (!p) throw new Error(`No plan named ${name}`);
   return p.id;
+}
+
+/** What Progress adds up for the days from `from` to `to`, both included. */
+export async function totalsFor(db: WorkoutDB, from: string, to: string) {
+  return totals(await loadProgress(db, to), { from, to });
+}
+
+/** Strength and cardio minutes together. */
+export async function minutesFor(db: WorkoutDB, from: string, to: string) {
+  const t = await totalsFor(db, from, to);
+  return t.strengthMin + t.cardioMin;
 }

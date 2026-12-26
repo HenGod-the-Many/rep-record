@@ -71,6 +71,9 @@ Lists in a sentence use commas ("71 min, 19 sets"), not dots or bars.
 - Side margin 24 px (16 on a 320 px phone). Sections are apart by space, rows by
   a thin line. Few boxes: only the chart card, a group, and sheets.
 - Buttons and fields are fully round; sheets 28 px on top; the chart card 28 px.
+- Nothing rests above `--top` or below `--bottom` (`src/styles.css`): an iPhone
+  blurs the top of the page and may not draw the last strip. Use those two, not
+  `env(safe-area-inset-…)`.
 - At least 44 × 44 pt to touch; 56 to 72 for the main button and − / +.
 
 ## 4. The pieces
@@ -101,6 +104,16 @@ Built once in `src/ui/` and `src/screens/logParts.tsx`; screens don't restyle th
   4 seconds, 8 with Undo.
 - **Chart card:** dark, one line in `--arc`, one axis, no legend for one line.
   Dragging reads any point in the same place as the big number.
+- **Several lines on one card:** one in `--arc`, the others grey, each named at
+  its end. Never a colour for each. Your usual is a soft grey band; a goal is a
+  dashed line with its name.
+- **Tile:** a dark card at half width: name, number, one line of words, a small
+  graph to look at, not to read. All of it is the button. One thing to add, at
+  most, as a soft + in its corner.
+- **The round + in the tab bar:** adds anything, on every tab, for the day that is
+  open. `--ink`, not `--go`: the main action of the screen stays the bright one.
+- **Day pill:** in the corner of a sheet that saves to a day. Says which, and
+  changes it.
 
 ## 5. The screens
 
@@ -115,13 +128,18 @@ Built once in `src/ui/` and `src/screens/logParts.tsx`; screens don't restyle th
 - **Library:** Programs, Workouts, Exercises, Warm-ups. The round + adds one.
   Exercises shows yours, with doors to all of them and to the skills; Warm-ups
   also holds cool-downs and stretching.
-- **Progress:** one lift large, then short lists.
+- **Progress:** four tiles, then short lists. All, Strength, Cardio, Body and
+  Recovery are one row that stays at the top; swipe goes to the next. Each page is
+  one graph card, at most one bright button, then rows. The time is chosen once,
+  top right, for all of them.
 - **Settings:** colour first, then a workout, units, backup.
 
 ## 6. Words
 
 **Program** (stored as "split"), **Workout** (stored as "plan"). Plain and short.
 A button says what happens ("Log it late", "Not sick after all").
+"In 7 days", not "this week", where it means the last 7 days. "Your usual", not
+"baseline"; "training load" only with what it is made of beside it.
 
 ## 7. Motion
 

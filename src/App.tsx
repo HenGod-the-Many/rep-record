@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
-import { useRoute, navigate } from './router';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { currentPath, useRoute, navigate } from './router';
+import { AddSheet } from './screens/AddSheet';
 import { ExerciseList } from './screens/ExerciseList';
 import { AllExercises, SkillList, SkillPath } from './screens/Exercises';
 import { ExerciseForm } from './screens/ExerciseForm';
@@ -18,22 +19,23 @@ import { History } from './screens/History';
 import { WarmupEdit, WarmupList } from './screens/Warmups';
 import { MovePicker } from './screens/MovePicker';
 import { RoutineGo } from './screens/Player';
-import { BodyList, MetricPage, PhotosPage } from './screens/Body';
+import { MetricPage, PhotosPage } from './screens/Body';
+import { Progress } from './screens/Progress';
+import { lastProgressPath } from './screens/progressPages';
 import { WorkoutDone } from './screens/WorkoutDone';
 import { WorkoutLog } from './screens/WorkoutLog';
 import { WorkoutBar } from './screens/WorkoutBar';
 import { useFocusView } from './logView';
-import { useScrollMemory } from './scroll';
+import { prefersLessMotion, useScrollMemory } from './scroll';
 import { Overlays } from './ui/overlays';
 import { useToday } from './useToday';
 import { applyUpdate, useUpdateReady } from './pwa';
 import { Gallery } from './ui/Gallery';
 import { Icon } from './ui/icons';
-import { TABS, tabFor, tabPath } from './tabs';
+import { TABS, tabFor, tabPath, type TabKey } from './tabs';
 import { lastLibraryPath } from './screens/Library';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 
 /** #/library opens the part of the Library used last. */
 function LibraryRedirect() {
@@ -71,11 +73,14 @@ function Screen() {
   }
   if (section === 'day' && id && DATE.test(id)) return <DayView date={id} add={query.has('add')} back={back ?? `/calendar?m=${id.slice(0, 7)}&d=${id}`} />;
   if (section === 'move' && id && DATE.test(id)) return <MoveDay date={id} back={back ?? `/day/${id}`} />;
-  if (section === 'settings' && id === 'body') return <BodySettings />;
+  const from = back?.startsWith('/') ? back : undefined;
+  if (section === 'settings' && id === 'body') return <BodySettings back={from} />;
   if (section === 'settings') return <Settings />;
-  if (section === 'body' && id === 'photos') return <PhotosPage />;
-  if (section === 'body' && id) return <MetricPage metricId={id} />;
-  if (section === 'body') return <BodyList focus={query.get('focus')} />;
+  const d = query.get('d');
+  const day = d && DATE.test(d) ? d : undefined;
+  if (section === 'body' && id === 'photos') return <PhotosPage day={day} back={from} />;
+  if (section === 'body' && id) return <MetricPage metricId={id} day={day} back={from} />;
+  if (section === 'body') return <Progress query={query} />;
   if (import.meta.env.DEV && section === 'ui') return <Gallery />;
   if (section === 'log' && id) return <LogWorkout key={id} sessionId={id} back={back?.startsWith('/') ? back : '/today'} />;
   if (section === 'done' && id) return <WorkoutDone sessionId={id} back={back?.startsWith('/') ? back : undefined} />;
@@ -83,13 +88,31 @@ function Screen() {
   return <Home key={today} today={today} />;
 }
 
+/** The day the open screen is about, for what you add there: a day already past, or today. */
+function dayInView(parts: string[], query: URLSearchParams, today: string): string {
+  const d = parts[0] === 'day' ? parts[1] : parts[0] === 'calendar' ? query.get('d') : null;
+  return d && DATE.test(d) && d < today ? d : today;
+}
+
 export function App() {
   const { parts, query } = useRoute();
+  const today = useToday();
+  /** The day the Add sheet opened on; null while it is closed. */
+  const [adding, setAdding] = useState<string | null>(null);
+  // Going back with the sheet open closes it, like the sheets that belong to a screen.
+  const path = currentPath();
+  useEffect(() => setAdding(null), [path]);
   const active = tabFor(parts, query);
   const updateReady = useUpdateReady();
   const content = useRef<HTMLElement>(null);
   const bare = useFocusView();
   useScrollMemory(content);
+  const openTab = (key: TabKey) => {
+    const to = tabPath(key, lastLibraryPath(), lastProgressPath());
+    // Already there: back to the top, as in other apps.
+    if (to === currentPath()) content.current?.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' });
+    else navigate(to);
+  };
   return (
     <div className={bare ? 'app bare' : 'app'}>
       {updateReady && (
@@ -106,18 +129,19 @@ export function App() {
         <WorkoutBar parts={parts} bare={bare} />
       </div>
       {!bare && <nav className="tabbar" aria-label="Sections">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            className={active === t.key ? 'active' : ''}
-            aria-current={active === t.key ? 'page' : undefined}
-            onClick={() => navigate(tabPath(t.key, lastLibraryPath()))}
-          >
-            <Icon name={t.icon} filled={active === t.key} size={25} />
-            <span>{t.label}</span>
-          </button>
+        {TABS.map((t, i) => (
+          <Fragment key={t.key}>
+            {i === TABS.length / 2 && (
+              <button className="tab-add" aria-label="Add something" onClick={() => setAdding(dayInView(parts, query, today))}><span><Icon name="plus" size={26} strong /></span></button>
+            )}
+            <button className={active === t.key ? 'active' : ''} aria-current={active === t.key ? 'page' : undefined} onClick={() => openTab(t.key)}>
+              <Icon name={t.icon} filled={active === t.key} size={25} />
+              <span>{t.label}</span>
+            </button>
+          </Fragment>
         ))}
       </nav>}
+      {adding && <AddSheet start={adding} onClose={() => setAdding(null)} />}
     </div>
   );
 }

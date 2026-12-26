@@ -4,7 +4,7 @@ import { finishSession, logSet, setExerciseTime, setWorkoutTime, startOrResume }
 import { backupParts, exportData, readBackup, restoreBackup } from './backup';
 import { countedMs, exerciseTimes, paceFrom, timerMs, workoutMs, type TimedSession, type TimedSet } from './timing';
 import { exerciseAverageMs, workoutAverages } from './averages';
-import { weekWorkouts } from './home';
+import { loadProgress } from './progress';
 import { exerciseId, freshDb, planId } from '../test/helpers';
 
 /**
@@ -101,8 +101,8 @@ describe('Saving and clearing on a finished workout', () => {
     expect(s.exerciseTimeOverrides).toEqual({ [bench]: 7 * MIN });
     expect((await workoutAverages(db, today)).get(push)).toBe(60 * MIN);
     expect(await exerciseAverageMs(db, bench, today)).toBe(7 * MIN);
-    const week = (await weekWorkouts(db, '2026-11-26')).find((w) => w.sessionId === id)!;
-    expect(week).toMatchObject({ minutes: 60, byHand: true });
+    const shown = async () => (await loadProgress(db, '2026-11-26')).trained.find((w) => w.id === id)!;
+    expect(await shown()).toMatchObject({ strengthMs: 60 * MIN, byHand: true });
 
     await setWorkoutTime(db, id, null);
     await setExerciseTime(db, id, bench, null);
@@ -111,7 +111,7 @@ describe('Saving and clearing on a finished workout', () => {
     expect(s.exerciseTimeOverrides ?? {}).toEqual({});
     expect((await workoutAverages(db, today)).get(push)).not.toBe(60 * MIN);
     expect(await exerciseAverageMs(db, bench, today)).not.toBe(7 * MIN);
-    expect((await weekWorkouts(db, '2026-11-26')).find((w) => w.sessionId === id)?.byHand ?? false).toBe(false);
+    expect((await shown()).byHand).toBe(false);
   });
 
   it('a backup carries the overrides, and a backup without them still loads', async () => {

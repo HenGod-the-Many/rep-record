@@ -62,7 +62,8 @@ released unless Taylor gives feedback on it ([decision 0009](decisions/0009-acce
 | KF-20 | Mark days I'm sick or resting on purpose; being sick never counts against me, and choosing rest gets recovery suggestions | should | 7 | accepted |
 | KF-21 | Do everyday things without thinking about the app | should | 8 | accepted |
 | KF-22 | Like looking at the app and using it, in a colour I choose | should | 9 | accepted |
-| KF-23 | Warm up, cool down and stretch for what I train that day, and find any exercise, up to advanced calisthenics | should | 10 | built |
+| KF-23 | Warm up, cool down and stretch for what I train that day, and find any exercise, up to advanced calisthenics | should | 10 | accepted |
+| KF-24 | See how my training, cardio, body and recovery are going, and add anything from anywhere | should | 11 | built |
 
 ---
 
@@ -304,7 +305,7 @@ sick days; future days can be marked for rest.
 
 | Requirement | Priority | Method | Item | Status | Evidence |
 |---|---|---|---|---|---|
-| R-20.1 Any date (past, today or future) can be marked **Sick** or **Rest**, from Home for today and from the date in Calendar; one mark per date, which can be changed or cleared | should | Test, Demonstration | W-30 | accepted | src/db/sickrest.test.ts (19 tests; breaking the sick rules fails 5); docs/evidence/w30/. No independent review. Not seen on the iPhone |
+| R-20.1 Any date (past, today or future) can be marked **Sick** or **Rest**, from Home for today and from the date in Calendar; one mark per date, which can be changed or cleared | should | Test, Demonstration | W-30 | accepted | src/db/sickrest.test.ts (19 tests; breaking the sick rules fails 5); docs/evidence/w30/. No independent review. Not seen on the iPhone; e2e/mistakes.spec.ts (W-36: lost for past and future days in v0.15.0 and v0.16.0, back in the next release) |
 | R-20.2 A marked day's planned workouts are skipped, not moved; the calendar shows the day as Sick or Rest instead of missed or planned | should | Test, Demonstration | W-30 | accepted | src/db/sickrest.test.ts (19 tests; breaking the sick rules fails 5); docs/evidence/w30/. No independent review. Not seen on the iPhone |
 | R-20.3 A sick day is never counted against Taylor: its planned workouts leave adherence, and a week with a sick day keeps the week streak alive | should | Test | W-30 | accepted | src/db/sickrest.test.ts (19 tests; breaking the sick rules fails 5); docs/evidence/w30/. No independent review. Not seen on the iPhone |
 | R-20.4 A rest day gets no such protection: its planned workouts still count in adherence and it does not keep the streak alive | should | Test | W-30 | accepted | src/db/sickrest.test.ts (19 tests; breaking the sick rules fails 5); docs/evidence/w30/. No independent review. Not seen on the iPhone |
@@ -349,7 +350,7 @@ from mock-ups; the answers are in [decision 0010](decisions/0010-one-colour-one-
 | R-22.7 Notes stand out from everything else, and this week's are on Home | should | Test, Demonstration | W-32 | accepted | e2e/looking-back.spec.ts |
 | R-22.8 Progress opens on one lift, week by week, and remembers which (R-16.4: minutes, volume and trends moved here from Home) | should | Test, Demonstration | W-32 | accepted | src/db/look.test.ts; e2e/looking-back.spec.ts |
 
-Totals: 31 must, 99 should, 2 could, 1 later.
+Totals: 32 must, 107 should, 2 could, 1 later.
 
 ## KF-23 Warm up, cool down and stretch for what I train that day, and find any exercise
 
@@ -360,15 +361,44 @@ cool downs". No spec; how it works is in [decision 0011](decisions/0011-routines
 
 | Requirement | Priority | Method | Item | Status | Evidence |
 |---|---|---|---|---|---|
-| R-23.1 A workout starts with a warm-up and ends with a cool-down that fit what it trains, without setting anything up; one can be picked for a workout instead, or none, or changed for today only, or all of it turned off | should | Test, Demonstration | W-33 | built | src/db/routines.test.ts; e2e/warming-up.spec.ts |
-| R-23.2 A warm-up, cool-down or stretching session goes one move at a time: reps have Done; timed moves count down by themselves with time to get ready and to change sides, a sound, pause, skip and back | should | Test, Demonstration | W-33 | built | src/routine.test.ts; e2e/warming-up.spec.ts. The sound was not heard, only checked in code |
-| R-23.3 There are ready-made warm-ups and cool-downs for ten kinds of day, and stretching sessions to do on their own | should | Test | W-33 | built | src/db/routines.test.ts; e2e/warming-up.spec.ts |
-| R-23.4 A routine is put together by picking from a list of moves that say how they go, from any exercise, or in your own words; it can take over a kind of day | should | Test, Demonstration | W-33 | built | e2e/warming-up.spec.ts |
-| R-23.5 A cool-down does not make the workout longer in history, averages and predictions | should | Test | W-33 | built | e2e/warming-up.spec.ts |
-| R-23.6 The app knows 288 exercises with how to do each, its level and equipment, a good part of them bodyweight and advanced; one joins yours when you use it, also while planning or swapping | should | Test, Demonstration | W-33 | built | src/db/library.test.ts; e2e/finding-exercises.spec.ts |
-| R-23.7 Fifteen skills (handstand, muscle-up, front lever, planche, splits and more) go step by step, with what to reach before the next step, and find your place from what you have logged | should | Test, Demonstration | W-33 | built | src/db/library.test.ts; e2e/finding-exercises.spec.ts |
-| R-23.8 The update keeps everything: picked and changed warm-ups stay, no duplicates, older backups restore | must | Test | W-33 | built | src/db/routines.test.ts; update from v0.15.0 rehearsed, see the journal |
-| R-23.9 The backup reminder on Home can be snoozed (until tomorrow, for 3 days or a week) or turned off, and turned on again in Settings | should | Test | W-35 | built | src/db/backup.test.ts; e2e/looking-back.spec.ts |
+| R-23.1 A workout starts with a warm-up and ends with a cool-down that fit what it trains, without setting anything up; one can be picked for a workout instead, or none, or changed for today only, or all of it turned off | should | Test, Demonstration | W-33 | accepted | src/db/routines.test.ts; e2e/warming-up.spec.ts |
+| R-23.2 A warm-up, cool-down or stretching session goes one move at a time: reps have Done; timed moves count down by themselves with time to get ready and to change sides, a sound, pause, skip and back | should | Test, Demonstration | W-33 | accepted | src/routine.test.ts; e2e/warming-up.spec.ts. The sound was not heard, only checked in code |
+| R-23.3 There are ready-made warm-ups and cool-downs for ten kinds of day, and stretching sessions to do on their own | should | Test | W-33 | accepted | src/db/routines.test.ts; e2e/warming-up.spec.ts |
+| R-23.4 A routine is put together by picking from a list of moves that say how they go, from any exercise, or in your own words; it can take over a kind of day | should | Test, Demonstration | W-33 | accepted | e2e/warming-up.spec.ts |
+| R-23.5 A cool-down does not make the workout longer in history, averages and predictions | should | Test | W-33 | accepted | e2e/warming-up.spec.ts |
+| R-23.6 The app knows 288 exercises with how to do each, its level and equipment, a good part of them bodyweight and advanced; one joins yours when you use it, also while planning or swapping | should | Test, Demonstration | W-33 | accepted | src/db/library.test.ts; e2e/finding-exercises.spec.ts |
+| R-23.7 Fifteen skills (handstand, muscle-up, front lever, planche, splits and more) go step by step, with what to reach before the next step, and find your place from what you have logged | should | Test, Demonstration | W-33 | accepted | src/db/library.test.ts; e2e/finding-exercises.spec.ts |
+| R-23.8 The update keeps everything: picked and changed warm-ups stay, no duplicates, older backups restore | must | Test | W-33 | accepted | src/db/routines.test.ts; update from v0.15.0 rehearsed, see the journal |
+| R-23.9 The backup reminder on Home can be snoozed (until tomorrow, for 3 days or a week) or turned off, and turned on again in Settings | should | Test | W-35 | accepted | src/db/backup.test.ts; e2e/looking-back.spec.ts |
+
+## KF-24 See how my training, cardio, body and recovery are going, and add anything from anywhere
+
+Added 2026-12-26. Taylor: "it feels like random exercises are … displayed and I
+have to scroll too far to see body weight information", "maybe a graph could show
+multiple exercises", "navigation is clunky in general", "all weight lighting
+centric and does not account for cardio and other types of metrics". Picked from
+drawings ([progress-options](design/progress-options/README.md)): the overview,
+and one graph for the lifts. How the numbers are worked out is in
+[decision 0012](decisions/0012-progress-against-your-own-usual.md).
+
+| Requirement | Priority | Method | Item | Status | Evidence |
+|---|---|---|---|---|---|
+| R-24.1 Progress opens on strength, cardio, body and recovery together, with your weight in sight without scrolling and a few things worth knowing; each opens its own page | should | Test, Demonstration | W-34 | built | e2e/progress.spec.ts; docs/evidence/w34/ |
+| R-24.2 Pages change by tap or by swipe and stay in reach while scrolling; Progress reopens on the page you left; one choice of time (4 weeks, 3 months, 1 year, all) goes for all of them | should | Test | W-34 | built | e2e/progress.spec.ts; src/tabs.test.ts |
+| R-24.3 Your lifts share one graph, in percent since the start, with one lit up that you can read week by week; the app picks one lift for each movement, always in the same order, and you can choose up to 8 yourself | should | Test, Demonstration | W-34 | built | src/db/progress.test.ts; e2e/progress.spec.ts |
+| R-24.4 "Now" is the last 7 days, not the calendar week, so a Monday isn't empty; it is set against your own usual | should | Test | W-34 | built | src/db/progress.test.ts |
+| R-24.5 Cardio has its own page: minutes against a goal you can change, pace, distance, heart rate if you enter it, and what you did | should | Test, Demonstration | W-34 | built | src/db/progress.test.ts; e2e/progress.spec.ts |
+| R-24.6 Body shows the trend of your weight, not single weigh-ins, and your measurements with what changed; weigh in from there | should | Test, Demonstration | W-34 | built | src/db/progress.test.ts; e2e/progress.spec.ts |
+| R-24.7 Recovery shows sleep, energy, soreness, training load and rest from what you enter yourself, with no made-up score | should | Test, Demonstration | W-34 | built | src/db/progress.test.ts; e2e/progress.spec.ts |
+| R-24.8 A round + on every tab adds a workout, cardio, bodyweight, how you feel, a photo or measurement, or a sick or rest day, for today or any other day, with Undo | should | Test, Demonstration | W-34 | built | e2e/adding.spec.ts; src/db/progress.test.ts |
+| R-24.9 Nothing already logged changes, and with two years of data a page opens in about a second or less | must | Test | W-34 | built | src/db/stats.test.ts (speed); no change to the database |
+
+Changes to earlier ones: R-11.1 and R-11.2 (the cards are now "In numbers", at the
+end of the overview, still yours to choose and order; bodyweight, records and
+muscles have their own places), R-16.6 and R-22.8 (Progress opens on the overview
+or the page you left, not on one lift), R-19.2 and R-19.3 (strength and cardio
+minutes follow the choice of time, "All time" included, instead of 8 weeks and a
+total).
 
 ## Riskiest assumption
 

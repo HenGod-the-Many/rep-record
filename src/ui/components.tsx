@@ -100,12 +100,14 @@ export function StatStrip({ stats }: { stats: Stat[] }) {
  * value (bold), a quiet note (`end`), or both. With an action the whole line is
  * a button and shows a small arrow. `quiet` is for facts: the name is the label
  * and the value is what matters.
+ * An `icon` goes in front where a list is short and always the same.
  */
-export function ListRow({ title, caption, value, end, quiet, label, onClick }: {
-  title: ReactNode; caption?: ReactNode; value?: ReactNode; end?: ReactNode; quiet?: boolean; label?: string; onClick?: () => void;
+export function ListRow({ icon, title, caption, value, end, quiet, label, onClick }: {
+  icon?: IconName; title: ReactNode; caption?: ReactNode; value?: ReactNode; end?: ReactNode; quiet?: boolean; label?: string; onClick?: () => void;
 }) {
   const inner = (
     <>
+      {icon && <Icon name={icon} className="ui-row-icon" />}
       <span className="ui-row-text">
         <span className="ui-row-title">{title}</span>
         {caption && <span className="ui-caption">{caption}</span>}
