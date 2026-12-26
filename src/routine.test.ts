@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { aboutRoutine, arrive, AWAY_MS, begin, cueFor, firstOpen, leftOf, pausePlaying, resumePlaying, routineSeconds, stepsOf, tick } from './routine';
 import type { WarmupMove } from './db/db';
 
-/** One move at a time (W-33, R-22.4 to R-22.6). */
+/** One move at a time (W-33, R-23.2). */
 const reps = (name: string, n: number, eachSide = false): WarmupMove => ({ name, reps: n, seconds: null, ...(eachSide ? { eachSide } : {}) });
 const timed = (name: string, s: number, eachSide = false): WarmupMove => ({ name, reps: null, seconds: s, ...(eachSide ? { eachSide } : {}) });
 const moves = [timed('Arm circles', 30), reps('Open books', 5, true), timed('Side plank', 20, true)];

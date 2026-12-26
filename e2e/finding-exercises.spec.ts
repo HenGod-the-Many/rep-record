@@ -1,7 +1,7 @@
 import { expect, test } from './app';
 
 /** The exercise library and the skill paths (W-33). */
-test.describe('Someone looking for something harder', () => {
+test.describe('Lee wants something harder', () => {
   test.beforeEach(async ({ app }) => app.addHistory());
 
   test('finds an advanced bodyweight exercise, reads how it goes, and puts it in a workout', async ({ app, page }) => {

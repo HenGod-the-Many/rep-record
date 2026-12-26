@@ -1,7 +1,7 @@
 import { expect, test } from './app';
 
 /** Warm-ups, cool-downs and stretching (W-33). The day in the tests is a push day. */
-test.describe('Someone warming up', () => {
+test.describe('Robin warms up properly', () => {
   test.beforeEach(async ({ app }) => app.addHistory());
 
   test('is given a warm-up that fits the day, runs it with the phone on the floor, and lands on the first exercise', async ({ app, page }) => {

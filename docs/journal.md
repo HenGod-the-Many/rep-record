@@ -2,6 +2,17 @@
 
 Newest first.
 
+## 2026-12-26 (night): W-33, warm-ups, cool-downs, stretches and exercises
+
+- **Taylor** hadn't put a warm-up on any workout: no time, and the feature couldn't do timed moves on their own or offer moves to pick from. So a workout now gets one by itself, by what it trains (`src/db/focus.ts`), and Taylor's own can take over later. The choices are in [decision 0011](decisions/0011-routines-follow-the-day.md).
+- **Built:** content in `src/db/moveData.ts` (189 moves), `routineData.ts` (28 routines), `exerciseData.ts` (288 exercises, 15 paths); `routines.ts` picks and copies into the workout; `src/routine.ts` is the clock, `Player.tsx` the screen; `Exercises.tsx` and `MovePicker.tsx` to find things. Database version 9.
+- **Content:** order from the usual warm-up advice (get warm, loosen, switch on, first light set), nothing held over 30 seconds before training, longer holds after. Skill steps from common progressions. Coaches' pages can't be opened from here, only search summaries. The app doesn't claim that cooling down prevents soreness or injury: the studies found little effect.
+- **Update rehearsed:** v0.15.0 with 12 weeks of data and a workout half done, then this build at the same address. Every set (1,241) and workout (55) the same; only the two old warm-ups changed. A warm-up picked for Pull stayed, one changed by hand kept its change, and the open workout went on, with a cool-down at its end.
+- **Found while testing, fixed:** after skipping a move and leaving the screen, the warm-up went back to the skipped one.
+- **Tests that had to change:** four user tests started a workout and expected the first set; the warm-up comes first now, so they skip it. One unit test checked the old moves of the two W-27 warm-ups.
+- **Checks:** 579 unit tests, 67 user tests in Chromium. In WebKit (WebKitGTK) the warm-up, its clock and the new screens look and work the same. Not heard: the sounds. Not seen on the iPhone.
+- **Next, from Taylor:** the Progress page (W-34) is the major focus. Voice for warm-ups is on the ideas list.
+
 ## 2026-12-26 (later): v0.15.0 released
 
 - On Taylor's "Send it to my phone": #108 into `dev`, release PR #109 into `main` (merge commit `75487b1`). The Pages deploy run 51894494209 succeeded. This session can't open the live site, so it wasn't checked there.

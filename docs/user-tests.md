@@ -1,13 +1,13 @@
 # User tests
 
 How Rep Record is tested by using it, not only by testing its code (W-31).
-Seven people, each with a reason to open the app, use the built app at iPhone
+Nine people, each with a reason to open the app, use the built app at iPhone
 size and try to get something done. What they do is automated in `e2e/`, so the
 whole program runs again with one command.
 
 ## Run it
 
-- `npm run e2e`: builds the app and runs every test (58 tests, about a minute).
+- `npm run e2e`: builds the app and runs every test (67 tests, about a minute and a half).
 - `npx playwright test mistakes`: one file. Add `--headed` to watch, or
   `--ui` to step through.
 - A failed test leaves a screenshot in `screenshots-tmp/e2e/`.
@@ -26,8 +26,10 @@ on Monday 21 December 2026 at 5:30 pm. Any error in the page fails the test.
 | **Jordan**, five days a week | `lifter.spec.ts` | Go through an exercise one set at a time, then with all its sets on the screen. Tap Done twice. Do another exercise first. Swap one. Rest, leave the screen, reload. Beat a record. Look at History mid-workout. Add an exercise for today. Superset. Run |
 | **Riley**, makes mistakes | `mistakes.spec.ts` | Start the wrong workout. Delete a set, or find it was one rep short. Type 99999. Finish too early. Forget to finish until morning. Log a workout from another day. Open a day that hasn't come |
 | **Casey**, looks back | `looking-back.spec.ts` | Pick a day on Home. Write a note. Follow one lift. Change the colour. Progress, every past workout, a point on a chart, sets as a spreadsheet, a backup onto a new phone |
-| **Alex**, small phone or large text | `every-screen.spec.ts` | All 22 screens at 320 px wide, and at 135% text: nothing off the side, and Done always within reach |
-| **Morgan**, uses VoiceOver or needs contrast | `every-screen.spec.ts` | All 22 screens, a running workout and the sheets against the automatic WCAG 2.2 AA checks, light and dark, and the main ones in every colour |
+| **Robin**, warms up properly | `warming-up.spec.ts` | Run the warm-up with the phone on the floor. Pause, go back, skip, take the short one. Cool down after the last set. Pick one for a workout, or none. Put one together, with a move of their own. Stretch on a day off |
+| **Lee**, wants something harder | `finding-exercises.spec.ts` | Find an advanced bodyweight exercise and put it in a workout. Follow the front lever step by step. Add one while planning, and swap one in mid-workout |
+| **Alex**, small phone or large text | `every-screen.spec.ts` | All 28 screens at 320 px wide, and at 135% text: nothing off the side, and Done always within reach |
+| **Morgan**, uses VoiceOver or needs contrast | `every-screen.spec.ts` | All 28 screens, a running warm-up, a running workout and the sheets against the automatic WCAG 2.2 AA checks, light and dark, and the main ones in every colour |
 | **Kai**, basement gym | `offline.spec.ts` | Open the app and log with no signal |
 
 ## What this can't show
@@ -39,6 +41,7 @@ Only a phone can show these. Worth a look on the iPhone after a release:
 3. Tick the last set of an exercise: does the next one slide into place smoothly?
 4. Swipe back from History: is the workout where you left it?
 5. VoiceOver through one set.
+6. A warm-up with the phone on the floor: are the two sounds (go, and time is up) loud enough, also over music? Does the screen stay on?
 
 With no signal, the app was also checked in WebKit with its server shut down
 (2026-12-25): it opened, logged a set and kept it.

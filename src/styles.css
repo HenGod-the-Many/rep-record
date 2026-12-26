@@ -329,7 +329,8 @@ input::placeholder, textarea::placeholder { color: var(--sub); opacity: 1; }
 .yours-title { font-size: 1.75rem; letter-spacing: -0.025em; margin: 28px 0 10px; }
 .yours-title + .group-title, .yours-title + section .group-title { margin-top: 6px; }
 .doors { margin: 0 0 8px; }
-.narrow { grid-template-columns: 2fr 3fr; gap: 8px; margin: 0 0 6px; }
+.narrow { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.9rem), 1fr)); gap: 8px; margin: 0 0 6px; }
+.narrow .select { padding-left: 16px; padding-right: 32px; }
 .about p { margin: 0 0 6px; }
 
 /* ---------- an exercise's history ---------- */
