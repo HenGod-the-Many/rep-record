@@ -60,6 +60,8 @@ released unless Taylor gives feedback on it ([decision 0009](decisions/0009-acce
 | KF-18 | Log a general calisthenics or kettlebell session by its duration, with ready-made warm-ups | should | 5 | accepted |
 | KF-19 | See how my training splits between strength and cardio | should | 6 | accepted |
 | KF-20 | Mark days I'm sick or resting on purpose; being sick never counts against me, and choosing rest gets recovery suggestions | should | 7 | accepted |
+| KF-21 | Do everyday things without thinking about the app | should | 8 | built |
+| KF-22 | Like looking at the app and using it, in a colour I choose | should | 9 | built |
 
 ---
 
@@ -242,7 +244,7 @@ Added 2026-11-25 from Taylor's UI review answers (navigation option A, "Program"
 
 | Requirement | Priority | Method | Item | Status | Evidence |
 |---|---|---|---|---|---|
-| R-16.1 Every screen uses the Plate design system (docs/design/design-system.md) | should | Demonstration | W-20 | accepted | W-20 PRs #44–#50 and slice 8; evidence in docs/evidence/w20/ |
+| R-16.1 Every screen uses the Plate design system (docs/design/design-system.md; replaced by R-22.1) | should | Demonstration | W-20 | accepted | W-20 PRs #44–#50 and slice 8; evidence in docs/evidence/w20/ |
 | R-16.2 The app follows the phone's light/dark setting, with Auto, Light and Dark in Settings; every colour pair passes WCAG AA in both modes | should | Test, Demonstration | W-20 | accepted | W-20 PRs #44–#50 and slice 8; evidence in docs/evidence/w20/ |
 | R-16.3 Four tabs (Home, Calendar, Library, Progress) with icons and labels; the current tab is announced; old links still work | should | Test, Demonstration | W-20 | accepted | W-20 PRs #44–#50 and slice 8; evidence in docs/evidence/w20/ |
 | R-16.4 Home shows today's workout with Start, this week's new PRs, workouts and minutes, and trends: bodyweight (tap to add), week streak, weekly volume and plan adherence | should | Test, Demonstration | W-20 | accepted | W-20 PRs #44–#50 and slice 8; evidence in docs/evidence/w20/ |
@@ -330,7 +332,23 @@ by [user tests](user-tests.md) and by comparing with other workout apps. No spec
 | R-21.12 Progress shows sets by muscle and every past workout, a chart point can be read by tapping, and all sets can be saved as a spreadsheet | should | Test, Demonstration | W-31 | built | src/db/usertest.test.ts; e2e/looking-back.spec.ts. Not seen on the iPhone |
 | R-21.13 Every screen fits a 320 px phone and 135% text, and passes the automatic WCAG 2.2 AA checks in light and dark | should | Test | W-31 | built | e2e/every-screen.spec.ts. Not seen on the iPhone |
 
-Totals: 31 must, 91 should, 2 could, 1 later.
+## KF-22 Like looking at the app and using it, in a colour I choose
+
+Added 2026-12-26. Taylor: "I don't love the look and feel of the app", then chose
+from mock-ups; the answers are in [decision 0010](decisions/0010-one-colour-one-set-at-a-time.md). No spec.
+
+| Requirement | Priority | Method | Item | Status | Evidence |
+|---|---|---|---|---|---|
+| R-22.1 Every screen follows the [design system](design/design-system.md) of W-32 (replaces R-16.1) | should | Demonstration | W-32 | built | docs/evidence/w32/. Not seen on the iPhone |
+| R-22.2 Settings offers Lime (the default), Blue, Green, Red and Black; the choice stays, and works in light and dark | should | Test, Demonstration | W-32 | built | src/theme.test.ts; e2e/looking-back.spec.ts |
+| R-22.3 Text and shapes with a meaning are readable in every colour, light and dark (WCAG 2.1 AA) | should | Test | W-32 | built | src/ui/palette.test.ts; e2e/every-screen.spec.ts |
+| R-22.4 A workout shows one set at a time: weight, reps, Done, then the rest with the clock and what comes next | should | Test, Demonstration | W-32 | built | e2e/lifter.spec.ts, new-user.spec.ts |
+| R-22.5 The whole workout is one tap away, and any exercise in it can be done next; every set can still be seen and changed at once | should | Test | W-32 | built | e2e/lifter.spec.ts |
+| R-22.6 Tapping a day on Home or in Calendar shows everything done or planned that day, with what can be done about it | should | Test, Demonstration | W-32 | built | src/db/look.test.ts; e2e/looking-back.spec.ts, mistakes.spec.ts |
+| R-22.7 Notes stand out from everything else, and this week's are on Home | should | Test, Demonstration | W-32 | built | e2e/looking-back.spec.ts |
+| R-22.8 Progress opens on one lift, week by week, and remembers which (R-16.4: minutes, volume and trends moved here from Home) | should | Test, Demonstration | W-32 | built | src/db/look.test.ts; e2e/looking-back.spec.ts |
+
+Totals: 31 must, 99 should, 2 could, 1 later.
 
 ## Riskiest assumption
 

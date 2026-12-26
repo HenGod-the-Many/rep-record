@@ -1,0 +1,78 @@
+/* Home, a day's list and Calendar (W-32). */
+.home .ui-large-title { margin-bottom: 0; }
+.home-facts { display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 2px 0 12px; padding: 0; background: none; border: 0; font-size: 1.06rem; text-align: left; }
+.home-facts > span { overflow-wrap: anywhere; }
+.home-quiet { display: flex; justify-content: center; margin: 16px 0 0; }
+.home-others { margin: 18px 0 0; border-top: 1px solid var(--line); }
+.home-others .ui-row:last-child, .home-program .ui-row { border-bottom: 0; }
+.home-program { margin-top: 14px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.home > .recovery { margin-top: 20px; }
+.home-week { margin-top: 28px; }
+.home-week > .ui-section-label { font-size: 1.41rem; margin-bottom: 10px; }
+.home-entry { width: 100%; display: block; min-height: 44px; padding: 9px 0; background: none; border: 0; text-align: left; }
+.home-entry-head { display: flex; justify-content: space-between; gap: 12px; }
+.home-entry-head b { font-weight: 650; overflow-wrap: anywhere; }
+.home-entry-head span { flex: none; color: var(--sub); }
+.home-entry .note { display: block; }
+.note-add { min-height: 46px; margin: 8px 0 18px; padding: 0 18px; border: 0; border-radius: 4px 22px 22px 22px; background: none; box-shadow: inset 0 0 0 2px var(--note-line); color: var(--note); font-weight: 600; }
+.home-week .ui-row:first-child { border-top: 1px solid var(--line); }
+.home-entry + div { margin-top: 14px; }
+
+/* ---------- the week, and a day's circle ---------- */
+.week-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 22px -12px 0; }
+.week-day { min-width: 0; min-height: 88px; padding: 7px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 7px; background: none; border: 0; border-radius: 18px; font-size: 0.82rem; font-weight: 500; }
+.week-day.strong { font-weight: 800; }
+.week-day.on { background: var(--soft); }
+/* A little wider than its column: "Shoulders" fits, and the names beside it rarely are as long. */
+.week-short { max-width: calc(100% + 10px); margin: 0 -5px; min-height: 1.3em; font-size: 0.75rem; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day-dot { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; border: 3px solid transparent; }
+.day-dot.is-done { background: var(--done); color: var(--on-done); border: 0; }
+.day-dot.is-planned { border-color: var(--field); }
+.day-dot.is-missed { border: 2px dashed var(--sub); }
+.day-dot.is-rest, .day-dot.is-none, .day-dot.is-sick, .day-dot.is-resting { background: var(--line); }
+.week-day.on .day-dot:is(.is-rest, .is-none, .is-sick, .is-resting) { background: var(--field); background: color-mix(in srgb, var(--field) 45%, var(--line)); }
+.day-dot.today { outline: 2px solid var(--ring); outline-offset: 2px; }
+.day-dot.now { border: 2px solid var(--ring); outline: 0; }
+.day-dot.now.is-planned { background: radial-gradient(closest-side, var(--hub) 0 42%, var(--steel-ring) 45% 52%, var(--plate) 55%); }
+
+/* ---------- a day's full list, over Home or Calendar ---------- */
+.ui-sheet .week-row { flex: none; margin: 0 -10px 18px; }
+.ui-sheet.tall .ui-sheet-body { padding-top: 14px; }
+.day-body { flex: 1; display: flex; flex-direction: column; }
+.day-body > .note, .day-workout > .note { margin: 0 0 12px; }
+.day-workout + .day-workout { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.day-workout h3 { margin: 0; font-size: 1.3rem; }
+.day-workout .ui-caption { margin: 2px 0 6px; }
+.plan-list.plain > li + li { border-top: 0; }
+.plan-list.plain .plan-row { min-height: 0; padding: 7px 0; align-items: start; }
+.day-foot { margin-top: auto; padding-top: 16px; }
+.day-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin: 8px -8px 0; }
+.pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.pill-row .btn-primary { padding: 6px 28px; }
+
+/* ---------- Calendar ---------- */
+.calendar .ui-large-title { margin-bottom: 10px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0 -10px; }
+.cal-head { padding: 4px 0 6px; text-align: center; color: var(--sub); font-size: 0.82rem; }
+.cal-cell { position: relative; min-width: 0; height: 54px; padding: 0; display: grid; place-items: center; background: none; border: 0; border-radius: 18px; font-size: 0.94rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.cal-cell.on { background: var(--soft); }
+.cal-cell .day-dot { width: 40px; height: 40px; border-width: 2px; }
+.cal-cell .day-dot.is-done { font-weight: 650; }
+.cal-cell .day-dot:is(.is-rest, .is-none) { background: none; color: var(--sub); }
+.cal-cell .day-dot.now, .cal-cell .day-dot.now:is(.is-planned, .is-rest, .is-none, .is-sick, .is-resting) { background: var(--plate); color: var(--arc); font-weight: 800; }
+.cal-cell.other .day-dot { background: none; border-color: transparent; color: color-mix(in srgb, var(--sub) 88%, var(--bg)); font-weight: 400; }
+.cal-cell.other .day-dot.is-done { background: none; }
+.cal-note { position: absolute; bottom: 1px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--ink); }
+.cal-cell.other .cal-note { display: none; }
+.cal-legend { list-style: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin: 12px 0 0; padding: 0; color: var(--sub); font-size: 0.82rem; }
+.cal-legend li { display: flex; align-items: center; gap: 7px; }
+.cal-legend .day-dot { width: 14px; height: 14px; border-width: 2px; }
+.cal-legend .cal-note { position: static; margin: 0; }
+.day-panel { margin-top: 16px; padding-top: 18px; border-top: 1px solid var(--line); min-height: 190px; }
+.day-panel p { margin: 0; }
+.day-panel h2 { margin: 2px 0 4px; font-size: 1.65rem; letter-spacing: -0.025em; overflow-wrap: anywhere; }
+.day-panel .note { margin-top: 10px; }
+@media (max-width: 359px) {
+  .cal-grid { margin: 0 -6px; }
+  .cal-cell .day-dot { width: 36px; height: 36px; }
+}

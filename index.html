@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#F4F4F1" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0E0F11" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#11120E" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Rep Record" />
@@ -12,8 +12,12 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <title>Rep Record</title>
     <script>
-      // Apply a manual Light/Dark choice before the first paint (theme.ts does the rest).
-      try { var t = localStorage.getItem('rr-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+      // Apply the chosen light/dark and colour before the first paint (theme.ts does the rest).
+      try {
+        var t = localStorage.getItem('rr-theme'), c = localStorage.getItem('rr-color'), d = document.documentElement;
+        if (t === 'light' || t === 'dark') d.setAttribute('data-theme', t);
+        if (/^(blue|green|red|black)$/.test(c)) d.setAttribute('data-color', c);
+      } catch (e) {}
     </script>
   </head>
   <body>

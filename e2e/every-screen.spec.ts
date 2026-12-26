@@ -39,6 +39,7 @@ async function screens(app: App): Promise<Record<string, string>> {
     warmup: `/warmups/${await id('warmups')}`,
     move: '/move/2026-12-22',
     settings: '/settings',
+    measurements: '/settings/body',
   };
 }
 
@@ -69,6 +70,37 @@ for (const [name, size, zoom] of [
   });
 }
 
+for (const [name, size, zoom] of [
+  ['a small phone', { width: 320, height: 568 }, 1],
+  ['large text', { width: 390, height: 763 }, 1.35],
+] as const) {
+  test(`the next button is always in reach during a workout on ${name}`, async ({ app, page }) => {
+    await page.setViewportSize(size);
+    await app.addHistory();
+    if (zoom !== 1) await page.addStyleTag({ content: `html { font-size: ${zoom * 100}% !important }` });
+    await app.startPlanned();
+    for (const n of [1, 2]) {
+      await expect(app.button(`Done, log set ${n}`)).toBeInViewport({ ratio: 1 });
+      await expect(app.focus.getByLabel(`Weight, set ${n}`, { exact: true })).toBeInViewport({ ratio: 0.9 });
+      await app.done(n);
+      await expect(app.button("I'm ready")).toBeInViewport({ ratio: 0.9 });
+      await page.waitForTimeout(350);
+      await app.ready();
+    }
+    // Nor does a message cover it.
+    await app.menu('Add an exercise…');
+    await page.getByRole('button', { name: /^Standing calf raise/ }).click();
+    const done = app.button('Done, log set 3');
+    await expect(done).toBeVisible();
+    await expect(app.toast).toBeVisible();
+    const gap = async () => {
+      const [message, button] = [(await app.toast.boundingBox())!, (await done.boundingBox())!];
+      return button.y - (message.y + message.height);
+    };
+    await expect.poll(gap).toBeGreaterThan(-1); // it slides in
+  });
+}
+
 for (const scheme of ['light', 'dark'] as const) {
   test(`every screen passes the accessibility check, ${scheme}`, async ({ app, page }) => {
     test.setTimeout(90_000);
@@ -88,15 +120,77 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await app.addHistory();
     await app.startPlanned();
-    await app.tickSet(1);
+    const check = async () => (await checker(page).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].target.join(' ')}`);
+    expect(await check()).toEqual([]);
+    await app.done(1);
+    await expect(app.rest).toBeVisible();
+    expect(await check()).toEqual([]);
+    await app.ready();
+    await app.button('Full list').click();
+    expect(await check()).toEqual([]);
+    await page.keyboard.press('Escape');
+    await app.allSets();
     await app.current.getByLabel('Delete set 1').click();
     await expect(app.current.getByLabel('Log set 1', { exact: true })).toBeVisible();
     await app.tickSet(1);
     await expect(app.toast).toBeVisible();
-    const check = async () => (await checker(page).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].target.join(' ')}`);
     expect(await check()).toEqual([]);
     await app.button('Finish workout').click();
     await expect(app.sheet).toBeVisible();
     expect(await check()).toEqual([]);
+  });
+}
+
+for (const color of ['Blue', 'Green', 'Red', 'Black']) test(`${color.toLowerCase()} passes the accessibility check, light and dark`, async ({ app, page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await app.addHistory();
+  await app.startPlanned();
+  const log = (await app.hash()).slice(1);
+  const bad: string[] = [];
+  for (const theme of ['Light', 'Dark']) {
+    await app.go('/settings');
+    await page.getByRole('radio', { name: color }).click();
+    await app.button(theme).click();
+    for (const path of ['/settings', '/today', '/calendar', '/body', log]) {
+      await app.go(path);
+      await page.waitForTimeout(200);
+      const { violations } = await checker(page).disableRules(['label-content-name-mismatch']).analyze();
+      for (const v of violations) bad.push(`${color} ${theme} ${path}: ${v.id} (${v.nodes.length}) ${v.nodes[0].target.join(' ')}`);
+    }
+  }
+  expect(bad).toEqual([]);
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`the sheets pass the accessibility check, ${scheme}`, async ({ app, page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await app.addHistory();
+    const bad: string[] = [];
+    const check = async (name: string) => {
+      await expect(app.sheet).toBeVisible();
+      await page.waitForTimeout(250);
+      for (const v of (await checker(page).analyze()).violations) bad.push(`${name}: ${v.id} (${v.nodes.length}) ${v.nodes[0].target.join(' ')}`);
+      await page.keyboard.press('Escape');
+      await expect(app.sheet).toHaveCount(0);
+    };
+    await app.go('/today');
+    await page.locator('.home-facts').click();
+    await check('today');
+    await app.button('Write a note for today').click();
+    await check('note');
+    await app.go('/calendar?m=2026-12&d=2026-12-16');
+    await app.button('See what I did').click();
+    await check('a day done');
+    await app.go('/body');
+    await app.button('Choose what shows').click();
+    await check('what shows');
+    await app.go('/settings');
+    await app.button(/^Rest timer/).click();
+    await check('rest timer');
+    await app.go('/splits');
+    await app.button('New program').click();
+    await check('new program');
+    expect(bad).toEqual([]);
   });
 }

@@ -1,4 +1,4 @@
-import type { Session, SetLog, WorkoutDB } from './db';
+import type { Exercise, Session, SetLog, WorkoutDB } from './db';
 import { addDays, weekDates } from './dates';
 import { dayKindsBetween } from './journal';
 import { getWeekStart, resolveRange } from './schedule';
@@ -211,10 +211,38 @@ export async function recentExercises(db: WorkoutDB, limit: number): Promise<Rec
     const d = dates.get(l.sessionId);
     if (d && (!last.has(l.exerciseId) || d > last.get(l.exerciseId)!)) last.set(l.exerciseId, d);
   }
-  const names = new Map((await db.exercises.toArray()).map((e) => [e.id, e.name]));
+  const known = new Map((await db.exercises.toArray()).map((e) => [e.id, e]));
   return [...last.entries()]
-    .filter(([id]) => names.has(id))
+    .filter(([id]) => known.has(id))
     .sort(([, a], [, b]) => (a < b ? 1 : a > b ? -1 : 0))
     .slice(0, limit)
-    .map(([exerciseId, lastDate]) => ({ exerciseId, name: names.get(exerciseId)!, lastDate }));
+    .map(([exerciseId, lastDate]) => ({ exerciseId, name: known.get(exerciseId)!.name, lastDate }));
+}
+
+/** Workouts with an exercise that make it a regular one. */
+const REGULAR = 3;
+
+/**
+ * The exercises worth following on Progress (W-32): weights first, the ones done
+ * regularly since `from` before the rest, heaviest first. Activities have
+ * nothing to add weight to, so they are left out.
+ */
+export async function mainLifts(db: WorkoutDB, from: string, limit: number): Promise<Pick<Exercise, 'id' | 'name' | 'kind'>[]> {
+  const dates = new Map((await db.sessions.toArray()).map((s) => [s.id, s.date]));
+  const seen = new Map<string, { workouts: Set<string>; bestLb: number }>();
+  for (const l of await db.setLogs.toArray()) {
+    const date = dates.get(l.sessionId);
+    if (!date) continue;
+    const e = seen.get(l.exerciseId) ?? { workouts: new Set<string>(), bestLb: 0 };
+    if (date >= from) e.workouts.add(l.sessionId);
+    e.bestLb = Math.max(e.bestLb, ...l.parts.map((p) => p.weightLb ?? 0));
+    seen.set(l.exerciseId, e);
+  }
+  const at = (x: Exercise) => seen.get(x.id)!;
+  const regular = (x: Exercise) => Number(at(x).workouts.size >= REGULAR);
+  return (await db.exercises.toArray())
+    .filter((x) => seen.has(x.id) && x.kind !== 'activity')
+    .sort((a, b) => Number(b.kind === 'weight') - Number(a.kind === 'weight') || regular(b) - regular(a) || at(b).bestLb - at(a).bestLb || at(b).workouts.size - at(a).workouts.size || a.name.localeCompare(b.name))
+    .slice(0, limit)
+    .map(({ id, name, kind }) => ({ id, name, kind }));
 }

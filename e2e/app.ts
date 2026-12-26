@@ -41,12 +41,47 @@ export class App {
   get content(): Locator {
     return this.page.locator('.content');
   }
+  /** One set at a time: the screen a workout opens on. */
+  get focus(): Locator {
+    return this.page.locator('.log-focus');
+  }
+  get rest(): Locator {
+    return this.page.getByRole('group', { name: 'Rest timer' });
+  }
   /** Start today's planned workout, and wait for last time's numbers as a person would. */
   async startPlanned() {
     await this.button('Start workout').click();
-    await expect(this.current.getByLabel('Reps, set 1', { exact: true }).first()).not.toHaveValue('');
+    await expect(this.focus.getByLabel('Reps, set 1', { exact: true })).not.toHaveValue('');
   }
-  /** Tap a set's ✓. */
+  /** Tap the big Done, and see the set saved. */
+  async done(n: number) {
+    const before = (await this.rows('setLogs')).length;
+    await this.button(`Done, log set ${n}`).click();
+    await expect.poll(async () => (await this.rows('setLogs')).length).toBe(before + 1);
+    await this.pause();
+  }
+  /** The app takes a second tap within 0.3 s for the same finger bouncing. People are slower than that; tests aren't. */
+  pause() {
+    return this.page.waitForTimeout(350);
+  }
+  /** Rest is over when you say so. */
+  async ready() {
+    await this.button("I'm ready").click();
+    await expect(this.rest).toHaveCount(0);
+    await this.pause();
+  }
+  /** Finish from one set at a time, and confirm. */
+  async finish() {
+    await this.menu('Finish workout…');
+    await this.sheet.getByRole('button', { name: 'Finish workout' }).click();
+  }
+  /** Go from one set at a time to every exercise with all its sets. */
+  async allSets() {
+    await this.menu('Change sets or order');
+    await expect(this.current).toBeVisible();
+    await this.page.waitForTimeout(700); // it brings the current exercise into view, twice
+  }
+  /** Tap a set's ✓, with all the sets on the screen. */
   async tap(n: number) {
     await this.current.getByLabel(`Log set ${n}`, { exact: true }).click();
   }

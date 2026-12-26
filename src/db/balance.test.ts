@@ -116,7 +116,7 @@ describe('strength and cardio minutes (R-19.1)', () => {
     const b = await balanceBetween(db, WEEK.from, WEEK.to);
     expect(b).toEqual({ strengthMin: 0, cardioMin: 0 });
     expect(cardioShare(b)).toBeNull();
-    expect(balanceLine(b)).toBe('Strength 0 min · Cardio 0 min');
+    expect(balanceLine(b)).toBe('Strength 0 min, Cardio 0 min');
   });
 });
 
@@ -145,8 +145,8 @@ describe('this week and week over week (R-19.2)', () => {
   });
 
   it('the line reads strength, cardio and cardio share', () => {
-    expect(balanceLine({ strengthMin: 100, cardioMin: 60 })).toBe('Strength 100 min · Cardio 60 min · 38% cardio');
-    expect(balanceLine({ strengthMin: 3720, cardioMin: 840 })).toBe('Strength 62 h · Cardio 14 h · 18% cardio');
+    expect(balanceLine({ strengthMin: 100, cardioMin: 60 })).toBe('Strength 100 min, Cardio 60 min, 38% cardio');
+    expect(balanceLine({ strengthMin: 3720, cardioMin: 840 })).toBe('Strength 62 h, Cardio 14 h, 18% cardio');
   });
 });
 

@@ -25,7 +25,7 @@ const LATE_MS = 3000;
  * other screen it is the way back into a workout that is still open, including
  * one left open yesterday.
  */
-export function WorkoutBar({ parts }: { parts: string[] }) {
+export function WorkoutBar({ parts, bare }: { parts: string[]; bare: boolean }) {
   const today = useToday();
   const running = useRest();
   const active = useLiveQuery(async () => {
@@ -46,6 +46,8 @@ export function WorkoutBar({ parts }: { parts: string[] }) {
     if (sound !== false && Date.now() - endsAt < LATE_MS) playRestOver();
   }, [over, endsAt, sound]);
 
+  // One set at a time has its own rest screen (the sound above still plays).
+  if (bare) return null;
   const onLog = parts[0] === 'log';
   const atHome = !parts.length || parts[0] === 'today';
 
@@ -77,7 +79,7 @@ export function WorkoutBar({ parts }: { parts: string[] }) {
       <span className="open-text">
         <span className="open-name">{session.planName}</span>
         <span className="open-sub">
-          {session.date === today ? 'In progress' : `Left open ${formatDate(session.date)}`} · {progress.done} of {progress.target} sets
+          {session.date === today ? 'In progress' : `Left open ${formatDate(session.date)}`}, {progress.done} of {progress.target} {progress.target === 1 ? 'set' : 'sets'}
         </span>
       </span>
       {resting && <span className="rest-clock">{resting.leftMs > 0 ? restClock(resting.leftMs) : 'Rest over'}</span>}

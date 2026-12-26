@@ -82,8 +82,8 @@ describe('in plans and splits (R-13.5)', () => {
     expect((await getEntries(db, plan))[0]).toMatchObject({ targetSets: 1, repMin: 30, repMax: 30 });
     await setActivityTarget(db, entry, 45, 12);
     const e = (await getEntries(db, plan))[0];
-    expect(formatTargets(e, 'activity')).toBe('45 min · 12 mi');
-    expect(formatTargets(e, 'activity', 'kg')).toBe('45 min · 19.3 km');
+    expect(formatTargets(e, 'activity')).toBe('45 min, 12 mi');
+    expect(formatTargets(e, 'activity', 'kg')).toBe('45 min, 19.3 km');
     await expect(setActivityTarget(db, entry, 0, null)).rejects.toThrow('Minutes');
   });
 });

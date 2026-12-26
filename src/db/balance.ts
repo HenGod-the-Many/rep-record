@@ -109,10 +109,10 @@ export function minutesText(min: number): string {
   return min > 120 ? `${Math.round(min / 60)} h` : `${min} min`;
 }
 
-/** "Strength 180 min · Cardio 60 min · 25% cardio" (R-19.2, R-19.3). */
+/** "Strength 180 min, Cardio 60 min, 25% cardio" (R-19.2, R-19.3). */
 export function balanceLine(b: Balance): string {
   const share = cardioShare(b);
   const parts = [`Strength ${minutesText(b.strengthMin)}`, `Cardio ${minutesText(b.cardioMin)}`];
   if (share !== null) parts.push(`${share}% cardio`);
-  return parts.join(' · ');
+  return parts.join(', ');
 }

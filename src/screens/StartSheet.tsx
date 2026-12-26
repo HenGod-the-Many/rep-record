@@ -16,7 +16,7 @@ export function StartSheet({ onPick, onClose }: { onPick: (planId: string | null
           <ListRow
             key={c.plan.id}
             title={c.plan.name}
-            caption={`${c.exercises} ${c.exercises === 1 ? 'exercise' : 'exercises'}${c.lastDate ? ` · last ${formatDate(c.lastDate)}` : ''}`}
+            caption={`${c.exercises} ${c.exercises === 1 ? 'exercise' : 'exercises'}${c.lastDate ? `, last ${formatDate(c.lastDate)}` : ''}`}
             onClick={() => onPick(c.plan.id)}
           />
         ))}

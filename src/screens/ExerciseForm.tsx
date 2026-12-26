@@ -164,7 +164,7 @@ export function ExerciseForm({ id, back = '/exercises', startName = '' }: { id: 
       </label>
       <fieldset className="field">
         <legend>Measured as</legend>
-        <div className="segmented">
+        <div className="segmented four">
           {(Object.keys(KIND_LABEL) as ExerciseKind[]).map((k) => (
             <button key={k} type="button" className={kind === k ? 'active' : ''} aria-pressed={kind === k} onClick={() => void changeKind(k)}>
               {KIND_LABEL[k]}

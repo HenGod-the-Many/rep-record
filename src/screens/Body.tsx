@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Metric, type MetricEntry } from '../db/db';
 import {
@@ -22,16 +22,18 @@ import {
   unitLabel,
   updateEntry,
 } from '../db/body';
-import { formatDate, todayLocal } from '../db/dates';
+import { formatDate, todayLocal, weekdayLong } from '../db/dates';
 import { getUnit, type Unit } from '../db/units';
 import { arrivedBy, navigate } from '../router';
-import { recordWeight } from '../format';
 import { attempt, ErrorText, Header, RenameField } from './common';
-import { LargeTitle, ListRow, TextButton } from '../ui/components';
-import { recentExercises, weekPrs, weekWorkouts } from '../db/home';
+import { LargeTitle, ListRow, SecondaryButton, TextButton } from '../ui/components';
+import { weekWorkouts } from '../db/home';
+import { bodyweightCard } from '../db/stats';
 import { useToday } from '../useToday';
 import { toDisplay } from '../db/units';
-import { TrendTiles, useWeekNumbers, WeekStrip, whole } from './WeekNumbers';
+import { WeightSheet } from './Home';
+import { LIFT_WEEKS, LiftCard } from './LiftCard';
+import { bodyweightText, useWeekNumbers, whole } from './WeekNumbers';
 import { LineChart } from './LineChart';
 import { StatsCards } from './Stats';
 import { confirmSheet } from '../ui/overlays';
@@ -39,12 +41,10 @@ import { BalanceSection } from './Balance';
 
 // ---------- Progress tab ----------
 
-const RECENT_EXERCISES = 8;
-
 /**
- * Progress (W-20, R-16.6): this week in detail, the overview cards, exercises
- * most recently done (each opens its history), and body metrics. Home's
- * numbers open here at the matching section (?focus=records|workouts|trends).
+ * Progress (W-32, R-16.6): how one lift is going, the numbers you chose, this
+ * week, strength against cardio, and your body. Home's numbers open here at the
+ * matching part (?focus=records|workouts|trends).
  */
 export function BodyList({ focus }: { focus?: string | null }) {
   const today = useToday();
@@ -54,101 +54,71 @@ export function BodyList({ focus }: { focus?: string | null }) {
     const latest = await Promise.all(metrics.map((m) => latestEntry(db, m.id))); // one indexed read each
     const photosOn = all.find((m) => m.id === 'photos')?.enabled ?? false;
     const photoCount = photosOn ? await db.photos.count() : 0;
-    return {
-      metrics, latest, unit, photosOn, photoCount,
-      workouts: await weekWorkouts(db, today),
-      prs: await weekPrs(db, today),
-      exercises: await recentExercises(db, RECENT_EXERCISES),
-    };
+    return { metrics, latest, unit, photosOn, photoCount, bodyweight: await bodyweightCard(db), workouts: await weekWorkouts(db, today) };
   }, [today]);
+  const [weighing, setWeighing] = useState(false);
   const ready = !!data && !!week;
   useEffect(() => {
     // Coming back reopens Progress where it was left instead.
     if (ready && focus && arrivedBy() === 'new') document.getElementById(`progress-${focus}`)?.scrollIntoView({ block: 'start' });
   }, [ready, focus]);
 
-  const title = <LargeTitle context={week ? `This week · ${formatDate(week.week.from)} – ${formatDate(week.week.to)}` : undefined} title="Progress" />;
+  const title = <LargeTitle context={`The last ${LIFT_WEEKS} weeks`} title="Progress" />;
   if (!data || !week) return <div className="screen">{title}</div>;
-  const history = (id: string) => navigate(`/exercises/${id}/history?back=${encodeURIComponent('/body')}`);
+  const { volume } = week;
+  const weight = (lb: number) => `${whole(toDisplay(lb, data.unit))} ${data.unit}`;
 
   return (
     <div className="screen">
       {title}
-      <WeekStrip d={week} />
+      <LiftCard today={today} />
+      <StatsCards records={focus === 'records'} />
 
       <section id="progress-workouts" className="progress-section">
-        <h2 className="ui-section-label">Workouts this week</h2>
-        {data.workouts.length === 0 && <p className="ui-caption">No workouts yet this week.</p>}
+        <h2 className="ui-section-label">This week</h2>
         {data.workouts.map((w) => (
-          <ListRow key={w.sessionId} title={w.name} caption={`${formatDate(w.date)}${w.finished ? '' : ' · not finished'}${w.byHand ? ' · set by hand' : w.loggedLater ? ' · estimated' : ''}`} value={`${w.minutes} min`} onClick={() => navigate(`/log/${w.sessionId}?back=${encodeURIComponent('/body?focus=workouts')}`)} />
+          <ListRow key={w.sessionId} title={w.name} caption={`${formatDate(w.date)}${w.finished ? '' : ', not finished'}${w.byHand ? ', time set by hand' : w.loggedLater ? ', time estimated' : ''}`} value={`${w.minutes} min`} onClick={() => navigate(`/log/${w.sessionId}?back=${encodeURIComponent('/body?focus=workouts')}`)} />
         ))}
-      </section>
-
-      <div className="after-section">
-        <TextButton onClick={() => navigate('/workouts')}>All workouts</TextButton>
-      </div>
-
-      <section id="progress-records" className="progress-section">
-        <h2 className="ui-section-label">New records this week</h2>
-        {data.prs.length === 0 && <p className="ui-caption">No new records yet this week. A first session sets the starting mark.</p>}
-        {data.prs.map((p) => (
+        <div id="progress-trends">
+          <ListRow quiet title="Workouts done" value={week.adherence ? `${week.adherence.done} of ${week.adherence.scheduled}` : week.done} />
+          <ListRow quiet title="Time training" value={`${whole(week.minutes)} min`} />
           <ListRow
-            key={p.exerciseId}
-            title={p.name}
-            caption={`${p.record === 'heaviest' ? 'Heaviest' : 'Est. 1-rep max'} · ${formatDate(p.date)}`}
-            value={<span className="pr-value">{recordWeight(p, data.unit)}</span>}
-            onClick={() => history(p.exerciseId)}
+            quiet
+            title="Weight lifted"
+            caption={volume.changePct !== null
+              ? `${volume.changePct === 0 ? 'The same as' : `${Math.abs(volume.changePct)}% ${volume.changePct > 0 ? 'more' : 'less'} than`} last week${volume.upTo ? ` by ${weekdayLong(volume.upTo)}` : ''}`
+              : volume.lastWeekLb > 0 ? `${weight(volume.lastWeekLb)} last week` : undefined}
+            value={weight(volume.volumeLb)}
           />
-        ))}
-      </section>
-
-      <section id="progress-trends" className="progress-section">
-        <h2 className="ui-section-label">Trends</h2>
-        <TrendTiles d={week} today={today} onBodyweight={() => navigate('/body/bodyweight')} />
-        {week.volume.lastWeekLb > 0 && week.volume.changePct !== null && (
-          <p className="ui-caption">Volume last week: {whole(toDisplay(week.volume.lastWeekLb, data.unit))} {data.unit}.</p>
-        )}
+          <ListRow quiet title="Weeks in a row" value={week.streak} />
+        </div>
+        <ListRow title="All workouts" onClick={() => navigate('/workouts')} />
       </section>
 
       <BalanceSection today={today} from={week.week.from} to={week.week.to} />
-
-      <StatsCards />
-
-      <section id="progress-exercises" className="progress-section">
-        <h2 className="ui-section-label">Exercises</h2>
-        {data.exercises.length === 0 && <p className="ui-caption">Exercises appear here once you log a set.</p>}
-        {data.exercises.map((e) => (
-          <ListRow key={e.exerciseId} title={e.name} caption={`Last done ${formatDate(e.lastDate)}`} onClick={() => history(e.exerciseId)} />
-        ))}
-        <TextButton onClick={() => navigate('/exercises')}>All exercises</TextButton>
-      </section>
 
       <section className="progress-section">
         <h2 className="ui-section-label">Body</h2>
         {data.metrics.map((m, i) => {
           const e = data.latest[i];
           return (
-            <ListRow
-              key={m.id}
-              title={m.name}
-              caption={e ? formatDate(e.date) : 'No entries yet'}
-              value={e ? formatMetric(m, e.value, data.unit) : undefined}
-              onClick={() => navigate(`/body/${m.id}`)}
-            />
+            <Fragment key={m.id}>
+              <ListRow quiet title={m.name} caption={e ? formatDate(e.date) : undefined} value={e ? formatMetric(m, e.value, data.unit) : 'None yet'} onClick={() => navigate(`/body/${m.id}`)} />
+              {m.id === 'bodyweight' && data.bodyweight && <ListRow quiet title="Average of the last 7 days" value={formatMetric(m, data.bodyweight.averageLb, data.unit)} />}
+            </Fragment>
           );
         })}
-        {data.photosOn && (
-          <ListRow
-            title="Progress photos"
-            caption={data.photoCount === 0 ? 'No photos yet' : `${data.photoCount} ${data.photoCount === 1 ? 'photo' : 'photos'}`}
-            onClick={() => navigate('/body/photos')}
-          />
-        )}
-        <p className="ui-caption">
-          Switch on measurements, body fat, photos or your own metrics in{' '}
-          <button className="link" onClick={() => navigate('/settings')}>Settings → Body metrics</button>.
-        </p>
+        {data.photosOn && <ListRow quiet title="Progress photos" value={data.photoCount || 'None yet'} onClick={() => navigate('/body/photos')} />}
+        <div className="body-actions">
+          <SecondaryButton onClick={() => setWeighing(true)}>Add bodyweight</SecondaryButton>
+          <TextButton onClick={() => navigate('/settings/body')}>Choose measurements</TextButton>
+        </div>
       </section>
+
+      <section className="progress-section">
+        <ListRow title="History of every exercise" onClick={() => navigate('/exercises')} />
+      </section>
+      {weighing && <WeightSheet today={today} unit={data.unit} current={week.bodyweight?.date === today ? bodyweightText(week.bodyweight.value, data.unit) : ''} onClose={() => setWeighing(false)} />}
     </div>
   );
 }
@@ -300,7 +270,7 @@ export function MetricPage({ metricId }: { metricId: string }) {
           <div className="card-title">Chart</div>
           <LineChart
             points={points}
-            series={metric.id === 'bodyweight' ? [{ label: 'Entries', style: 'dots' }, { label: '7-day average', style: 'line' }] : [{ label: metric.name, style: 'both' }]}
+            series={metric.id === 'bodyweight' ? [{ label: 'Entries', style: 'dots', quiet: true }, { label: '7-day average', style: 'line' }] : [{ label: metric.name, style: 'both' }]}
             unitLabel={unitLabel(metric, unit)}
             gapDays={metric.id === 'bodyweight' ? 7 : undefined}
           />
@@ -508,7 +478,7 @@ export function PhotosPage() {
   );
 }
 
-// ---------- Settings → Body metrics ----------
+// ---------- Settings, Body measurements ----------
 
 /** Settings section: switch optional metrics on and off, add and rename custom ones (R-10.4). */
 export function BodyMetricsSection() {
@@ -520,10 +490,9 @@ export function BodyMetricsSection() {
   if (!metrics) return null;
   const optional = metrics.filter((m) => !m.alwaysOn);
   return (
-    <section className="stack" aria-label="Body metrics">
-      <h2>Body metrics</h2>
-      <p className="small-print muted">Bodyweight and height are always shown. Switched-off metrics are hidden; their entries are kept.</p>
-      <ul className="list switch-list">
+    <section aria-label="Body metrics">
+      <p className="small-print muted">Bodyweight and height are always shown. One you switch off is hidden, and what you entered is kept.</p>
+      <ul className="list">
         {optional.map((m) =>
           renaming?.id === m.id ? (
             <li key={m.id} className="stack">
@@ -545,8 +514,8 @@ export function BodyMetricsSection() {
           ),
         )}
       </ul>
-      <div className="card stack">
-        <div className="card-title">Add your own metric</div>
+      <div className="stack">
+        <h2 className="group-title">Add your own</h2>
         <label className="field">
           <span>Name</span>
           <input value={name} placeholder="e.g. Resting HR" onChange={(e) => setName(e.target.value)} />
@@ -564,7 +533,7 @@ export function BodyMetricsSection() {
             }
           }}
         >
-          Add metric
+          Add
         </button>
       </div>
       <ErrorText message={error} />

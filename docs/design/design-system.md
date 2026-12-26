@@ -1,179 +1,127 @@
-# Rep Record design system: Plate
+# Rep Record design system: Plates, one at a time
 
-The rules every screen follows from W-20 on. Chosen by Taylor 2026-11-25
-("Plate for sure") from three directions on the
-[step 2 canvas](https://claude.ai/artifact/Mg4JmpVt4THJMbJqAE5RKw); source of the
-mock-ups in [home-directions/](home-directions/). Decision record:
-[0008](../decisions/0008-plate-design-system.md).
+The rules every screen follows from W-32 on. Chosen by Taylor 2026-12-25 and 26
+from mock-ups: weight plates, with the calm of one set at a time, notes that
+stand out, one colour. Decision record:
+[0010](../decisions/0010-one-colour-one-set-at-a-time.md), which replaces the
+look of [0008](../decisions/0008-plate-design-system.md) and keeps its four tabs
+and its words.
 
-**The idea in one line:** the look of a weight room. Tall condensed type for
-names and numbers, near-black and off-white like iron and chalk, one hot orange
-for the thing to do next. Numbers are the heroes; everything else stays quiet.
+**The idea in one line:** a white page, one big thing on it, and one colour that
+means "this is the one to press" or "this is done".
 
 ## 1. Colour
 
-Two palettes; the app follows the phone's light/dark setting
-(`prefers-color-scheme`), with a manual override in Settings (Auto, Light,
-Dark). Every pair below is measured by
-[contrast-check.py](contrast-check.py) (`python -X utf8 docs/design/contrast-check.py`,
-exits non-zero on a failure). Change a colour only together with that script; `src/ui/palette.test.ts` fails if the app's colours and the script's differ.
+Five colours, one look: **lime** (the default), blue, green, red, black.
+Taylor picks in Settings. Each has a light and a dark set, all in
+`src/palettes.css` as `--name: light-dark(light, dark)`; `data-color` and
+`data-theme` on `<html>` choose. No colour is written anywhere else.
 
-| Token | Light | Dark | Used for |
-|---|---|---|---|
-| `--bg` | #F4F4F1 | #0E0F11 | The page |
-| `--surface` | #FFFFFF | #18191D | Cards, tiles, sheets, fields |
-| `--ink` | #111214 | #F2F2F0 | Main text, icons |
-| `--soft` | #555A62 | #A4A9B1 | Secondary text, labels, inactive tabs |
-| `--line` | #7D828A | #6B7079 | Edges of fields and outlined buttons (3 : 1) |
-| `--hairline` | #D6D8DC | #2D3036 | Dividers between rows only (decorative, never the only edge of a control) |
-| `--surface-2` | #ECEDE9 | #24262B | Raised controls inside cards: stepper buttons, chips, panels |
-| `--hero` | #111214 | #1E2025 | The one "do this now" card (today's workout, the running exercise) |
-| `--hero-ink` / `--hero-soft` | #F4F4F1 / #B9BDC4 | #F2F2F0 / #A9AEB6 | Text on the hero card |
-| `--accent` | #C2410C | #FF7A3D | The main action's fill, filled progress |
-| `--on-accent` | #FFFFFF | #111214 | Text on an accent fill |
-| `--accent-text` | #B23C0B | #FF8A55 | Accent used as text: current tab, PR numbers, links |
-| `--track` | #8E939B | #686D76 | Empty part of progress bars and segments |
-| `--danger` | #B42318 | #FF7B72 | Delete, Remove, Clear (text only, never a big red fill) |
-| `--good` | #1D7A3E | #5FD08F | Up-trend text ("+8% on last week") |
-| `--chart-2` | #555A62 | #A4A9B1 | Second line on a chart |
+`src/ui/palette.test.ts` measures every pair in all ten sets (text 4.5 : 1,
+shapes that mean something 3 : 1). A new pair goes into that test first.
+
+| Token | Used for |
+|---|---|
+| `--bg`, `--sheet` | The page; a sheet over it |
+| `--ink`, `--sub` | Text; quieter text |
+| `--soft` | Quiet buttons and panels |
+| `--line` | Thin dividers. Decoration only, never the edge of a control |
+| `--field` | The edge of a box you type in; the ring of a planned day |
+| `--plate`, `--edge`, `--groove`, `--hub`, `--on-hub`, `--arc` | The weight plate, its middle, and the clock on it |
+| `--go`, `--on-go` | The one main button |
+| `--done`, `--on-done` | A finished day, a ticked set |
+| `--bar`, `--half`, `--ring` | Progress through a workout; the ring round today |
+| `--iron`, `--steel` | The barbell drawing |
+| `--tint`, `--note`, `--note-line` | A note |
+| `--card`, `--card-ink`, `--card-sub`, `--arc`, `--mark` | Charts: the dark card and what is on it; bars on the page |
+| `--danger`, `--good` | Deleting (text only); getting stronger |
 
 Rules:
 
-- **One accent fill per screen**: the main action (Start workout, Log set).
-  Everything else is outlined or plain text.
-- Orange means "act" or "personal best", never decoration.
-- Trend colour is never the only signal: up/down also has an arrow or a sign.
+- **One filled `--go` button per screen.** Everything else is `--soft` or plain text.
+- The colour means *press* or *done*. Never decoration, and never a different
+  colour for a different workout or day (Taylor: confusing).
+- Lime on white is faint as a shape (1.3 : 1), so it never says anything alone:
+  a done day also has a bold number or a tick, and its name says "done".
 
 ## 2. Type
 
-Two families, both under the SIL Open Font License, **bundled with the app**
-(the app must work offline, so no Google Fonts link at run time):
+**Figtree**, one variable font file (19 kB), bundled so the app works with no
+signal (SIL Open Font License, in `src/fonts/`). No capitals for headings, no
+handwriting.
 
-- **Barlow Condensed** 700/800: screen titles, workout and exercise names,
-  every number that matters (weights, reps, stats). Upper case for titles and
-  section labels.
-- **Inter** 400/500/600/700: everything else.
+Sizes are in `rem` from the iPhone's text-size setting (`html { font:
+-apple-system-body }`), 1 rem = 17 px at the default size.
 
-Sizes are in `rem` from a root that follows the iPhone's text-size setting
-(Dynamic Type: `html { font: -apple-system-body }`, then our families on
-top), so a larger phone text size makes the whole app larger. At the default
-size 1 rem = 17 px.
+| Role | Size | Weight |
+|---|---|---|
+| Top-level title, short screen title | 2.6 rem | 750–800 |
+| Longer screen title | 2 rem | 750 |
+| The number you are working on | up to 6 rem, smaller as it gets longer | 700 |
+| Section heading | 1.3 rem | 750 |
+| Row title, button | 1 rem | 600–700 |
+| Body | 1 rem | 400–500 |
+| Caption | 0.88 rem | 400 |
+| Under a small circle, tab label | 0.77 rem | 500 |
 
-| Role | Family | Size (default) | Weight | Case |
-|---|---|---|---|---|
-| Screen title (top-level tabs) | Barlow Condensed | 3.05 rem (52 px) | 800 | UPPER |
-| Screen title (pushed screens) | Barlow Condensed | 1.9 rem (32 px) | 700 | UPPER |
-| Hero name (workout on its card) | Barlow Condensed | 2.35 rem (40 px) | 800 | UPPER |
-| Big number (stat strip) | Barlow Condensed | 2.35 rem (40 px) | 700 | — |
-| Tile number | Barlow Condensed | 1.75 rem (30 px) | 700 | — |
-| Set numbers (weight, reps in steppers) | Barlow Condensed | 1.5 rem (26 px) | 700 | — |
-| Button label, main action | Barlow Condensed | 1.4 rem (24 px) | 700 | UPPER |
-| Body | Inter | 1 rem (17 px) | 400 | — |
-| Row title | Inter | 1 rem | 500 | — |
-| Secondary / caption | Inter | 0.8 rem (13–14 px) | 400 | — |
-| Section label | Inter | 0.77 rem (13 px) | 700 | UPPER, 0.08 em tracking |
-| Tab label | Inter | 0.65 rem (11 px) | 600 (700 current) | UPPER |
+Lists in a sentence use commas ("71 min, 19 sets"), not dots or bars.
 
-No other sizes. Nothing below 11 px.
+## 3. Shape and size
 
-## 3. Space, shape, size
+- Side margin 24 px (16 on a 320 px phone). Sections are apart by space, rows by
+  a thin line. Few boxes: only the chart card, a group, and sheets.
+- Buttons and fields are fully round; sheets 28 px on top; the chart card 28 px.
+- At least 44 × 44 pt to touch; 56 to 72 for the main button and − / +.
 
-- **Spacing scale (px):** 4, 8, 12, 16, 20, 24, 32. Screen side margin 20.
-  Between sections 18–24; inside a card 14–18.
-- **Corners:** 18 for cards and sheets, 14 for tiles and buttons, 12 for small
-  controls and fields, round (999) for chips only.
-- **Touch targets:** at least 44 × 44 pt, 48 for anything used mid-set.
-  The main action is 56 tall, full width of its card.
-- **Edges:** fields and outlined buttons get a 1.5 px `--line` edge. Cards on
-  the page get a 1 px `--hairline` edge plus their fill difference; the hero
-  card has no edge.
+## 4. The pieces
 
-## 4. Icons
+Built once in `src/ui/` and `src/screens/logParts.tsx`; screens don't restyle them.
 
-Inline stroke SVG, 24 × 24 viewbox, 1.8 stroke (2 for the current tab), round
-caps and joins, `currentColor`. Never emoji (the bin emoji on the logging
-screen goes). Icon-only buttons carry an `aria-label`. One set, drawn in the
-same hand: home, calendar, library (books), progress (bars), gear, play,
-plus, minus, check, more (…), chevron, bin, arrows up/down, drag handle,
-search, close.
+- **Plate:** the round thing on Home and at rest. Its middle is the button
+  (Start, Resume, a tick when done) or the clock. An empty middle means nothing
+  to start.
+- **Day dot:** filled = done, ring = planned, dashed = missed, soft = rest or
+  nothing. Today is on a small plate. The workout's short name goes under it.
+- **Note:** a pale bubble with one square corner, normal type.
+- **Big stepper:** − number +, one per line, the number typeable, one quiet line
+  under it ("lb, 45 + 10 + 10 each side").
+- **Barbell:** the plates as you load them. It takes the room that is left, and
+  goes when there is none: the numbers and Done come first.
+- **Main action:** one, `--go`, at the bottom within reach of a thumb.
+- **Row:** title, optional caption, value or arrow at the right.
+- **Choice row:** a row that opens a sheet of choices, for anything with more
+  than three.
+- **Sheet:** from the bottom. A question shows the filled action first, the way
+  out last. A tall one (a day, the full list) has a round ✕.
+- **Short message:** `--ink` on the page's colour, above the tabs or above Done,
+  4 seconds, 8 with Undo.
+- **Chart card:** dark, one line in `--arc`, one axis, no legend for one line.
+  Dragging reads any point in the same place as the big number.
 
-## 5. Navigation (option A)
+## 5. The screens
 
-Four tabs, icon + label, bottom of the screen: **Home · Calendar · Library ·
-Progress**. The current tab is `--accent-text` with a heavier label and is
-announced (`aria-current="page"`).
+- **Home:** today on the plate, the week under it, then what you did and wrote.
+  Tapping the line under the name, or any day, opens that day's full list.
+- **A workout:** one set at a time. Done → the rest, with the clock on the plate,
+  how hard it was, and what is next → the next set. No tabs. "Full list" shows
+  everything and jumps anywhere; "…" → Change sets or order opens every
+  exercise with all its sets (also used for a day logged late).
+- **Calendar:** the month, and the chosen day under it.
+- **Library:** Programs, Workouts, Exercises, Warm-ups. The round + adds one.
+- **Progress:** one lift large, then short lists.
+- **Settings:** colour first, then a workout, units, backup.
 
-- **Home:** today's workout card (Start), This week strip, Trends tiles, day
-  note, backup reminder when due. Settings behind a gear at top right.
-- **Calendar:** month view; done, planned and missed days look different.
-- **Library:** one screen, a segmented switch at the top: **Programs ·
-  Workouts · Exercises · Warm-ups**.
-- **Progress:** PRs, charts, body metrics; tapping an exercise opens its
-  history first (Edit is a button there).
+## 6. Words
 
-Words: **Program** (was "split"), **Workout** (was "plan"). A logged workout
-on a date is still "a workout"; the context makes it clear.
-
-## 6. Components
-
-Each one is built once in `src/ui/` and reused; screens don't restyle them.
-
-- **Large title:** small date or context line in `--soft`, then the title.
-  Top-level screens only; pushed screens get a back button and the smaller
-  title.
-- **Hero card:** `--hero` fill, 18 radius. Context line (section label style,
-  `--hero-soft`), name (hero size), one line of facts, then the main action.
-  At most one per screen.
-- **Main action button:** `--accent` fill, `--on-accent` label, 56 tall, 14
-  radius, icon + upper-case Barlow label.
-- **Secondary button:** `--surface` fill, 1.5 px `--line` edge, `--ink`
-  label in Inter 600. 48 tall.
-- **Text button:** `--accent-text`, no underline unless inside a sentence.
-- **Destructive action:** text button in `--danger`, inside a "…" menu or a
-  confirm sheet. Never sits beside the main action.
-- **Stat strip:** three equal columns between a 2 px `--ink` rule above and a
-  `--hairline` below; big number over a caption; each column taps through to
-  Progress.
-- **Metric tile:** `--surface`, hairline edge, label, tile number with a
-  small unit, one caption line or a segment bar. The whole tile is a button
-  (bodyweight's tile opens "add today's value").
-- **Segment bar:** N equal segments, 6 tall, 4 gap, filled `--accent`, empty
-  `--track`.
-- **List row:** at least 56 tall, title (Inter 500) and optional caption,
-  value or chevron at the right, `--hairline` between rows.
-- **Segmented switch:** for Library and other 2–4-way choices; selected
-  segment `--ink` fill with `--bg` text.
-- **Stepper:** − value + with the value in Barlow; 48 tall; value typeable.
-- **"…" menu / sheet:** rare and risky actions (Replace, Remove, Clear day,
-  Delete, Move day) live here, not as buttons on the screen.
-- **Reorder:** ▲ ▼ arrow buttons on each row (drag-to-reorder is out of scope
-  for W-20; a drag handle may come later).
-- **Saving:** everything saves as you change it. Where a change is big
-  (deleting, changing every future date), a confirm sheet says what will
-  happen. No Save buttons on edit screens.
-
-- **Sheet** (W-31): from the bottom, 18 radius on top, over a dimmed page.
-  Title, one or two sentences, then full-width buttons: the one filled action
-  first, the way out last. Every "are you sure" uses it; never the browser's.
-- **Short message** (W-31): `--ink` fill with `--bg` text, above the tabs, 4
-  seconds, or 8 with an action. After something is removed the action is Undo.
-- **Workout bar** (W-31): `--hero` strip above the tabs. The rest timer inside
-  the workout; the way back to an open workout on every other screen.
-- **Muscle filter** (W-31): one row of chips that scrolls sideways; the chosen
-  one `--ink` with `--bg` text.
-- **Messages about a field** show under that field, never only at the end of a
-  card (W-31).
+**Program** (stored as "split"), **Workout** (stored as "plan"). Plain and short.
+A button says what happens ("Log it late", "Not sick after all").
 
 ## 7. Motion
 
-Short and functional: 150–200 ms ease-out for sheets, folding and tab
-changes. Nothing moves when "Reduce Motion" is on.
+150 to 250 ms, only for sheets, folding and the clock. None with Reduce Motion.
 
-## 8. Checks before any screen ships
+## 8. Before a screen ships
 
-1. `contrast-check.py` passes; any new colour pair is added to it first.
-2. Both modes screenshotted at 390 × 844.
-3. Every control at least 44 × 44 pt; icon-only controls labelled.
-4. Text still fits at the largest standard iPhone text size (no clipped
-   numbers; long names wrap).
-5. Focus ring visible on every control (`--accent-text`, 3 px, offset 2).
+1. `npm run check` and `npm run e2e` pass (contrast, 320 px, 135% text, WCAG 2.2
+   AA in every colour, light and dark).
+2. Looked at in light and dark at 390 × 844.

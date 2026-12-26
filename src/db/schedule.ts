@@ -1,5 +1,5 @@
 import type { DateOverride, PlannedWorkout, Schedule, SplitDay, WorkoutDB } from './db';
-import { addDays, daysBetween, fromDayNum, isClockTime, TIME_SLOTS, timeSortKey, toDayNum } from './dates';
+import { addDays, daysBetween, fromDayNum, isClockTime, TIME_SLOTS, timeSortKey, toDayNum, weekday, weekdayName } from './dates';
 import { ValidationError } from './errors';
 import { newId } from './ids';
 import { DEFAULT_TIME } from './seed';
@@ -275,4 +275,22 @@ export async function getWeekStart(db: WorkoutDB): Promise<number> {
 export async function setWeekStart(db: WorkoutDB, day: number): Promise<void> {
   if (!Number.isInteger(day) || day < 0 || day > 6) throw new ValidationError('Pick a day of the week.');
   await db.settings.put({ key: 'weekStart', value: day });
+}
+
+/**
+ * The workouts of the program you are on (or the next one planned), in its
+ * order, each with the weekdays it falls on: "Mon", "Mon, Thu". A cycle that
+ * isn't whole weeks has no fixed weekdays, so those are left empty.
+ */
+export async function programWorkouts(db: WorkoutDB, today: string): Promise<{ planId: string; days: string }[]> {
+  const cal = await loadCalendar(db);
+  const now = scheduleFor(cal, today) ?? (await listSchedules(db)).filter((s) => s.startDate > today).sort((a, b) => (a.startDate < b.startDate ? -1 : 1))[0];
+  if (!now) return [];
+  const out = new Map<string, number[]>();
+  const days = await getSplitDays(db, now.splitId);
+  for (const d of days) {
+    for (const w of d.workouts) out.set(w.planId, [...(out.get(w.planId) ?? []), weekday(addDays(now.startDate, d.dayIndex))]);
+  }
+  const fixed = days.length % 7 === 0;
+  return [...out].map(([planId, on]) => ({ planId, days: fixed ? [...new Set(on)].map(weekdayName).join(', ') : '' }));
 }

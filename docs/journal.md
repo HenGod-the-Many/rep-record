@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-26: W-32, the new look
+
+- **Taylor** couldn't say what was wrong with the look, only that it was. Tappable mock-ups worked: five rounds, each answered in a sentence or two (all in [decision 0010](decisions/0010-one-colour-one-set-at-a-time.md)).
+- **Built:** `src/palettes.css` (five colours, light and dark), Figtree, one set at a time (`LogFocus.tsx`), a day's full list (`DaySheet.tsx`, `src/db/dayInfo.ts`), one lift on Progress (`LiftCard.tsx`), and every other screen. `styles.css` split by area. Set logic moved out of the cards into `useSets.ts`, shared by both logging views.
+- **Found while testing, fixed:** the set could jump again after switching views (the code that holds the place was never attached); 99999 lb drew so many plates that Done moved away from the finger; a message covered Done; on a small phone the barbell pushed the reps under Done; "Next: set 2" after a superset didn't say of what; planned days were too faint (2.4 : 1, now 3.1).
+- **User tests:** 25 more (58). The old ones for the list view still run there; the same things are now also checked one set at a time.
+- **First run on GitHub (#108): 53 of 58 in both engines.** All five failures were the test, not the app: it tapped "I'm ready" within 0.3 s of Done, which the app takes for a double tap. The test now waits as long as a person would (6 of 24 tries failed before, 0 of 36 after).
+- **Checks:** 534 unit tests, 58 user tests in Chromium. In WebKit (Ubuntu's WebKitGTK) the main screens and one logged set look and work the same, light and dark; the whole program runs there on GitHub with the pull request. Not seen on the iPhone.
+
 ## 2026-12-25: W-31, what Safari's engine found
 
 - **First WebKit run on GitHub (#107): 28 of 31 passed.** The three failures:

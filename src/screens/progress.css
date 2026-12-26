@@ -1,0 +1,74 @@
+/* Progress and the charts (W-32). Charts sit on one dark card, in every colour, light or dark. */
+.lift-chips { margin-bottom: 8px; padding: 2px calc(var(--gutter) - 8px); gap: 0; }
+.lift-chips button { padding: 0 12px; background: none; font-weight: 500; }
+.lift-chips button.on { background: var(--soft); color: var(--ink); font-weight: 750; }
+.lift-card, .chart { background: var(--card); color: var(--card-ink); border-radius: 28px; }
+.lift-card { margin: 0 -8px; padding: 20px 20px 16px; min-height: 120px; }
+.lift-card p { margin: 0; }
+.lift-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.lift-value { font-size: 3.3rem; line-height: 0.95; font-weight: 750; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.lift-value span { font-size: 1.3rem; font-weight: 600; letter-spacing: 0; }
+.lift-card .lift-sub { margin-top: 6px; color: var(--card-sub); }
+.lift-change { font-weight: 650; text-align: right; }
+.lift-card svg { display: block; width: 100%; margin-top: 12px; overflow: visible; touch-action: pan-y; cursor: crosshair; }
+.lift-card polyline { fill: none; stroke: var(--arc); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.lift-card circle { fill: var(--arc); }
+.lift-card circle.on { stroke: var(--card); stroke-width: 3; }
+.lift-cursor { stroke: var(--card-sub); stroke-opacity: 0.5; }
+.lift-card .lift-ends { margin-top: 8px; display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--card-sub); }
+.lift-more { display: flex; align-items: center; gap: 4px; margin: 6px 0 0 -8px; }
+
+/* A chart of one exercise or one measurement */
+.chart { margin: 0 -8px; padding: 16px 16px 14px; }
+.chart svg { display: block; touch-action: pan-y; cursor: crosshair; }
+.chart-grid { stroke: var(--card-sub); stroke-opacity: 0.25; }
+.chart-label { fill: var(--card-sub); font-size: 13px; }
+.chart-cursor { stroke: var(--card-sub); stroke-opacity: 0.6; }
+.chart polyline { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.chart .at { stroke: var(--card); stroke-width: 3; }
+/* The first line is the bright one; a second is quieter and thinner. */
+.series-1 { --series: var(--arc); }
+.series-2 { --series: color-mix(in srgb, var(--card-sub) 70%, var(--card)); }
+.chart polyline { stroke: var(--series); }
+.chart polyline.series-2 { stroke-width: 2; }
+.chart circle { fill: var(--series); }
+.chart i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--series); }
+/* Focus shows on the reading line itself: a box round the chart would appear at every tap. */
+.chart svg:focus, .lift-card svg:focus { outline: none; }
+.chart svg:focus-visible .chart-cursor, .lift-card svg:focus-visible .lift-cursor { stroke: var(--card-ink); stroke-opacity: 1; stroke-width: 2; }
+.chart-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0 0 6px; min-height: 1.6em; }
+.chart-read .date { color: var(--card-sub); }
+.chart-read strong { font-variant-numeric: tabular-nums; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 0.88rem; color: var(--card-sub); }
+
+/* Sets by muscle: a bar for this week, a line where last week got to */
+.muscle-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.muscle-list li { display: grid; grid-template-columns: 5.6rem 1fr 2.2ch; align-items: center; gap: 10px; min-height: 38px; }
+.muscle-name { overflow-wrap: anywhere; }
+.muscle-track { position: relative; height: 14px; }
+.muscle-fill { position: absolute; inset: 0 auto 0 0; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--mark); }
+.muscle-before { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--sub); box-shadow: 0 0 0 1px var(--bg); }
+.muscle-sets { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.section-head .muscle-key { display: flex; align-items: center; gap: 6px; font-size: 0.88rem; color: var(--sub); white-space: nowrap; }
+.muscle-key::before { content: ''; width: 2px; height: 16px; background: var(--sub); }
+
+/* Strength and cardio, week by week */
+.balance-week { margin: 0 0 14px; }
+.balance-chart { margin: 0 0 8px; }
+.balance-bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; height: 120px; align-items: end; border-bottom: 1px solid var(--field); }
+.balance-col { height: 100%; display: flex; align-items: flex-end; }
+.balance-stack { width: 100%; display: flex; flex-direction: column; gap: 2px; }
+.balance-stack span { flex-basis: 0; min-height: 2px; }
+.balance-stack span:first-child { border-radius: 4px 4px 0 0; }
+.balance-strength, .key-strength { background: var(--mark); }
+.balance-cardio, .key-cardio { background: var(--field); }
+.balance-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 0.88rem; color: var(--sub); }
+.balance-key { display: flex; gap: 18px; margin-top: 8px; font-size: 0.88rem; }
+.balance-key span { display: flex; align-items: center; gap: 6px; }
+.balance-key i { width: 12px; height: 12px; border-radius: 3px; }
+
+.body-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 16px 0 0; }
+.body-actions .ui-text-btn { margin-right: -8px; }
+.card-choice { display: grid; grid-template-columns: 1fr 44px 44px; align-items: center; border-bottom: 1px solid var(--line); }
+.card-choice .switch-label:only-child { grid-column: 1 / -1; }
+.card-choice .switch-label { flex-direction: row-reverse; justify-content: flex-end; min-height: 60px; }

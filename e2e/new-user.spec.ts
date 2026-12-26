@@ -4,28 +4,32 @@ test.describe('Sam opens the app for the first time', () => {
   test('is in a workout in two taps and has it saved', async ({ app, page }) => {
     await app.button('Start a workout').click();
     await app.sheet.getByRole('button', { name: /^Push/ }).click();
-    await expect(page.getByRole('heading', { name: 'Push' })).toBeVisible();
-    await expect(page.getByText('Evening · Mon 21 Dec')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bench press' })).toBeVisible();
+    await expect(page.getByText('Set 1 of 4')).toBeVisible();
 
-    // Ticking an empty set says what is missing, right there.
-    await app.tap(1);
-    await expect(app.current.getByText('Enter the reps first.')).toBeInViewport();
+    // Done on an empty set says what is missing, right there.
+    const done = app.button('Done, log set 1');
+    await done.click();
+    await expect(app.focus.getByText('Enter the reps first.')).toBeInViewport();
     // The first + starts from the target, not from 1.
-    await app.current.getByLabel('Reps, set 1 up').click();
-    await expect(app.current.getByLabel('Reps, set 1', { exact: true })).toHaveValue('6');
-    await app.tap(1);
-    await expect(app.current.getByText('Enter the weight first.')).toBeInViewport();
-    await app.current.getByLabel('Weight, set 1', { exact: true }).fill('95');
-    await app.tickSet(1);
-    await expect(app.current.getByLabel('Set 1 logged')).toBeVisible();
-    await expect(page.getByLabel('Rest timer')).toContainText('1:');
-    await expect(app.current.getByText('Each side: 25')).toBeVisible();
+    await app.focus.getByLabel('Reps, set 1 up').click();
+    await expect(app.focus.getByLabel('Reps, set 1', { exact: true })).toHaveValue('6');
+    await page.waitForTimeout(350);
+    await done.click();
+    await expect(app.focus.getByText('Enter the weight first.')).toBeInViewport();
+    await app.focus.getByLabel('Weight, set 1', { exact: true }).fill('95');
+    await app.focus.getByLabel('Weight, set 1', { exact: true }).blur();
+    await expect(page.getByText('lb, 25 each side')).toBeVisible();
+    await page.waitForTimeout(350);
+    await app.done(1);
+    await expect(app.rest).toContainText('1:');
+    await expect(app.rest).toContainText('95 lb × 6');
 
-    await app.button('Finish workout').click();
+    await app.menu('Finish workout…');
     await expect(app.sheet).toContainText('18 of 19 planned sets aren\'t logged');
     await app.sheet.getByRole('button', { name: 'Finish workout' }).click();
     await expect(page.getByText('570')).toBeVisible();
-    await expect(page.getByText('1 set · best 95 lb × 6')).toBeVisible();
+    await expect(page.getByText('1 set, best 95 lb × 6')).toBeVisible();
     await app.button('Done').click();
     await expect(page.getByText('Nice work')).toBeVisible();
     expect(await app.rows('setLogs')).toMatchObject([{ setNumber: 1, parts: [{ weightLb: 95, reps: 6 }] }]);
@@ -34,18 +38,17 @@ test.describe('Sam opens the app for the first time', () => {
   test('can start empty, make an exercise that is missing, and keep the workout', async ({ app, page }) => {
     await app.button('Start a workout').click();
     await app.sheet.getByRole('button', { name: /^Empty workout/ }).click();
-    await app.button('+ Add exercise').click();
+    await app.button('Add exercise').click();
     await page.getByLabel('Search exercises').fill('Zercher squat');
     await app.button('Create “Zercher squat”').click();
     await expect(page.getByLabel('Name')).toHaveValue('Zercher squat');
     await app.button('Save').click();
     // Straight back in the workout, with it added.
-    await expect(app.current.getByText('Zercher squat')).toBeVisible();
-    await app.current.getByLabel('Weight, set 1', { exact: true }).fill('135');
-    await app.current.getByLabel('Reps, set 1', { exact: true }).fill('8');
-    await app.tickSet(1);
-    await app.button('Finish workout').click();
-    await app.sheet.getByRole('button', { name: 'Finish workout' }).click();
+    await expect(page.getByRole('heading', { name: 'Zercher squat' })).toBeVisible();
+    await app.focus.getByLabel('Weight, set 1', { exact: true }).fill('135');
+    await app.focus.getByLabel('Reps, set 1', { exact: true }).fill('8');
+    await app.done(1);
+    await app.finish();
     await page.getByLabel('Name for this workout').fill('Garage day');
     await app.button('Save').click();
     await expect(app.toast).toContainText('Garage day saved');

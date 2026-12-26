@@ -55,12 +55,16 @@ export interface PlateLoad {
   leftOver: number;
 }
 
-/** The plates for each side of a bar (W-31). Null when the weight is under the bar. */
+/** Nobody has lifted this much on a bar; it is also about as many plates as fit on one. */
+const MOST_ON_A_BAR_LB = 1200;
+
+/** The plates for each side of a bar (W-31). Null when the weight is under the bar, or more than fits on it. */
 export function platesFor(weightLb: number, barLb: number, unit: Unit): PlateLoad | null {
   const total = Math.round(toDisplay(weightLb, unit) * 100) / 100;
   // A bar is a whole number in its own unit: 45 lb is the 20 kg bar, 35 lb the 15 kg one.
   const bar = barShown(barLb, unit);
-  if (total < bar) return null;
+  // Past what a bar can hold it is a slip of the finger, not something to load.
+  if (total < bar || toDisplay(MOST_ON_A_BAR_LB, unit) < total) return null;
   let side = Math.round(((total - bar) / 2) * 1000) / 1000;
   const perSide: number[] = [];
   for (const p of PLATES[unit]) {

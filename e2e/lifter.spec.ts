@@ -4,7 +4,130 @@ test.describe('Jordan trains five days a week from the program', () => {
   test.beforeEach(async ({ app }) => {
     await app.addHistory();
     await app.startPlanned();
-    await expect(app.current).toBeVisible();
+  });
+
+  test('goes through an exercise one set at a time, and the next one comes up by itself', async ({ app, page }) => {
+    await expect(page.getByRole('heading', { name: 'Bench press' })).toBeVisible();
+    for (let n = 1; n <= 4; n++) {
+      // Filled in from last time, so each set is one tap, and the button is always under the thumb.
+      await expect(page.getByText(`Set ${n} of 4`)).toBeVisible();
+      await expect(app.button(`Done, log set ${n}`)).toBeInViewport({ ratio: 1 });
+      await app.done(n);
+      await expect(app.rest).toContainText(n < 4 ? `Next: set ${n + 1}` : 'Next: Incline dumbbell press');
+      await page.getByRole('group', { name: new RegExp(`^Difficulty for set ${n}`) }).getByRole('button', { name: '8', exact: true }).click();
+      await expect(app.rest.getByRole('button', { name: '8', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await app.ready();
+    }
+    await expect(page.getByRole('heading', { name: 'Incline dumbbell press' })).toBeVisible();
+    expect(await app.rows('setLogs').then((all) => all.filter((l) => l.difficulty === 8 && String(l.id).length > 8))).toHaveLength(4);
+  });
+
+  test('taps Done twice by accident, and only one set is logged', async ({ app, page }) => {
+    const before = (await app.rows('setLogs')).length;
+    await app.button('Done, log set 1').dblclick();
+    await expect(app.rest).toBeVisible();
+    await page.waitForTimeout(400);
+    expect((await app.rows('setLogs')).length).toBe(before + 1);
+    await expect(app.rest).toBeVisible();
+  });
+
+  test('changes the weight and the reps with a thumb', async ({ app, page }) => {
+    const weight = app.focus.getByLabel('Weight, set 1', { exact: true });
+    await expect(weight).toHaveValue('175');
+    await app.focus.getByLabel('Weight, set 1 up').click();
+    await expect(weight).toHaveValue('180');
+    await expect(page.getByText('45 + 10 + 10 + 2.5 each side')).toBeVisible();
+    await app.focus.getByLabel('Reps, set 1 down').click();
+    await expect(app.focus.getByLabel('Reps, set 1', { exact: true })).toHaveValue('6');
+    await app.done(1);
+    await expect(app.rest).toContainText('180 lb × 6');
+    await app.ready();
+    await expect(app.button(/^Set 1 was 180 lb × 6/)).toBeVisible();
+  });
+
+  test('looks at the full list, and does the machine that is free first', async ({ app, page }) => {
+    await app.button('Full list').click();
+    await expect(app.sheet).toContainText('0 of 19 sets');
+    await app.sheet.getByRole('button', { name: /Cable lateral raise/ }).click();
+    await expect(page.getByRole('heading', { name: 'Cable lateral raise' })).toBeVisible();
+    for (const n of [1, 2, 3]) {
+      await app.done(n);
+      await app.ready();
+    }
+    // Then back to the one that was passed over.
+    await expect(page.getByRole('heading', { name: 'Bench press' })).toBeVisible();
+    await app.button('Full list').click();
+    await expect(app.sheet).toContainText('3 of 19 sets');
+    await expect(app.sheet.getByRole('button', { name: /Done: ?Cable lateral raise/ })).toBeVisible();
+  });
+
+  test('swaps an exercise for today when the bench is taken', async ({ app, page }) => {
+    await app.button('Swap').click();
+    await app.sheet.getByLabel('Search exercises').fill('dumbbell press');
+    await app.sheet.getByRole('button', { name: /^Dumbbell press/ }).click();
+    await expect(page.getByRole('heading', { name: 'Dumbbell press' })).toBeVisible();
+    await expect(page.getByText('swapped for this workout')).toBeVisible();
+    await app.go('/plans');
+    await app.content.getByRole('button', { name: /^Push/ }).click();
+    await expect(page.locator('.entries')).toContainText('Bench press');
+  });
+
+  test('rests with the clock on the plate, longer if needed, and is told when it is over', async ({ app, page }) => {
+    await app.done(1);
+    await expect(app.rest).toContainText('1:30');
+    await page.getByLabel('15 seconds more rest').click();
+    await expect(app.rest).toContainText(/1:4\d/);
+    // It keeps going on another screen, and through a reload.
+    await app.back();
+    await app.tab('Calendar');
+    await expect(page.locator('.open-bar')).toContainText(/1:[34]\d/);
+    await page.reload();
+    await page.locator('.open-bar').click();
+    await expect(app.rest).toContainText('Next: set 2');
+    await page.clock.fastForward(110_000);
+    await expect(app.rest.getByRole('alert')).toHaveText('Rest over');
+    await app.ready();
+    await expect(page.getByText('Set 2 of 4')).toBeVisible();
+  });
+
+  test('sees a record the moment it happens, and again at the end', async ({ app, page }) => {
+    await app.focus.getByLabel('Weight, set 1', { exact: true }).fill('225');
+    await app.done(1);
+    await expect(app.rest.getByText('New record')).toHaveCount(1);
+    await app.finish();
+    await expect(page.getByText('New records')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Bench press.*Heaviest.*225 lb/ })).toBeVisible();
+  });
+
+  test('looks at History mid-workout and comes back to the same set', async ({ app, page }) => {
+    await app.done(1);
+    await app.ready();
+    await app.button('History').click();
+    await expect(page.getByText('Next time', { exact: true })).toBeVisible();
+    await app.back();
+    await expect(page.getByRole('heading', { name: 'Bench press' })).toBeVisible();
+    await expect(page.getByText('Set 2 of 4')).toBeVisible();
+  });
+
+  test('has a set-up note and a rest of its own for an exercise', async ({ app, page }) => {
+    const [bench] = (await app.rows<{ id: string; name: string }>('exercises')).filter((e) => e.name === 'Bench press');
+    const log = await app.hash();
+    await app.go(`/exercises/${bench.id}`);
+    await page.getByLabel(/^Set-up note/).fill('Pins at 6');
+    await page.getByLabel('Rest after a set').selectOption({ label: '3 min' });
+    await expect(page.getByText('Saved.')).toBeVisible();
+    await app.go(log.slice(1));
+    await expect(app.focus.getByText('Pins at 6')).toBeVisible();
+    await app.done(1);
+    await expect(app.rest).toContainText('3:00');
+  });
+});
+
+test.describe('Jordan opens every exercise with all its sets', () => {
+  test.beforeEach(async ({ app }) => {
+    await app.addHistory();
+    await app.startPlanned();
+    await app.allSets();
   });
 
   test('ticks through an exercise with one hand, and the next one comes up by itself', async ({ app, page }) => {
@@ -13,7 +136,7 @@ test.describe('Jordan trains five days a week from the program', () => {
     await expect(app.current).toContainText('Incline dumbbell press');
     // Still open for its rating; rating the last set folds it and brings up the next.
     await page.getByRole('group', { name: /^Difficulty for set 4/ }).getByRole('button', { name: '8', exact: true }).click();
-    await expect(page.getByRole('button', { name: /^Bench press · 4 sets/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Bench press, 4 sets/ })).toBeVisible();
     await expect(app.current.getByLabel('Log set 1', { exact: true })).toBeInViewport();
     await expect.poll(async () => (await app.current.boundingBox())!.y).toBeLessThan(200);
   });
@@ -24,7 +147,7 @@ test.describe('Jordan trains five days a week from the program', () => {
     await next.scrollIntoViewIfNeeded();
     const before = (await next.boundingBox())!.y;
     await app.tap(1); // this folds Bench press, which is above
-    await expect(page.getByRole('button', { name: /^Bench press · 4 sets/ })).toBeAttached();
+    await expect(page.getByRole('button', { name: /^Bench press, 4 sets/ })).toBeAttached();
     await page.waitForTimeout(300);
     expect(Math.abs((await next.boundingBox())!.y - before)).toBeLessThan(4);
   });
@@ -52,11 +175,10 @@ test.describe('Jordan trains five days a week from the program', () => {
     await expect(rest).toContainText('1:30');
     await page.getByLabel('15 seconds more rest').click();
     await expect(rest).toContainText(/1:4\d/);
-    // It keeps going on another screen, and through a reload.
+    // It keeps going on another screen.
     await app.tab('Calendar');
-    await expect(app.button(/Resume/)).toContainText(/1:[34]\d/);
-    await page.reload();
-    await app.button(/Resume/).click();
+    await expect(page.locator('.open-bar')).toContainText(/1:[34]\d/);
+    await page.locator('.open-bar').click();
     await page.clock.fastForward(110_000);
     await expect(rest).toContainText('Rest over');
     await rest.getByRole('button', { name: 'Done' }).click();
@@ -74,14 +196,16 @@ test.describe('Jordan trains five days a week from the program', () => {
   });
 
   test('looks at History mid-workout and comes back to the same place', async ({ app, page }) => {
-    await app.content.evaluate((e) => e.scrollTo(0, 1400));
-    await expect.poll(() => app.content.evaluate((e) => e.scrollTop)).toBe(1400);
+    const history = page.getByRole('button', { name: 'History' }).nth(3);
+    await history.scrollIntoViewIfNeeded();
     await page.waitForTimeout(100);
-    await page.getByRole('button', { name: 'History' }).nth(3).click();
+    const at = await app.content.evaluate((e) => e.scrollTop);
+    expect(at).toBeGreaterThan(1000);
+    await history.click();
     await expect(page.getByText('Next time', { exact: true })).toBeVisible();
     expect(await app.content.evaluate((e) => e.scrollTop)).toBe(0);
     await app.back();
-    await expect.poll(async () => Math.abs((await app.content.evaluate((e) => e.scrollTop)) - 1400)).toBeLessThan(80);
+    await expect.poll(async () => Math.abs((await app.content.evaluate((e) => e.scrollTop)) - at)).toBeLessThan(80);
   });
 
   test('adds an exercise to today only', async ({ app, page }) => {
@@ -99,21 +223,16 @@ test.describe('Jordan trains five days a week from the program', () => {
     await expect(page.locator('.entries')).not.toContainText('Standing calf raise');
   });
 
-  test('has a set-up note and a rest of its own for an exercise', async ({ app, page }) => {
-    const [bench] = (await app.rows<{ id: string; name: string }>('exercises')).filter((e) => e.name === 'Bench press');
-    const log = await app.hash();
-    await app.go(`/exercises/${bench.id}`);
-    await page.getByLabel(/^Set-up note/).fill('Pins at 6');
-    await page.getByLabel('Rest after a set').selectOption({ label: '3 min' });
-    await expect(page.getByText('Saved.')).toBeVisible();
-    await app.go(log.slice(1));
-    await expect(app.current.getByText('Pins at 6')).toBeVisible();
+  test('goes back to one set at a time, at the set to do next', async ({ app, page }) => {
     await app.tickSet(1);
-    await expect(page.getByRole('group', { name: 'Rest timer' })).toContainText('3:00');
+    await app.button('One set at a time').click();
+    await expect(app.rest).toContainText('Next: set 2');
+    await app.ready();
+    await expect(page.getByText('Set 2 of 4')).toBeVisible();
   });
 });
 
-test('a superset rests after the round, not in between', async ({ app, page }) => {
+for (const view of ['one set at a time', 'all the sets']) test(`a superset rests after the round, not in between, with ${view}`, async ({ app, page }) => {
   await app.addHistory();
   await app.go('/plans');
   await page.getByRole('button', { name: /^Push/ }).click();
@@ -123,6 +242,17 @@ test('a superset rests after the round, not in between', async ({ app, page }) =
   await app.button('Make superset').click();
   await app.tab('Home');
   await app.startPlanned();
+  if (view === 'one set at a time') {
+    await expect(page.getByText('Round 1 of 3, with Incline dumbbell press')).toBeVisible();
+    await app.done(1);
+    await expect(page.getByRole('heading', { name: 'Incline dumbbell press' })).toBeVisible();
+    await expect(app.rest).toHaveCount(0);
+    await expect(app.focus.getByLabel('Reps, set 1', { exact: true })).not.toHaveValue('');
+    await app.done(1);
+    await expect(app.rest).toContainText('Next: Bench press');
+    return;
+  }
+  await app.allSets();
   await app.current.getByLabel('Log set 1').first().click();
   await expect(app.current.getByLabel('Set 1 logged')).toHaveCount(1);
   await expect(page.getByLabel('Rest timer')).toHaveCount(0);
@@ -133,10 +263,12 @@ test('a superset rests after the round, not in between', async ({ app, page }) =
 test('a run is logged with one tap and later changes save by themselves', async ({ app, page }) => {
   await app.button('Start a workout').click();
   await app.sheet.getByRole('button', { name: /^Empty workout/ }).click();
-  await app.button('+ Add exercise').click();
+  await app.button('Add exercise').click();
   await page.getByLabel('Search exercises').fill('run');
   await page.getByRole('button', { name: /^Run/ }).click();
   await page.getByLabel('Log activity').click();
+  await expect(page.getByRole('heading', { name: "That's everything" })).toBeVisible();
+  await app.menu('Change sets or order');
   await expect(page.getByLabel('Update activity')).toBeVisible();
   await page.getByLabel('5 minutes more').click();
   await expect.poll(async () => (await app.rows<{ parts: { seconds: number }[] }>('setLogs'))[0].parts[0].seconds).toBe(35 * 60);

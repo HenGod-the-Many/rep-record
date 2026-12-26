@@ -107,15 +107,15 @@ describe('folding finished exercises (R-05.12)', () => {
 
   it('the one-line summary names the sets and the best set', () => {
     // Heaviest wins; a tie on weight goes to more reps.
-    expect(foldSummary('Bench press', 'weight', [log(1, 185, 6), log(2, 185, 8), log(3, 175, 10)], 'lb')).toBe('Bench press · 3 sets · best 185 lb × 8');
-    expect(foldSummary('Pull-up', 'bodyweight', [log(1, null, 10), log(2, null, 12)], 'lb')).toBe('Pull-up · 2 sets · best 12 reps');
-    expect(foldSummary('Plank', 'timed', [log(1, null, null, 45), log(2, null, null, 60)], 'lb')).toBe('Plank · 2 sets · best 60 s');
-    expect(foldSummary('Squat', 'weight', [log(1, 225, 5)], 'lb')).toBe('Squat · 1 set · best 225 lb × 5');
+    expect(foldSummary('Bench press', 'weight', [log(1, 185, 6), log(2, 185, 8), log(3, 175, 10)], 'lb')).toBe('Bench press, 3 sets, best 185 lb × 8');
+    expect(foldSummary('Pull-up', 'bodyweight', [log(1, null, 10), log(2, null, 12)], 'lb')).toBe('Pull-up, 2 sets, best 12 reps');
+    expect(foldSummary('Plank', 'timed', [log(1, null, null, 45), log(2, null, null, 60)], 'lb')).toBe('Plank, 2 sets, best 60 s');
+    expect(foldSummary('Squat', 'weight', [log(1, 225, 5)], 'lb')).toBe('Squat, 1 set, best 225 lb × 5');
   });
 
   it('a set with a mid-set weight change counts its heaviest part', () => {
     const changed: SetLog = { ...log(1, 135, 5), parts: [{ weightLb: 135, reps: 5, seconds: null }, { weightLb: 115, reps: 3, seconds: null }] };
-    expect(foldSummary('Bench press', 'weight', [changed, log(2, 130, 8)], 'lb')).toBe('Bench press · 2 sets · best 135 lb × 5');
+    expect(foldSummary('Bench press', 'weight', [changed, log(2, 130, 8)], 'lb')).toBe('Bench press, 2 sets, best 135 lb × 5');
   });
 });
 

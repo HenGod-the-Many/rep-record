@@ -27,9 +27,9 @@ test('works in a gym with no signal', async ({ app, page }) => {
   await page.reload();
   await app.button('Start a workout').click();
   await app.sheet.getByRole('button', { name: /^Push/ }).click();
-  await app.current.getByLabel('Weight, set 1', { exact: true }).fill('95');
-  await app.current.getByLabel('Reps, set 1', { exact: true }).fill('8');
-  await app.tickSet(1);
+  await app.focus.getByLabel('Weight, set 1', { exact: true }).fill('95');
+  await app.focus.getByLabel('Reps, set 1', { exact: true }).fill('8');
+  await app.done(1);
   await page.reload();
-  await expect(app.current.getByLabel('Set 1 logged')).toBeVisible();
+  await expect(app.rest).toContainText('95 lb × 8');
 });

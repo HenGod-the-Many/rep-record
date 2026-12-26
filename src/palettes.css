@@ -1,0 +1,183 @@
+/* The colours (decision 0010). One look, five colours, light and dark: `light-dark(light, dark)`.
+   Lime is the default; the others are chosen in Settings (theme.ts puts data-color on <html>).
+   A block also works on any element, so Settings can show each colour as it is.
+   src/ui/palette.test.ts measures every pair that carries text or meaning: change a colour only with it. */
+:root {
+  color-scheme: light dark;
+  /* The steel ring round the middle of a plate, the same in every colour. */
+  --steel-ring: #D9DCE0;
+  --steel-edge: #8E949B;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+:root,
+[data-color='lime'] {
+  --bg: light-dark(#FFFFFF, #11120E); /* the page */
+  --sheet: light-dark(#FFFFFF, #1A1C16); /* a sheet over the page */
+  --ink: light-dark(#15170F, #F3F5EC); /* text */
+  --sub: light-dark(#565A4D, #A9AD9D); /* quieter text */
+  --soft: light-dark(#F0F2EA, #24261F); /* quiet buttons, panels */
+  --line: light-dark(#E3E6DB, #2D3028); /* thin dividers (decoration only) */
+  --field: light-dark(#8F9385, #74796A); /* the edge of a box you type in, the ring of a planned day */
+  --plate: light-dark(#1A1C16, #272A22); /* the weight plate: face, edge, groove, middle */
+  --edge: light-dark(#0B0C08, #060704);
+  --groove: light-dark(#42463B, #4A4E42);
+  --hub: light-dark(#BDF03A, #BDF03A);
+  --on-hub: light-dark(#15170F, #15170F);
+  --arc: light-dark(#BDF03A, #BDF03A); /* what runs or shows on the plate and the dark card */
+  --go: light-dark(#BDF03A, #BDF03A); /* the one main button */
+  --on-go: light-dark(#15170F, #15170F);
+  --done: light-dark(#BDF03A, #BDF03A); /* a finished day, a ticked set */
+  --on-done: light-dark(#15170F, #15170F);
+  --bar: light-dark(#1A1C16, #BDF03A); /* workout progress: done, now */
+  --half: light-dark(#9BA08F, #6A7F2C);
+  --ring: light-dark(#1A1C16, #BDF03A); /* the ring round today */
+  --iron: light-dark(#1A1C16, #D9DDCD); /* plates and bar in the barbell drawing */
+  --steel: light-dark(#B9BEC5, #6B7064);
+  --tint: light-dark(#EEF9D3, #29320F); /* a note: bubble, words, outline */
+  --note: light-dark(#36450C, #D3EF8C);
+  --note-line: light-dark(#BCD379, #55652A);
+  --card: light-dark(#1A1C16, #1D1F19); /* the dark chart card */
+  --card-ink: light-dark(#FFFFFF, #FFFFFF);
+  --card-sub: light-dark(#B6BAAB, #B6BAAB);
+  --mark: light-dark(#1A1C16, #BDF03A); /* bars on the page */
+  --danger: light-dark(#B42318, #FF8078); /* deleting */
+  --good: light-dark(#1D7A3E, #5FD08F); /* getting stronger */
+}
+
+[data-color='blue'] {
+  --bg: light-dark(#FFFFFF, #0D1017);
+  --sheet: light-dark(#FFFFFF, #161B28);
+  --ink: light-dark(#10152A, #EFF2FB);
+  --sub: light-dark(#535B72, #A3ABC0);
+  --soft: light-dark(#EDF0F7, #1E2332);
+  --line: light-dark(#E0E4EE, #272D3D);
+  --field: light-dark(#8991A7, #707A94);
+  --plate: light-dark(#141A31, #222840);
+  --edge: light-dark(#080B18, #05070D);
+  --groove: light-dark(#38415F, #444D70);
+  --hub: light-dark(#2553E9, #2553E9);
+  --on-hub: light-dark(#FFFFFF, #FFFFFF);
+  --arc: light-dark(#6C8FFF, #6C8FFF);
+  --go: light-dark(#2553E9, #2553E9);
+  --on-go: light-dark(#FFFFFF, #FFFFFF);
+  --done: light-dark(#2553E9, #2553E9);
+  --on-done: light-dark(#FFFFFF, #FFFFFF);
+  --bar: light-dark(#2553E9, #2553E9);
+  --half: light-dark(#A9BBF6, #2E4391);
+  --ring: light-dark(#141A31, #2553E9);
+  --iron: light-dark(#141A31, #D5D8DC);
+  --steel: light-dark(#B9BEC5, #6B6F75);
+  --tint: light-dark(#E7EDFE, #1B2550);
+  --note: light-dark(#1D3FB8, #BCCBFF);
+  --note-line: light-dark(#B4C4F7, #3B4C94);
+  --card: light-dark(#141A31, #222840);
+  --card-ink: light-dark(#FFFFFF, #FFFFFF);
+  --card-sub: light-dark(#B3BACF, #B3BACF);
+  --mark: light-dark(#141A31, #2553E9);
+  --danger: light-dark(#B42318, #FF8078);
+  --good: light-dark(#1D7A3E, #5FD08F);
+}
+
+[data-color='green'] {
+  --bg: light-dark(#F7F9F6, #0E1411);
+  --sheet: light-dark(#F7F9F6, #17201B);
+  --ink: light-dark(#14211A, #EEF5F0);
+  --sub: light-dark(#4F5E55, #A2B1A8);
+  --soft: light-dark(#E8EDE7, #1E2823);
+  --line: light-dark(#DBE3DB, #27332C);
+  --field: light-dark(#808F86, #6C7D73);
+  --plate: light-dark(#17281F, #21362B);
+  --edge: light-dark(#0A150F, #050907);
+  --groove: light-dark(#3A5044, #466052);
+  --hub: light-dark(#1B7F54, #1B7F54);
+  --on-hub: light-dark(#FFFFFF, #FFFFFF);
+  --arc: light-dark(#5CCB95, #5CCB95);
+  --go: light-dark(#1B7F54, #1B7F54);
+  --on-go: light-dark(#FFFFFF, #FFFFFF);
+  --done: light-dark(#1B7F54, #1B7F54);
+  --on-done: light-dark(#FFFFFF, #FFFFFF);
+  --bar: light-dark(#1B7F54, #1B7F54);
+  --half: light-dark(#9CCBB4, #1F5A40);
+  --ring: light-dark(#17281F, #1B7F54);
+  --iron: light-dark(#17281F, #D5D8DC);
+  --steel: light-dark(#B9BEC5, #6B6F75);
+  --tint: light-dark(#DDEFE4, #163527);
+  --note: light-dark(#17603F, #A6E3C3);
+  --note-line: light-dark(#A5D0B8, #2F6A4C);
+  --card: light-dark(#17281F, #21362B);
+  --card-ink: light-dark(#FFFFFF, #FFFFFF);
+  --card-sub: light-dark(#AFC0B5, #AFC0B5);
+  --mark: light-dark(#17281F, #1B7F54);
+  --danger: light-dark(#B42318, #FF8078);
+  --good: light-dark(#1D7A3E, #5FD08F);
+}
+
+[data-color='red'] {
+  --bg: light-dark(#FFFFFF, #140F10);
+  --sheet: light-dark(#FFFFFF, #1F1819);
+  --ink: light-dark(#1C1517, #F8F0F1);
+  --sub: light-dark(#61565A, #B8A8AB);
+  --soft: light-dark(#F3EFF0, #2B2123);
+  --line: light-dark(#EAE3E5, #352A2C);
+  --field: light-dark(#9B8F92, #857578);
+  --plate: light-dark(#231B1D, #33272A);
+  --edge: light-dark(#100B0C, #080506);
+  --groove: light-dark(#4B4043, #5C4D51);
+  --hub: light-dark(#CF1F3A, #CF1F3A);
+  --on-hub: light-dark(#FFFFFF, #FFFFFF);
+  --arc: light-dark(#FF6178, #FF6178);
+  --go: light-dark(#CF1F3A, #CF1F3A);
+  --on-go: light-dark(#FFFFFF, #FFFFFF);
+  --done: light-dark(#CF1F3A, #CF1F3A);
+  --on-done: light-dark(#FFFFFF, #FFFFFF);
+  --bar: light-dark(#CF1F3A, #CF1F3A);
+  --half: light-dark(#EBA5B0, #74222F);
+  --ring: light-dark(#231B1D, #CF1F3A);
+  --iron: light-dark(#231B1D, #D5D8DC);
+  --steel: light-dark(#B9BEC5, #6B6F75);
+  --tint: light-dark(#F3EFF0, #2B2123);
+  --note: light-dark(#3A2E31, #F1DFE2);
+  --note-line: light-dark(#CDBFC3, #6A585C);
+  --card: light-dark(#231B1D, #33272A);
+  --card-ink: light-dark(#FFFFFF, #FFFFFF);
+  --card-sub: light-dark(#C6B6B9, #C6B6B9);
+  --mark: light-dark(#231B1D, #CF1F3A);
+  --danger: light-dark(#B42318, #FF8078);
+  --good: light-dark(#1D7A3E, #5FD08F);
+}
+
+[data-color='black'] {
+  --bg: light-dark(#FFFFFF, #101112);
+  --sheet: light-dark(#FFFFFF, #1B1C1F);
+  --ink: light-dark(#141414, #F4F5F6);
+  --sub: light-dark(#55585D, #A7ABB1);
+  --soft: light-dark(#EFF0F2, #242528);
+  --line: light-dark(#E6E8EB, #2D2F32);
+  --field: light-dark(#8D9298, #74787F);
+  --plate: light-dark(#1C1D20, #27292D);
+  --edge: light-dark(#070708, #050506);
+  --groove: light-dark(#3F4248, #4C5057);
+  --hub: light-dark(#FFFFFF, #FFFFFF);
+  --on-hub: light-dark(#141414, #141414);
+  --arc: light-dark(#FFFFFF, #FFFFFF);
+  --go: light-dark(#141414, #FFFFFF);
+  --on-go: light-dark(#FFFFFF, #141414);
+  --done: light-dark(#141414, #FFFFFF);
+  --on-done: light-dark(#FFFFFF, #141414);
+  --bar: light-dark(#141414, #FFFFFF);
+  --half: light-dark(#A4A7AC, #6B6E73);
+  --ring: light-dark(#1C1D20, #FFFFFF);
+  --iron: light-dark(#1C1D20, #D5D8DC);
+  --steel: light-dark(#B9BEC5, #6B6F75);
+  --tint: light-dark(#EFF0F2, #242528);
+  --note: light-dark(#141414, #F4F5F6);
+  --note-line: light-dark(#C4C8CE, #5A5E64);
+  --card: light-dark(#1C1D20, #27292D);
+  --card-ink: light-dark(#FFFFFF, #FFFFFF);
+  --card-sub: light-dark(#B6B9BF, #B6B9BF);
+  --mark: light-dark(#1C1D20, #FFFFFF);
+  --danger: light-dark(#B42318, #FF8078);
+  --good: light-dark(#1D7A3E, #5FD08F);
+}
