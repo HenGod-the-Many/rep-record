@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie';
 import { builtInRows, type MetricKind } from './metricsData';
 import { BUILT_IN_ACTIVITIES } from './activityData';
 import { addGeneralSessions } from './generalData';
+import { addRoutines } from './routineData';
 
 /** How an exercise is measured. */
 export type ExerciseKind = 'weight' | 'bodyweight' | 'timed' | 'activity';
@@ -35,13 +36,19 @@ export interface Plan {
   hidden?: boolean;
   /** For a one-date copy: the plan it was copied from. */
   sourcePlanId?: string | null;
-  /** The warm-up routine shown before this plan's workout (W-16), if any. */
+  /**
+   * The warm-up routine shown before this plan's workout (W-16). Missing = the one
+   * that fits what the workout trains (W-33); null = none.
+   */
   warmupId?: string | null;
   /**
    * For a one-date copy: true once a warm-up (or None) was picked for that date.
    * Until then the copy follows its plan's warm-up (hotfix v0.12.1).
    */
   warmupChosen?: boolean;
+  /** The same two for the cool-down after it (W-33). */
+  cooldownId?: string | null;
+  cooldownChosen?: boolean;
   /** The folder this plan is in (W-18); missing or null = not in a folder. */
   folderId?: string | null;
 }
@@ -56,17 +63,34 @@ export interface Folder {
 /** One move of a warm-up: reps or a time, never both. Plain text, not a library exercise. */
 export interface WarmupMove {
   name: string;
+  /** With `eachSide`, the reps or seconds of one side. */
   reps: number | null;
   seconds: number | null;
+  /** Done on one side, then the other (W-33). */
+  eachSide?: boolean;
+  /** The move in moveData.ts it came from, for how to do it. Missing on one typed by hand. */
+  moveId?: string;
 }
 
-/** A named warm-up routine (W-16). */
+/** What a day mostly trains (W-33): it decides which warm-up and cool-down come up by themselves. */
+export type Focus = 'push' | 'pull' | 'legs' | 'upper' | 'whole' | 'calisthenics' | 'skills' | 'kettlebell' | 'cardio';
+
+/** Before a workout, after it, or a stretching session on its own (W-33). */
+export type RoutineKind = 'warmup' | 'cooldown' | 'stretch';
+
+/** A named routine of moves: a warm-up (W-16), a cool-down or a stretching session (W-33). */
 export interface Warmup {
   id: string;
   name: string;
   moves: WarmupMove[];
   /** Times through the moves (W-19). Missing = 1. */
   rounds?: number;
+  /** Missing = a warm-up (made before W-33). */
+  kind?: RoutineKind;
+  /** The days it comes up on by itself. Missing = only where it is picked. */
+  fits?: Focus;
+  /** Rest between moves, in seconds. Missing = none. */
+  restSeconds?: number;
 }
 
 /** One exercise slot in a plan. For timed exercises repMin/repMax are seconds. */
@@ -159,6 +183,21 @@ export interface Session {
   warmupChecked?: number[];
   /** Rounds of the warm-up as it was at the start (W-19). Missing = 1. */
   warmupRounds?: number;
+  /** Its name and the rest between its moves, kept the same way (W-33). */
+  warmupName?: string;
+  warmupRest?: number;
+  /** The cool-down, kept the same way (W-33). */
+  cooldownMoves?: WarmupMove[];
+  cooldownChecked?: number[];
+  cooldownRounds?: number;
+  cooldownName?: string;
+  cooldownRest?: number;
+  /** True when nobody picked it: it fits what the workout trains, and follows that until one of its moves is done. */
+  warmupFitted?: boolean;
+  cooldownFitted?: boolean;
+  /** True once a warm-up or cool-down (or none) was picked in this workout, so it no longer follows the plan. */
+  warmupChosen?: boolean;
+  cooldownChosen?: boolean;
   /** Plan slot ids in the order they were done (W-17). Missing or empty = the plan's order. The plan is unchanged. */
   slotOrder?: string[];
   /** Times the workout timer was paused (W-25). `to` is null while paused. Missing = never paused. */
@@ -416,6 +455,21 @@ export class WorkoutDB extends Dexie {
           planExercises: tx.table('planExercises'),
           warmups: tx.table('warmups'),
         });
+      });
+    if (upTo < 9) return;
+    // v9: ready-made warm-ups, cool-downs and stretching sessions, and warm-ups that fit the
+    // day by themselves (W-33). A plan with no warm-up now means "the one that fits"; one
+    // that was picked stays.
+    this.version(9)
+      .stores({})
+      .upgrade(async (tx) => {
+        await addRoutines({ warmups: tx.table('warmups') });
+        await tx
+          .table('plans')
+          .toCollection()
+          .modify((p: Plan) => {
+            if (p.warmupId === null && !p.warmupChosen) delete p.warmupId;
+          });
       });
   }
 }

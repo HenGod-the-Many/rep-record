@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { addMove, createWarmup, setPlanWarmup, warmupIdFor } from './warmups';
-import { logSet, startOrResume, topUpWarmup } from './logging';
+import { addMove, createWarmup, setPlanRoutine } from './warmups';
+import { pickedFor, toggleMove } from './routines';
+import { logSet, startOrResume, topUpRoutines } from './logging';
 import { addWorkoutToDate } from './schedule';
 import { makeDateCopy, saveCopyAsNewPlan, updatePlanEverywhere } from './reschedule';
 import { getEntries } from './plans';
@@ -23,7 +24,7 @@ describe("a day changed by hand follows its workout's warm-up", () => {
     const push = await planId(db, 'Push');
     await addWorkoutToDate(db, '2026-12-01', push, 'morning');
     const copy = await makeDateCopy(db, '2026-12-01', 0);
-    await setPlanWarmup(db, push, await warmup(db, 'Upper'));
+    await setPlanRoutine(db, push, 'warmup', await warmup(db, 'Upper'));
     const s = await startOrResume(db, { date: '2026-12-01', planId: copy, time: 'morning' });
     expect(await moves(db, s)).toEqual(['Upper move']);
   });
@@ -31,11 +32,11 @@ describe("a day changed by hand follows its workout's warm-up", () => {
   it("removing the workout's warm-up removes it from the day too", async () => {
     const db = await freshDb();
     const push = await planId(db, 'Push');
-    await setPlanWarmup(db, push, await warmup(db, 'Upper'));
+    await setPlanRoutine(db, push, 'warmup', await warmup(db, 'Upper'));
     await addWorkoutToDate(db, '2026-12-01', push, 'morning');
     const copy = await makeDateCopy(db, '2026-12-01', 0);
-    await setPlanWarmup(db, push, null);
-    expect(await warmupIdFor(db, (await db.plans.get(copy))!)).toBeNull();
+    await setPlanRoutine(db, push, 'warmup', null);
+    expect(await pickedFor(db, (await db.plans.get(copy))!, 'warmup')).toBeNull();
   });
 
   it('a warm-up picked for that day, or None, is kept whatever the workout has', async () => {
@@ -47,9 +48,9 @@ describe("a day changed by hand follows its workout's warm-up", () => {
     await addWorkoutToDate(db, '2026-12-02', push, 'morning');
     const a = await makeDateCopy(db, '2026-12-01', 0);
     const b = await makeDateCopy(db, '2026-12-02', 0);
-    await setPlanWarmup(db, a, short);
-    await setPlanWarmup(db, b, null);
-    await setPlanWarmup(db, push, upper);
+    await setPlanRoutine(db, a, 'warmup', short);
+    await setPlanRoutine(db, b, 'warmup', null);
+    await setPlanRoutine(db, push, 'warmup', upper);
     expect(await moves(db, await startOrResume(db, { date: '2026-12-01', planId: a, time: 'morning' }))).toEqual(['Short move']);
     expect(await moves(db, await startOrResume(db, { date: '2026-12-02', planId: b, time: 'morning' }))).toEqual([]);
   });
@@ -60,7 +61,7 @@ describe("a day changed by hand follows its workout's warm-up", () => {
     await addWorkoutToDate(db, '2026-12-01', push, 'morning');
     const copy = await makeDateCopy(db, '2026-12-01', 0);
     const upper = await warmup(db, 'Upper');
-    await setPlanWarmup(db, push, upper);
+    await setPlanRoutine(db, push, 'warmup', upper);
     await updatePlanEverywhere(db, copy);
     expect((await db.plans.get(push))?.warmupId).toBe(upper);
   });
@@ -71,11 +72,11 @@ describe("a day changed by hand follows its workout's warm-up", () => {
     await addWorkoutToDate(db, '2026-12-01', push, 'morning');
     const copy = await makeDateCopy(db, '2026-12-01', 0);
     const upper = await warmup(db, 'Upper');
-    await setPlanWarmup(db, push, upper);
+    await setPlanRoutine(db, push, 'warmup', upper);
     await saveCopyAsNewPlan(db, copy, 'Push B');
     expect((await db.plans.get(copy))?.warmupId).toBe(upper);
-    await setPlanWarmup(db, push, null); // now its own workout: no longer follows Push
-    expect(await warmupIdFor(db, (await db.plans.get(copy))!)).toBe(upper);
+    await setPlanRoutine(db, push, 'warmup', null); // now its own workout: no longer follows Push
+    expect(await pickedFor(db, (await db.plans.get(copy))!, 'warmup')).toBe(upper);
   });
 });
 
@@ -84,36 +85,48 @@ describe('a workout already started', () => {
     const db = await freshDb();
     const pull = await planId(db, 'Pull');
     const s = await startOrResume(db, { date: '2026-12-01', planId: pull, time: 'morning' });
-    await setPlanWarmup(db, pull, await warmup(db, 'Back'));
+    await setPlanRoutine(db, pull, 'warmup', await warmup(db, 'Back'));
     expect(await startOrResume(db, { date: '2026-12-01', planId: pull, time: 'morning' })).toBe(s);
     expect(await moves(db, s)).toEqual(['Back move']);
   });
 
   it('opening the workout screen (Resume) brings it in too', async () => {
-    // Resume buttons open /log/<id> directly; the screen calls topUpWarmup on open.
+    // Resume buttons open /log/<id> directly; the screen calls topUpRoutines on open.
     const db = await freshDb();
     const pull = await planId(db, 'Pull');
     const s = await startOrResume(db, { date: '2026-12-01', planId: pull, time: 'morning' });
-    await setPlanWarmup(db, pull, await warmup(db, 'Back'));
-    expect(await topUpWarmup(db, s)).toBe(true);
+    await setPlanRoutine(db, pull, 'warmup', await warmup(db, 'Back'));
+    await topUpRoutines(db, s);
     expect(await moves(db, s)).toEqual(['Back move']);
-    expect(await topUpWarmup(db, s)).toBe(false); // once only
+  });
+
+  it('one that is begun is not swapped for another', async () => {
+    const db = await freshDb();
+    const pull = await planId(db, 'Pull');
+    const s = await startOrResume(db, { date: '2026-12-01', planId: pull, time: 'morning' });
+    const before = await moves(db, s);
+    expect(before!.length).toBeGreaterThan(3); // the one that fits a pull day
+    await toggleMove(db, s, 'warmup', 0);
+    await setPlanRoutine(db, pull, 'warmup', await warmup(db, 'Back'));
+    await topUpRoutines(db, s);
+    expect(await moves(db, s)).toEqual(before);
   });
 
   it('with a set ticked, or a warm-up already there, is left as it is', async () => {
     const db = await freshDb();
     const pull = await planId(db, 'Pull');
     const s = await startOrResume(db, { date: '2026-12-01', planId: pull, time: 'morning' });
+    const before = await moves(db, s);
     const [entry] = await getEntries(db, pull);
     await logSet(db, { sessionId: s, exerciseId: entry.exerciseId, planExerciseId: entry.id, setNumber: 1, parts: [{ weightLb: 100, reps: 8, seconds: null }] });
-    await setPlanWarmup(db, pull, await warmup(db, 'Back'));
+    await setPlanRoutine(db, pull, 'warmup', await warmup(db, 'Back'));
     await startOrResume(db, { date: '2026-12-01', planId: pull, time: 'morning' });
-    expect(await moves(db, s)).toEqual([]);
+    expect(await moves(db, s)).toEqual(before);
 
     const push = await planId(db, 'Push');
-    await setPlanWarmup(db, push, await warmup(db, 'Upper'));
+    await setPlanRoutine(db, push, 'warmup', await warmup(db, 'Upper'));
     const t = await startOrResume(db, { date: '2026-12-02', planId: push, time: 'morning' });
-    await setPlanWarmup(db, push, await warmup(db, 'Other'));
+    await setPlanRoutine(db, push, 'warmup', await warmup(db, 'Other'));
     await startOrResume(db, { date: '2026-12-02', planId: push, time: 'morning' });
     expect(await moves(db, t)).toEqual(['Upper move']);
   });

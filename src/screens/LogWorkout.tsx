@@ -24,7 +24,7 @@ import {
   setTotalReps,
   swapChoices,
   swapForSession,
-  topUpWarmup,
+  topUpRoutines,
   totalReps,
 } from '../db/logging';
 import { displayNumber, formatWeight, parseWeight, quickDrop, type Unit } from '../db/units';
@@ -65,7 +65,7 @@ const hintClass = (a: Advice) => (a.kind === 'reset' ? ' reset' : ' ready');
 export function LogWorkout({ sessionId, back = '/today' }: { sessionId: string; back?: string }) {
   // Opening a started workout brings in a warm-up attached since Start (hotfix v0.12.1).
   useEffect(() => {
-    topUpWarmup(db, sessionId).catch(() => undefined);
+    topUpRoutines(db, sessionId).catch(() => undefined);
   }, [sessionId]);
   const data = useLiveQuery(async () => {
     const session = await db.sessions.get(sessionId);
