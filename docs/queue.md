@@ -80,10 +80,19 @@ these, then delete each line.
 | 27 | W-33 | Warm-ups and cool-downs that fit the day, one move at a time; stretching sessions; a list of moves to pick from; 288 exercises and 15 skills step by step | KF-23, R-23.1–R-23.8 | none: Taylor asked for it directly; decision [0011](decisions/0011-routines-follow-the-day.md) | W-32 | no | Accepted | Asked by Taylor 2026-12-26 (after v0.15.0). Built 2026-12-26; Taylor saw pictures first ("I like the addition of skills!"); released as v0.16.0 (#111) |
 | 28 | W-35 | Snooze the backup reminder or turn it off; rest timer from 30 seconds | R-23.9, R-21.2 | none: Taylor asked for it directly | W-33 | no | Accepted | Asked by Taylor 2026-12-26, to go out with W-33; released as v0.16.0 (#111) |
 | 29 | W-36 | Mark a past day (or one ahead) sick or resting again | R-20.1 | none: a fix, asked for by Taylor | W-30 | no | Awaiting release | Taylor 2026-12-26: "I can't go back and add sick days in the past. I would like to be able to do that in a future release". Built on `claude/gallant-newton-5hm6bi`, not released |
-| 30 | W-34 | Rework the Progress page | not yet | not yet | W-33 | no | Not ready | **The next major focus** (Taylor, 2026-12-26: "the progress page is wildly unoptimized and should be the major focus of work after we improve warm ups and exercises"). Findings, research and mock-ups are in `docs/design/progress-options/`, shown to Taylor 2026-12-26. **Waiting for Taylor to pick**; then the requirement and spec |
+| 30 | W-34 | Rework the Progress page: an overview with a page each for strength, cardio, body and recovery; your lifts on one graph; a + on every tab that adds anything | KF-24, R-24.1–R-24.9 | none: picked by Taylor from drawings; decision [0012](decisions/0012-progress-against-your-own-usual.md) | W-33 | no | Awaiting release | **The next major focus** (Taylor, 2026-12-26: "the progress page is wildly unoptimized and should be the major focus of work after we improve warm ups and exercises"). Findings, research and mock-ups: `docs/design/progress-options/`. Picked 2026-12-26: "I like layout 1 (overview), a (one graph)"; "let's see these implementations". Built on `claude/gallant-newton-5hm6bi`, shown to Taylor, not released |
 | 23 | W-24 | Recommendations: weak spots and improvements from the logs, short user surveys and other inputs | not yet | not yet | W-21, W-23 | no | Not ready | Pocketed by Taylor 2026-11-25 for later. Rules-based first; no backend, so no cloud AI unless Taylor decides otherwise |
 
 ## Delivered
+
+### W-34: Progress, and the + on every tab
+
+- Delivered in: not yet; on `claude/gallant-newton-5hm6bi`, for the next release, with W-36
+- Result: Progress opens on four tiles (strength, cardio, body, recovery), then what is worth knowing, the latest workouts and your numbers. Each tile has a page; swipe or tap between them. Lifts share one graph in percent. Everything goes by the last 7 days and your own usual. The round + adds a workout, cardio, a weigh-in, how you feel, a photo or measurement, or a sick or rest day, on any day
+- Gone from Progress: "Latest records" by date, the one-lift graph, the body measurement cards (now rows on Body)
+- Evidence: `npm run check` 604 tests; `npm run e2e` 83 user tests; pictures in `docs/evidence/w34/`
+- Not verified: on the iPhone, above all swiping between pages with a thumb; in WebKit (runs on GitHub with the pull request). No independent review
+- Later: health data (needs Taylor's phone, or a watch or ring); stretching done on its own isn't recorded
 
 ### W-36: sick and rest days on any date again
 

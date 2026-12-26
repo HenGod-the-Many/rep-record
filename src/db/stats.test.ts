@@ -1,25 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
   availableCards,
-  bodyweightCard,
   chosenCards,
   DEFAULT_CARDS,
   saveCards,
   finishedWorkouts,
-  metricCard,
   monthRange,
   moveCard,
   recentPrs,
   setCardShown,
-  setsBetween,
-  volumeBetween,
   weekRange,
 } from './stats';
 import { finishSession, logSet, startOrResume } from './logging';
-import { saveEntry, setMetricEnabled } from './body';
+import { setMetricEnabled } from './body';
 import { setWeekStart } from './schedule';
 import type { SetPart, WorkoutDB } from './db';
-import { exerciseId, freshDb, planId } from '../test/helpers';
+import { liftLine, liftsShown, loadProgress, periodOf, worthKnowing } from './progress';
+import { exerciseId, freshDb, planId, totalsFor } from '../test/helpers';
 
 const w = (weightLb: number, reps: number): SetPart => ({ weightLb, reps, seconds: null });
 
@@ -69,8 +66,7 @@ describe('card numbers (R-11.1)', () => {
     ]);
     await workout(db, '2026-11-10', [['Bench press', [w(200, 5)]]]); // last week
     const { from, to } = await weekRange(db, '2026-11-20');
-    expect(await setsBetween(db, from, to)).toBe(3);
-    expect(await volumeBetween(db, from, to)).toBe(2020);
+    expect(await totalsFor(db, from, to)).toMatchObject({ workouts: 1, sets: 3, volumeLb: 2020 });
   });
 
   it('recent PRs: newest first, the first session is a starting mark, not a PR', async () => {
@@ -94,41 +90,31 @@ describe('card numbers (R-11.1)', () => {
     expect(prs).toHaveLength(5);
     expect(prs[0].date).toBe('2026-11-08');
   });
-
-  it('bodyweight: latest entry, its date and the 7-day average', async () => {
-    const db = await freshDb();
-    expect(await bodyweightCard(db)).toBeNull();
-    await saveEntry(db, 'bodyweight', '2026-11-01', 180);
-    await saveEntry(db, 'bodyweight', '2026-11-03', 182);
-    expect(await bodyweightCard(db)).toEqual({ valueLb: 182, date: '2026-11-03', averageLb: 181 });
-  });
-
-  it('a metric card shows its latest value, or nothing yet', async () => {
-    const db = await freshDb();
-    await setMetricEnabled(db, 'waist', true);
-    expect(await metricCard(db, 'waist')).toMatchObject({ value: null });
-    await saveEntry(db, 'waist', '2026-11-20', 33);
-    expect(await metricCard(db, 'waist')).toMatchObject({ value: 33, date: '2026-11-20' });
-  });
 });
 
 describe('choosing cards (R-11.2)', () => {
   it('defaults, then show, hide and reorder; the choice is kept', async () => {
     const db = await freshDb();
     expect((await chosenCards(db)).map((c) => c.id)).toEqual(DEFAULT_CARDS);
-    await saveCards(db, ['workouts-week', 'sets-week', 'recent-prs', 'bodyweight']);
-    await setCardShown(db, 'recent-prs', false);
-    await moveCard(db, 'bodyweight', -1);
-    await moveCard(db, 'bodyweight', -1);
+    await saveCards(db, ['workouts-week', 'sets-week', 'activities-week', 'streak']);
+    await setCardShown(db, 'activities-week', false);
+    await moveCard(db, 'streak', -1);
+    await moveCard(db, 'streak', -1);
     await setCardShown(db, 'volume-week', true);
-    expect((await chosenCards(db)).map((c) => c.id)).toEqual(['bodyweight', 'workouts-week', 'sets-week', 'volume-week']);
-    await moveCard(db, 'bodyweight', -1); // already first
-    expect((await chosenCards(db))[0].id).toBe('bodyweight');
+    expect((await chosenCards(db)).map((c) => c.id)).toEqual(['streak', 'workouts-week', 'sets-week', 'volume-week']);
+    await moveCard(db, 'streak', -1); // already first
+    expect((await chosenCards(db))[0].id).toBe('streak');
+  });
+
+  it('a choice saved before W-34 keeps what still is a number in the list', async () => {
+    const db = await freshDb();
+    await saveCards(db, ['recent-prs', 'volume-week', 'muscles-week', 'bodyweight', 'workouts-month']);
+    expect((await chosenCards(db)).map((c) => c.id)).toEqual(['volume-week', 'workouts-month']);
   });
 
   it('a metric card disappears with its metric and comes back with it', async () => {
     const db = await freshDb();
-    await saveCards(db, ['workouts-week', 'sets-week', 'recent-prs', 'bodyweight']);
+    await saveCards(db, ['workouts-week', 'sets-week', 'streak']);
     expect((await availableCards(db)).map((c) => c.id)).not.toContain('metric:waist');
     await setMetricEnabled(db, 'waist', true);
     await setCardShown(db, 'metric:waist', true);
@@ -137,28 +123,45 @@ describe('choosing cards (R-11.2)', () => {
     expect((await chosenCards(db)).map((c) => c.id)).not.toContain('metric:waist');
     await setCardShown(db, 'sets-week', false); // a save while waist is off keeps it
     await setMetricEnabled(db, 'waist', true);
-    expect((await chosenCards(db)).map((c) => c.id)).toEqual(['workouts-week', 'recent-prs', 'bodyweight', 'metric:waist']);
+    expect((await chosenCards(db)).map((c) => c.id)).toEqual(['workouts-week', 'streak', 'metric:waist']);
   });
 });
+
+/** 300 workouts of 20 sets. */
+async function aYear(db: WorkoutDB) {
+  const ex = (await db.exercises.filter((e) => e.kind === 'weight').toArray()).slice(0, 10).map((e) => e.id);
+  const sessions = [];
+  const logs = [];
+  for (let i = 0; i < 300; i++) {
+    const d = new Date(Date.UTC(2025, 10, 1) + i * 86400000 * 1.2).toISOString().slice(0, 10);
+    sessions.push({ id: `s${i}`, date: d, time: 'morning', planId: null, planName: 'Push', splitId: null, journalNote: '', startedAt: i, finishedAt: i, swaps: {} });
+    for (let n = 0; n < 20; n++) {
+      logs.push({ id: `l${i}-${n}`, sessionId: `s${i}`, exerciseId: ex[n % 10], planExerciseId: null, setNumber: n + 1, parts: [w(100 + (i % 50), 5 + (n % 5))], difficulty: null, toFailure: false, note: '', loggedAt: i * 100 + n });
+    }
+  }
+  await db.sessions.bulkAdd(sessions as never[]);
+  await db.setLogs.bulkAdd(logs as never[]);
+}
 
 describe('speed', () => {
   it('recent PRs over a year of data (300 workouts × 20 sets) takes under half a second', async () => {
     const db = await freshDb();
-    const ex = (await db.exercises.filter((e) => e.kind === 'weight').toArray()).slice(0, 10).map((e) => e.id);
-    const sessions = [];
-    const logs = [];
-    for (let i = 0; i < 300; i++) {
-      const d = new Date(Date.UTC(2025, 10, 1) + i * 86400000 * 1.2).toISOString().slice(0, 10);
-      sessions.push({ id: `s${i}`, date: d, time: 'morning', planId: null, planName: 'Push', splitId: null, journalNote: '', startedAt: i, finishedAt: i, swaps: {} });
-      for (let n = 0; n < 20; n++) {
-        logs.push({ id: `l${i}-${n}`, sessionId: `s${i}`, exerciseId: ex[n % 10], planExerciseId: null, setNumber: n + 1, parts: [w(100 + (i % 50), 5 + (n % 5))], difficulty: null, toFailure: false, note: '', loggedAt: i * 100 + n });
-      }
-    }
-    await db.sessions.bulkAdd(sessions as never[]);
-    await db.setLogs.bulkAdd(logs as never[]);
+    await aYear(db);
     const t = performance.now();
     const prs = await recentPrs(db);
     expect(performance.now() - t).toBeLessThan(500);
     expect(prs.length).toBe(5);
+  });
+
+  it('everything Progress shows, over the same year, takes under a second', async () => {
+    const db = await freshDb();
+    await aYear(db);
+    const t = performance.now();
+    const data = await loadProgress(db, '2026-11-20');
+    const period = periodOf('1y', data.today, data.first);
+    const lines = liftsShown(data).map((id) => liftLine(data, period, id));
+    worthKnowing(data, period, lines.map((l) => l.id));
+    expect(performance.now() - t).toBeLessThan(1000);
+    expect(data.trained.length).toBe(300);
   });
 });

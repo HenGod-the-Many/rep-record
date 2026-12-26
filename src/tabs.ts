@@ -46,8 +46,8 @@ export function tabFor(parts: string[], query: URLSearchParams, depth = 0): TabK
   return sectionTab(parts[0] ?? '');
 }
 
-/** Where tapping a tab goes. Library reopens the part last used. */
-export function tabPath(key: TabKey, lastLibrary: string): string {
+/** Where tapping a tab goes. Library and Progress reopen the part last used. */
+export function tabPath(key: TabKey, lastLibrary: string, lastProgress: string): string {
   switch (key) {
     case 'home':
       return '/today';
@@ -56,6 +56,6 @@ export function tabPath(key: TabKey, lastLibrary: string): string {
     case 'library':
       return lastLibrary;
     case 'progress':
-      return '/body';
+      return lastProgress;
   }
 }

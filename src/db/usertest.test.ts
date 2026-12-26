@@ -6,7 +6,7 @@ import { csvCell, setsCsv } from './csv';
 import { addDays, formatDate, localTimestamp, slotNow, todayLocal } from './dates';
 import { dayStatuses } from './dayStatus';
 import { createExercise, updateExercise } from './exercises';
-import { minutesExercised, weeklyVolume, workoutLog } from './home';
+import { workoutLog } from './home';
 import {
   activeSession,
   addExtraExercise,
@@ -27,12 +27,13 @@ import {
 import { getEntries } from './plans';
 import { estimateSession } from './predictions';
 import { DEFAULT_REST, getLoggingPrefs, planChoices, platesFor, platesText, restFor, restLabel, setLoggingPref } from './prefs';
+import { loadProgress, volumeNow } from './progress';
 import { resolveDate } from './schedule';
 import { saveAsWorkout, startNow } from './startNow';
-import { marksBefore, recentPrs, recordSets, setsByMuscle } from './stats';
+import { marksBefore, recentPrs, recordSets } from './stats';
 import { sessionProgress, workoutSummary } from './summary';
 import { LB_PER_KG, setUnit } from './units';
-import { exerciseId, freshDb, planId } from '../test/helpers';
+import { exerciseId, freshDb, minutesFor, planId } from '../test/helpers';
 
 /** W-31: what came out of using the app like a real person. */
 
@@ -136,7 +137,7 @@ describe('logging a workout after the day', () => {
     expect(est).toBeGreaterThan(60_000);
     await finishSession(db, id, est);
     expect((await dayStatuses(db, ['2026-11-17'], TODAY))['2026-11-17']).toBe('done');
-    expect(await minutesExercised(db, TODAY)).toBe(Math.round(est / 60_000));
+    expect(await minutesFor(db, addDays(TODAY, -6), TODAY)).toBe(Math.round(est / 60_000));
     expect((await workoutLog(db))[0]).toMatchObject({ loggedLater: true, byHand: false, sets: 3, finished: true });
   });
 
@@ -340,29 +341,18 @@ describe('starting on the spot', () => {
 });
 
 describe('fair numbers', () => {
-  it('a new week does not read as 100% down', async () => {
+  it('a new week does not read as 100% down: it is the last 7 days that count', async () => {
     const db = await freshDb();
     const last = await push(db, '2026-11-09'); // last Monday
     await bench(db, last.id, last.bench, 1, [W(100, 10)]);
     const fri = await push(db, '2026-11-13');
     await bench(db, fri.id, fri.bench, 1, [W(100, 30)]);
-    expect(await weeklyVolume(db, '2026-11-16')).toMatchObject({ volumeLb: 0, lastWeekLb: 4000, changePct: null });
+    // Sunday, and Monday before training: nothing earlier to compare with, and still not empty.
+    expect(volumeNow(await loadProgress(db, '2026-11-15'))).toEqual({ volumeLb: 4000, changePct: null });
+    expect(volumeNow(await loadProgress(db, '2026-11-16'))).toEqual({ volumeLb: 3000, changePct: 200 });
     const mon = await push(db, '2026-11-16');
     await bench(db, mon.id, mon.bench, 1, [W(110, 10)]);
-    expect(await weeklyVolume(db, '2026-11-16')).toMatchObject({ changePct: 10, upTo: '2026-11-16' });
-    expect(await weeklyVolume(db, '2026-11-18')).toMatchObject({ changePct: 10, upTo: '2026-11-17' });
-    expect(await weeklyVolume(db, '2026-11-22')).toMatchObject({ changePct: -72, upTo: '2026-11-21' });
-  });
-
-  it('sets by muscle, beside the week before', async () => {
-    const db = await freshDb();
-    const a = await push(db, '2026-11-10');
-    await bench(db, a.id, a.bench, 1, [W(100, 10)]);
-    const b = await push(db, '2026-11-17');
-    await bench(db, b.id, b.bench, 1, [W(100, 10)]);
-    await bench(db, b.id, b.incline, 1, [W(50, 10)]);
-    const chest = (await db.exercises.get(b.bench.exerciseId))!.muscleGroup;
-    expect(await setsByMuscle(db, '2026-11-16', '2026-11-22')).toEqual([{ muscle: chest, sets: 2, before: 1 }]);
+    expect(volumeNow(await loadProgress(db, '2026-11-16'))).toEqual({ volumeLb: 4100, changePct: 310 });
   });
 
   it('a date from another year says so', () => {

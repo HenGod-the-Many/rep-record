@@ -133,16 +133,3 @@ export function chartPoints(history: HistorySession[], kind: ExerciseKind): Char
     })
     .filter((p) => p.values.some((v) => v !== null));
 }
-
-/**
- * The best of each week, oldest first: the heaviest weight, or the most reps or
- * the longest hold. `weeks` are the first days of the weeks, in order. Null for
- * a week without one.
- */
-export function weeklyBest(points: ChartPoint[], weeks: string[]): (number | null)[] {
-  return weeks.map((from, i) => {
-    const to = weeks[i + 1]; // the last week has no end: it is this one
-    const inside = points.filter((p) => p.date >= from && (!to || p.date < to)).map((p) => p.values[0]).filter((v): v is number => v !== null);
-    return inside.length ? Math.max(...inside) : null;
-  });
-}

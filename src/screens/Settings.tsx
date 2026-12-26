@@ -159,10 +159,10 @@ export function Settings() {
 }
 
 /** Settings, Body measurements: which ones to keep track of, and your own. */
-export function BodySettings() {
+export function BodySettings({ back = '/settings' }: { back?: string }) {
   return (
     <div className="screen">
-      <Header title="Body measurements" back="/settings" />
+      <Header title="Body measurements" back={back} />
       <BodyMetricsSection />
     </div>
   );

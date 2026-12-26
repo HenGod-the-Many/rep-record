@@ -1,25 +1,6 @@
-/* Progress and the charts (W-32). Charts sit on one dark card, in every colour, light or dark. */
-.lift-chips { margin-bottom: 8px; padding: 2px calc(var(--gutter) - 8px); gap: 0; }
-.lift-chips button { padding: 0 12px; background: none; font-weight: 500; }
-.lift-chips button.on { background: var(--soft); color: var(--ink); font-weight: 750; }
-.lift-card, .chart { background: var(--card); color: var(--card-ink); border-radius: 28px; }
-.lift-card { margin: 0 -8px; padding: 20px 20px 16px; min-height: 120px; }
-.lift-card p { margin: 0; }
-.lift-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
-.lift-value { font-size: 3.3rem; line-height: 0.95; font-weight: 750; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-.lift-value span { font-size: 1.3rem; font-weight: 600; letter-spacing: 0; }
-.lift-card .lift-sub { margin-top: 6px; color: var(--card-sub); }
-.lift-change { font-weight: 650; text-align: right; }
-.lift-card svg { display: block; width: 100%; margin-top: 12px; overflow: visible; touch-action: pan-y; cursor: crosshair; }
-.lift-card polyline { fill: none; stroke: var(--arc); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
-.lift-card circle { fill: var(--arc); }
-.lift-card circle.on { stroke: var(--card); stroke-width: 3; }
-.lift-cursor { stroke: var(--card-sub); stroke-opacity: 0.5; }
-.lift-card .lift-ends { margin-top: 8px; display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--card-sub); }
-.lift-more { display: flex; align-items: center; gap: 4px; margin: 6px 0 0 -8px; }
-
+/* Progress (W-34) and the charts (W-32). Charts sit on dark cards, in every colour, light or dark. */
 /* A chart of one exercise or one measurement */
-.chart { margin: 0 -8px; padding: 16px 16px 14px; }
+.chart { margin: 0 -8px; padding: 16px 16px 14px; border-radius: 28px; background: var(--card); color: var(--card-ink); }
 .chart svg { display: block; touch-action: pan-y; cursor: crosshair; }
 .chart-grid { stroke: var(--card-sub); stroke-opacity: 0.25; }
 .chart-label { fill: var(--card-sub); font-size: 13px; }
@@ -34,28 +15,17 @@
 .chart circle { fill: var(--series); }
 .chart i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--series); }
 /* Focus shows on the reading line itself: a box round the chart would appear at every tap. */
-.chart svg:focus, .lift-card svg:focus { outline: none; }
-.chart svg:focus-visible .chart-cursor, .lift-card svg:focus-visible .lift-cursor { stroke: var(--card-ink); stroke-opacity: 1; stroke-width: 2; }
+.chart svg:focus { outline: none; }
+.chart svg:focus-visible .chart-cursor { stroke: var(--card-ink); stroke-opacity: 1; stroke-width: 2; }
 .chart-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0 0 6px; min-height: 1.6em; }
 .chart-read .date { color: var(--card-sub); }
 .chart-read strong { font-variant-numeric: tabular-nums; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 0.88rem; color: var(--card-sub); }
 
-/* Sets by muscle: a bar for this week, a line where last week got to */
-.muscle-list { list-style: none; margin: 4px 0 0; padding: 0; }
-.muscle-list li { display: grid; grid-template-columns: 5.6rem 1fr 2.2ch; align-items: center; gap: 10px; min-height: 38px; }
-.muscle-name { overflow-wrap: anywhere; }
-.muscle-track { position: relative; height: 14px; }
-.muscle-fill { position: absolute; inset: 0 auto 0 0; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--mark); }
-.muscle-before { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--sub); box-shadow: 0 0 0 1px var(--bg); }
-.muscle-sets { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-.section-head .muscle-key { display: flex; align-items: center; gap: 6px; font-size: 0.88rem; color: var(--sub); white-space: nowrap; }
-.muscle-key::before { content: ''; width: 2px; height: 16px; background: var(--sub); }
-
 /* Strength and cardio, week by week */
 .balance-week { margin: 0 0 14px; }
 .balance-chart { margin: 0 0 8px; }
-.balance-bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; height: 120px; align-items: end; border-bottom: 1px solid var(--field); }
+.balance-bars { display: grid; height: 120px; align-items: end; border-bottom: 1px solid var(--field); }
 .balance-col { height: 100%; display: flex; align-items: flex-end; }
 .balance-stack { width: 100%; display: flex; flex-direction: column; gap: 2px; }
 .balance-stack span { flex-basis: 0; min-height: 2px; }
@@ -67,8 +37,130 @@
 .balance-key span { display: flex; align-items: center; gap: 6px; }
 .balance-key i { width: 12px; height: 12px; border-radius: 3px; }
 
-.body-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 16px 0 0; }
-.body-actions .ui-text-btn { margin-right: -8px; }
 .card-choice { display: grid; grid-template-columns: 1fr 44px 44px; align-items: center; border-bottom: 1px solid var(--line); }
 .card-choice .switch-label:only-child { grid-column: 1 / -1; }
 .card-choice .switch-label { flex-direction: row-reverse; justify-content: flex-end; min-height: 60px; }
+
+/* ---------- Progress ---------- */
+/* The pages stay in reach while you scroll. The strip above them covers what goes past under the status bar. */
+.progress .ui-large-title { position: relative; z-index: 6; margin-bottom: 10px; }
+.progress .ui-title-action { margin-right: 0; }
+.progress-switch { position: sticky; top: env(safe-area-inset-top); z-index: 5; margin: 0 0 16px; padding: 4px 0; background: var(--bg); }
+.progress-switch::before { content: ''; position: absolute; z-index: -1; inset: calc(-1 * env(safe-area-inset-top) - 8px) calc(-1 * var(--gutter)) 0; background: var(--bg); }
+.progress-switch .ui-switch { margin: 0; }
+.progress-switch button { font-size: min(0.88rem, 4.1vw); padding: 2px min(6px, 1.2vw); }
+.progress-page > :first-child { margin-top: 0; }
+.progress-page.from-right { animation: page-right 170ms ease-out; }
+.progress-page.from-left { animation: page-left 170ms ease-out; }
+@keyframes page-right { from { transform: translateX(36px); opacity: 0; } }
+@keyframes page-left { from { transform: translateX(-36px); opacity: 0; } }
+.page-action { margin: 14px 0 10px; }
+.row-links { display: flex; flex-wrap: wrap; justify-content: space-between; margin: 6px -8px 0; }
+.section-note { font-size: 0.88rem; color: var(--sub); }
+.value-pair { display: flex; flex-direction: column; gap: 1px; }
+.value-pair b { font-weight: 700; }
+.value-pair small { font-size: 0.82rem; font-weight: 400; color: var(--sub); }
+
+/* The four tiles */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 -8px; }
+.tile, .half-card { background: var(--card); color: var(--card-ink); border: 0; border-radius: 26px; }
+.tile { width: 100%; height: 100%; min-height: 12rem; padding: 15px 14px 14px 16px; display: flex; flex-direction: column; align-items: stretch; text-align: left; }
+.tile:focus-visible { outline-color: var(--card-ink); outline-offset: -6px; }
+.tile-name { font-size: 0.9rem; font-weight: 650; }
+.tile-value { margin: 6px 0 0; font-size: 1.95rem; line-height: 1.02; font-weight: 750; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.tile-value span { display: inline-block; font-size: 1rem; line-height: 1.2; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
+.tile-sub { margin: 4px 0 12px; font-size: 0.82rem; line-height: 1.25; color: var(--card-sub); }
+.tile-empty { margin: 8px 0; font-size: 0.9rem; line-height: 1.35; color: var(--card-sub); }
+.tile .dark-graph { margin-top: auto; }
+/* Weigh in from the corner of its tile. */
+.tile-with { position: relative; }
+.tile-with .tile-name, .tile-with .tile-empty { padding-right: 36px; }
+.tile-add {
+  position: absolute; top: 4px; right: 4px; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: color-mix(in srgb, var(--card-ink) 13%, var(--card)); background-clip: content-box; color: var(--card-ink);
+}
+.tile-add:focus-visible { outline-color: var(--card-ink); outline-offset: -4px; }
+
+/* The dark cards */
+.dark-card { margin: 0 -8px 8px; padding: 18px 20px 14px; border-radius: 28px; background: var(--card); color: var(--card-ink); }
+.dark-card p { margin: 0; }
+.dark-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 4px 12px; }
+.dark-value { white-space: nowrap; font-size: 2.9rem; line-height: 0.98; font-weight: 750; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.dark-value span { font-size: 1.25rem; font-weight: 600; letter-spacing: 0; }
+.dark-end { white-space: nowrap; padding-bottom: 3px; font-weight: 650; text-align: right; }
+.dark-card .dark-sub { margin-top: 5px; color: var(--card-sub); min-height: 1.35em; }
+.dark-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.dark-title h2 { margin: 0; font-size: 1.18rem; }
+.dark-title span { font-size: 0.88rem; color: var(--card-sub); }
+.dark-card .dark-graph { margin-top: 14px; }
+.dark-card .dark-ends { margin-top: 7px; display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--card-sub); }
+.dark-graph { display: block; width: 100%; height: auto; overflow: visible; font-variant-numeric: tabular-nums; }
+.dark-graph[role='slider'] { touch-action: pan-y; cursor: crosshair; }
+.dark-graph:focus { outline: none; }
+.dark-graph:focus-visible { outline: 2px solid var(--card-ink); outline-offset: 5px; border-radius: 6px; }
+.dark-graph polyline { fill: none; stroke-width: 2; stroke: color-mix(in srgb, var(--card-sub) 62%, var(--card)); stroke-linejoin: round; stroke-linecap: round; }
+.dark-graph circle { fill: color-mix(in srgb, var(--card-sub) 62%, var(--card)); }
+.dark-graph text { font-size: 13px; fill: var(--card-sub); }
+.dark-graph .g-on polyline { stroke: var(--arc); stroke-width: 3; }
+.dark-graph .g-on circle, .dark-graph .g-at { fill: var(--arc); }
+.dark-graph .g-on text { fill: var(--card-ink); font-weight: 700; }
+.dark-graph .g-at { stroke: var(--card); stroke-width: 3; }
+.dark-graph .g-dots circle { fill: var(--card-sub); fill-opacity: 0.6; }
+.g-grid { stroke: var(--card-sub); stroke-opacity: 0.16; }
+.g-zero { stroke: var(--card-sub); stroke-opacity: 0.45; }
+.g-lead { fill: none; stroke: var(--card-sub); stroke-opacity: 0.45; }
+.g-cursor { stroke: var(--card-ink); stroke-opacity: 0.55; stroke-width: 1.5; }
+.g-goal { stroke: var(--card-ink); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.g-band { fill: var(--card-sub); fill-opacity: 0.2; }
+.g-col { fill: color-mix(in srgb, var(--card-sub) 48%, var(--card)); }
+.g-col.on { fill: var(--arc); }
+
+/* Your lifts under their graph */
+.lift-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.lift-line {
+  width: 100%; min-height: 48px; padding: 6px 0; display: grid; grid-template-columns: 12px minmax(0, 1fr) auto var(--pct, 3.6ch) 18px; align-items: center; column-gap: 9px;
+  background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left;
+}
+.lift-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--field); }
+.lift-dot.on { width: 12px; height: 12px; background: var(--mark); }
+.lift-dot.none { background: none; }
+.lift-name { font-weight: 500; overflow-wrap: anywhere; }
+.lift-line.on .lift-name { font-weight: 750; }
+.lift-from { font-size: 0.88rem; color: var(--sub); text-align: right; }
+.lift-pct { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Sets by muscle, two side by side; the thin line is your usual */
+.muscle-grid { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(8.2rem, 1fr)); gap: 14px 22px; }
+.muscle-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+.muscle-head b { font-variant-numeric: tabular-nums; }
+.muscle-track { position: relative; display: block; height: 10px; border-radius: 0 4px 4px 0; background: var(--soft); }
+.muscle-fill { position: absolute; inset: 0 auto 0 0; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--mark); }
+.muscle-usual { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -2px; background: var(--sub); box-shadow: 0 0 0 1.5px var(--bg); }
+.section-head .muscle-key { display: flex; align-items: center; gap: 6px; font-size: 0.88rem; color: var(--sub); white-space: nowrap; }
+.muscle-key::before { content: ''; width: 2px; height: 16px; background: var(--sub); }
+.skill-steps { display: flex; gap: 4px; }
+.skill-steps i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--field); }
+.skill-steps i.on { border-color: var(--mark); background: var(--mark); }
+
+/* How fast and how far */
+.half-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 -8px; }
+.half-card { padding: 14px 14px 12px 16px; }
+.half-card.wide { grid-column: 1 / -1; }
+.half-card h3 { margin: 0; font-size: 0.9rem; font-weight: 650; letter-spacing: 0; }
+
+/* How you felt */
+.felt-row { display: grid; grid-template-columns: minmax(0, 6rem) minmax(0, 1fr); align-items: center; gap: 8px; min-height: 72px; }
+.felt-row .dark-graph { margin-top: 0; }
+.felt-row .felt-name { font-size: 0.88rem; color: var(--card-sub); }
+.felt-value { font-size: 1.35rem; font-weight: 750; letter-spacing: -0.02em; line-height: 1.15; }
+.felt-value span { font-size: 0.88rem; font-weight: 500; letter-spacing: 0; color: var(--card-sub); }
+.dark-card .felt-ends { margin: 0 0 0 calc(6rem + 8px); }
+.dark-title .band-key { display: flex; align-items: center; gap: 7px; }
+.band-key::before { content: ''; width: 18px; height: 11px; border-radius: 4px; background: color-mix(in srgb, var(--card-sub) 26%, var(--card)); }
+.dark-card .load-value { margin-top: 5px; color: var(--card-sub); }
+.load-value b { margin-right: 4px; font-size: 1.6rem; letter-spacing: -0.03em; color: var(--card-ink); font-variant-numeric: tabular-nums; }
+
+.photo-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 0; }
+.photo-pair figure { margin: 0; }
+.photo-pair .thumb { width: 100%; }
+.photo-pair figcaption { margin-top: 4px; font-size: 0.88rem; color: var(--sub); }

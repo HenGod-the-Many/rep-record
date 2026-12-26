@@ -5,9 +5,9 @@ test.describe('Casey looks back at the training', () => {
   test('progress, all workouts, and back again', async ({ app, page }) => {
     await app.addHistory();
     await app.tab('Progress');
-    await expect(page.getByText('Sets by muscle this week')).toBeVisible();
-    // Monday, nothing done yet: last week's number, not "down 100%".
-    await expect(page.getByText('-100%')).toHaveCount(0);
+    // Monday, nothing done yet: the last 7 days, not an empty week or "down 100%".
+    await expect(app.button(/^4 of 4 workouts done/)).toBeVisible();
+    await expect(page.getByText(/100% less/)).toHaveCount(0);
     await app.button('All workouts').click();
     await expect(page.getByRole('heading', { name: 'December 2026' })).toBeVisible();
     await expect(page.getByText(/^\d+ workouts$/).first()).toBeVisible();
@@ -55,22 +55,6 @@ test.describe('Casey looks back at the training', () => {
     await expect(page.getByRole('region', { name: 'Mon 21 Dec' })).toContainText('Slept well, felt strong');
   });
 
-  test('follows one lift, and finds it there next time', async ({ app, page }) => {
-    await app.addHistory();
-    await app.tab('Progress');
-    const card = page.locator('.lift-card');
-    await page.getByRole('group', { name: 'Exercise to show' }).getByRole('button', { name: 'Bench press' }).click();
-    await expect(card).toContainText('175 lb');
-    await expect(card).toContainText(/Up \d+ lb/);
-    // Tap an earlier week to read it.
-    const box = (await card.getByRole('slider').boundingBox())!;
-    await page.touchscreen.tap(box.x + 10, box.y + box.height / 2);
-    await expect(card).toContainText('Week of 5 Oct');
-    await page.reload();
-    await app.tab('Progress');
-    await expect(page.getByRole('button', { name: 'Bench press', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  });
-
   test('picks another colour, and it stays', async ({ app, page }) => {
     await app.go('/settings');
     const go = () => page.locator('.backup-actions .btn-primary').evaluate((b) => getComputedStyle(b).backgroundColor);
@@ -84,15 +68,17 @@ test.describe('Casey looks back at the training', () => {
     expect(await go()).toBe(lime);
   });
 
-  test('chooses what Progress shows', async ({ app, page }) => {
+  test('chooses what Progress shows', async ({ app }) => {
     await app.addHistory();
     await app.tab('Progress');
     await app.button('Choose what shows').click();
-    await app.sheet.getByRole('checkbox', { name: 'Sets by muscle this week' }).click();
-    await expect(app.sheet.getByRole('checkbox', { name: 'Sets by muscle this week' })).not.toBeChecked();
+    const sets = app.sheet.getByRole('checkbox', { name: 'Sets, last 7 days' });
+    await sets.click();
+    await expect(sets).not.toBeChecked();
+    await app.sheet.getByRole('checkbox', { name: 'Weeks in a row' }).click();
     await app.sheet.getByRole('button', { name: 'Done' }).click();
-    await expect(page.getByRole('heading', { name: 'Sets by muscle this week' })).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Latest records' })).toBeVisible();
+    await expect(app.button(/^Sets, last 7 days/)).toHaveCount(0);
+    await expect(app.button(/^Weeks in a row/)).toContainText('12');
   });
 
   test('takes the sets out as a spreadsheet', async ({ app, page }) => {

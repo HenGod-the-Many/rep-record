@@ -1,7 +1,11 @@
 # Progress page: what is wrong and the ways drawn (W-34)
 
-For Taylor to pick from. Nothing here is built. Every number in the pictures is
-made up.
+Drawn for Taylor to pick from. Every number in the pictures is made up.
+
+**Picked, 2026-12-26: 1 (overview) and a (one graph).** Built as W-34; what it looks
+like now is in `docs/evidence/w34/`. How the numbers are worked out:
+[decision 0012](../../decisions/0012-progress-against-your-own-usual.md). Taylor has
+no ring, watch or smart scale, so health data stays for later.
 
 **Taylor, 2026-12-26:** random exercises are shown as records; too far to scroll
 to body weight; lifting could be denser, "maybe a graph could show multiple
@@ -63,6 +67,21 @@ New recording needed: stretching done on its own leaves no trace today, so
   to three, and shows each measure against your own usual.
 - [WHOOP users](https://www.community.whoop.com/t/strength-trainer-better-history-and-features/13043)
   say their lifting history is hard to find.
+
+## How the others show sleep and heart data
+
+Looked up for later. Only written descriptions: the pages with pictures can't be
+opened from a cloud session.
+
+- [Oura](https://ouraring.com/blog/new-oura-app-experience/): Today, Vitals, My
+  Health. Each measure against your own baseline; swipe between measures.
+- [Apple's Vitals](https://support.apple.com/120142): a typical range after about 7
+  nights, and a notice when two or more measures are outside it.
+- [Eight Sleep](https://apps.apple.com/us/app/eight-sleep/id1086913845): sleep
+  stages, heart rate and heart rate variability; it
+  [says to look at weeks, not single nights](https://eightsleep.com/blog/hrv-accuracy).
+- So sleep hours and resting heart rate can later be two more rows on Recovery, with
+  the same band for your usual.
 
 ## Health data later
 

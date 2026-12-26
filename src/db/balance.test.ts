@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { balanceBetween, balanceLine, cardioShare, minutesText, overallBalance, weeklyBalance } from './balance';
-import { minutesExercised } from './home';
+import { balanceLine, cardioShare, minutesText } from './balance';
+import { countedBySession } from './home';
+import { loadProgress, minutesByBucket, periodOf } from './progress';
 import { finishSession, logSet, startOrResume } from './logging';
 import { logActivity } from './activities';
 import { createExercise } from './exercises';
-import { setWeekStart } from './schedule';
 import type { SetPart, WorkoutDB } from './db';
-import { exerciseId, freshDb, planId } from '../test/helpers';
+import { exerciseId, freshDb, planId, totalsFor } from '../test/helpers';
 
 const w = (weightLb: number, reps: number): SetPart => ({ weightLb, reps, seconds: null });
 const MIN = 60_000;
@@ -44,6 +44,12 @@ async function timed(
   await db.sessions.update(s, { startedAt: start, finishedAt: opts.finish == null ? null : start + opts.finish * MIN });
   if (opts.overrideMin != null) await db.sessions.update(s, { timeOverrideMs: opts.overrideMin * MIN });
   return s;
+}
+
+/** The minutes, as Progress adds them up. */
+async function balanceBetween(db: WorkoutDB, from: string, to: string) {
+  const { strengthMin, cardioMin } = await totalsFor(db, from, to);
+  return { strengthMin, cardioMin };
 }
 
 /** A custom activity: custom activities count as cardio (answer 1). */
@@ -107,7 +113,9 @@ describe('strength and cardio minutes (R-19.1)', () => {
     await timed(db, '2026-11-18', [], { finish: null, activity: [120, 30.4] });
     await timed(db, '2026-11-12', [5, 60], { finish: 60 }); // last week
     const b = await balanceBetween(db, WEEK.from, WEEK.to);
-    expect(b.strengthMin + b.cardioMin).toBe(await minutesExercised(db, TODAY));
+    const week = await db.sessions.where('date').between(WEEK.from, WEEK.to, true, true).toArray();
+    const counted = [...(await countedBySession(db, week)).values()].reduce((a, c) => a + c, 0);
+    expect(b.strengthMin + b.cardioMin).toBe(Math.round(counted / MIN));
     expect(b.cardioMin).toBe(51);
   });
 
@@ -116,37 +124,23 @@ describe('strength and cardio minutes (R-19.1)', () => {
     const b = await balanceBetween(db, WEEK.from, WEEK.to);
     expect(b).toEqual({ strengthMin: 0, cardioMin: 0 });
     expect(cardioShare(b)).toBeNull();
-    expect(balanceLine(b)).toBe('Strength 0 min, Cardio 0 min');
+    expect(balanceLine(b)).toBe('Strength 0 min, cardio 0 min');
   });
 });
 
-describe('this week and week over week (R-19.2)', () => {
-  it('gives 8 weeks, oldest first, this week last; an empty week is zero', async () => {
+describe('week by week (R-19.2, W-34)', () => {
+  it('weeks of 7 days, oldest first, the last one ending today; an empty week is zero', async () => {
     const db = await freshDb();
-    await timed(db, '2026-11-16', [5, 20, 35, 45], { finish: 45 }); // this week: 45 strength
-    await timed(db, '2026-11-10', [], { finish: null, activity: [20, 20] }); // last week: 20 cardio
-    await timed(db, '2026-09-30', [5, 20, 30], { finish: 30 }); // 7 weeks back and one: outside the 8
-    const weeks = await weeklyBalance(db, TODAY);
-    expect(weeks).toHaveLength(8);
-    expect(weeks[7]).toEqual({ from: '2026-11-16', to: '2026-11-22', strengthMin: 45, cardioMin: 0 });
-    expect(weeks[6]).toEqual({ from: '2026-11-09', to: '2026-11-15', strengthMin: 0, cardioMin: 20 });
-    expect(weeks[0].from).toBe('2026-09-28');
-    expect(weeks[0]).toEqual({ from: '2026-09-28', to: '2026-10-04', strengthMin: 30, cardioMin: 0 });
-    expect(weeks.slice(1, 6).every((x) => x.strengthMin === 0 && x.cardioMin === 0)).toBe(true);
-  });
-
-  it('follows the week-start setting', async () => {
-    const db = await freshDb();
-    await timed(db, '2026-11-15', [5, 20, 30], { finish: 30 }); // a Sunday
-    expect((await weeklyBalance(db, TODAY))[7].strengthMin).toBe(0); // Monday start: last week
-    await setWeekStart(db, 0);
-    const weeks = await weeklyBalance(db, TODAY);
-    expect(weeks[7]).toEqual({ from: '2026-11-15', to: '2026-11-21', strengthMin: 30, cardioMin: 0 });
+    await timed(db, '2026-11-13', [5, 20, 35, 45], { finish: 45 }); // the first of the last 7 days: 45 strength
+    await timed(db, '2026-11-12', [], { finish: null, activity: [20, 20] }); // the last of the 7 before: 20 cardio
+    await timed(db, '2026-10-22', [5, 20, 30], { finish: 30 }); // one day before the 4 weeks
+    const weeks = minutesByBucket(await loadProgress(db, TODAY), periodOf('4w', TODAY));
+    expect(weeks).toEqual([{ strengthMin: 0, cardioMin: 0 }, { strengthMin: 0, cardioMin: 0 }, { strengthMin: 0, cardioMin: 20 }, { strengthMin: 45, cardioMin: 0 }]);
   });
 
   it('the line reads strength, cardio and cardio share', () => {
-    expect(balanceLine({ strengthMin: 100, cardioMin: 60 })).toBe('Strength 100 min, Cardio 60 min, 38% cardio');
-    expect(balanceLine({ strengthMin: 3720, cardioMin: 840 })).toBe('Strength 62 h, Cardio 14 h, 18% cardio');
+    expect(balanceLine({ strengthMin: 100, cardioMin: 60 })).toBe('Strength 100 min, cardio 60 min, 38% cardio');
+    expect(balanceLine({ strengthMin: 3720, cardioMin: 840 })).toBe('Strength 62 h, cardio 14 h, 18% cardio');
   });
 });
 
@@ -156,7 +150,7 @@ describe('overall (R-19.3)', () => {
     await timed(db, '2026-11-16', [5, 20, 35, 45], { finish: 45 });
     await timed(db, '2026-06-01', [5, 20, 35, 50, 65, 80, 90], { finish: 90 });
     await timed(db, '2025-12-01', [], { finish: null, activity: [40, 40] });
-    expect(await overallBalance(db)).toEqual({ strengthMin: 135, cardioMin: 40 });
+    expect(await balanceBetween(db, '0000-01-01', TODAY)).toEqual({ strengthMin: 135, cardioMin: 40 });
     expect(minutesText(120)).toBe('120 min');
     expect(minutesText(135)).toBe('2 h');
   });

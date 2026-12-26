@@ -58,7 +58,7 @@ strong, b { font-weight: 700; }
   .app { height: min(100lvh, calc(100dvh + env(safe-area-inset-top))); --app-h: min(100lvh, calc(100dvh + env(safe-area-inset-top))); }
 }
 .content {
-  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+  flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
   /* Full width so it scrolls anywhere on a wide screen; the column stays 640 px wide. */
   padding: calc(env(safe-area-inset-top) + 8px) max(var(--gutter), calc((100% - 640px) / 2 + var(--gutter))) 32px;
   width: 100%;
@@ -77,6 +77,7 @@ strong, b { font-weight: 700; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 0.77rem; font-weight: 500;
 }
 .tabbar button.active { color: var(--ink); font-weight: 700; }
+.tab-add > span { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--bg); }
 
 /* ---------- a screen you opened from another: back, then its name ---------- */
 .header { display: grid; grid-template-columns: 1fr auto; align-items: center; margin: 0 0 18px; }

@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-26 (later still): W-34 built
+
+- **Taylor picked** the overview and one graph for the lifts, wants to see the navigation built, and has no ring, watch or smart scale: "I'm relying on you to find reference and screenshots online".
+- **Built:** Progress as an overview with four pages; the last 7 days against your own usual instead of "this week" ([decision 0012](decisions/0012-progress-against-your-own-usual.md)); the round + on every tab, for any day. No database change.
+- **References:** Oura, Apple Vitals and Eight Sleep pages with screenshots are blocked from a cloud session; written descriptions only, in `docs/design/progress-options/`. They matter for health data, which is for later.
+- **Found on the way:** buttons announced differently from what they show (three on Progress, one on Home since v0.15.0), "7 of 4 workouts done", a mostly blank "1 year" with three months of data, a sick day counted as a rest day. All fixed, with tests.
+- **Speed:** with two years of data (10,500 sets) the first opening takes about a second in the test browser; going back to it about 0.03 seconds.
+- **Checks:** 604 unit tests, 83 user tests. Not seen on the iPhone. Not released: waiting for Taylor's word.
+
 ## 2026-12-26 (late): W-34, Progress drawn three ways
 
 - **Taylor:** records look random, body weight is too far down, lifting could be denser, navigation is clunky, nothing for cardio. Asked for a look at other apps and measures, health data later, and pictures.

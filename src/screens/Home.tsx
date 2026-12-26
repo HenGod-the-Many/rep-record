@@ -8,7 +8,6 @@ import { workoutSummary } from '../db/summary';
 import { weekPrs } from '../db/home';
 import { startNow } from '../db/startNow';
 import { getWeekStart } from '../db/schedule';
-import { entryOn, parseShown, saveEntry } from '../db/body';
 import { recordWeight } from '../format';
 import { navigate } from '../router';
 import { Icon } from '../ui/icons';
@@ -22,6 +21,7 @@ import { DayNoteFields, RATING_NAME } from './Journal';
 import { KIND_NAME, NOT_AFTER_ALL, RecoveryCard } from './DayMark';
 import { UndoBar } from './pickers';
 import { bodyweightText, useWeekNumbers, type WeekTarget } from './WeekNumbers';
+import { WeightSheet } from './WeightSheet';
 
 const sets = (n: number) => `${n} ${n === 1 ? 'set' : 'sets'}`;
 
@@ -138,9 +138,10 @@ export function Home({ today }: { today: string }) {
           </button>
         ))}
         {note.note.trim() || rated.length ? (
-          <button className="home-entry" aria-label={`Change today's note: ${[...rated, note.note.trim()].filter(Boolean).join(', ')}`} onClick={() => setSheet('note')}>
+          <button className="home-entry" onClick={() => setSheet('note')}>
             <span className="home-entry-head"><b>Today</b><span>{rated.join(', ')}</span></span>
             {note.note.trim() && <span className="note">{note.note.trim()}</span>}
+            <span className="visually-hidden">, change today's note</span>
           </button>
         ) : (
           <button className="note-add" onClick={() => setSheet('note')}>Write a note for today</button>
@@ -161,33 +162,7 @@ export function Home({ today }: { today: string }) {
           <div className="ui-sheet-actions"><button className="btn-primary" onClick={() => setSheet(null)}>Done</button></div>
         </Sheet>
       )}
-      {sheet === 'weight' && <WeightSheet today={today} unit={unit} current={bodyweight?.date === today ? bodyweightText(bodyweight.value, unit) : ''} onClose={() => setSheet(null)} />}
+      {sheet === 'weight' && <WeightSheet date={today} today={today} onClose={() => setSheet(null)} />}
     </div>
-  );
-}
-
-/** Today's bodyweight. The keyboard opens with it. */
-export function WeightSheet({ today, unit, current, onClose }: { today: string; unit: 'lb' | 'kg'; current: string; onClose: () => void }) {
-  const [text, setText] = useState(current);
-  const [error, setError] = useState<string | null>(null);
-  const save = async () => {
-    const before = (await entryOn(db, 'bodyweight', today))?.value ?? null;
-    if (await attempt(() => saveEntry(db, 'bodyweight', today, parseShown('weight', text, unit, before)), setError)) onClose();
-  };
-  return (
-    <Sheet title="Bodyweight today" scroll onClose={onClose}>
-      <label className="field">
-        <span className="visually-hidden">Bodyweight today ({unit})</span>
-        <span className="input-unit">
-          <input data-first inputMode="decimal" enterKeyHint="done" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void save()} />
-          <span aria-hidden="true">{unit}</span>
-        </span>
-      </label>
-      <ErrorText message={error} />
-      <div className="ui-sheet-actions">
-        <button className="btn-primary" onClick={() => void save()}>Save</button>
-        <button className="btn-secondary" onClick={onClose}>Cancel</button>
-      </div>
-    </Sheet>
   );
 }
