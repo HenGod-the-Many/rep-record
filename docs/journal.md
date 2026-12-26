@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-26 (later): v0.15.0 released
+
+- On Taylor's "Send it to my phone": #108 into `dev`, release PR #109 into `main` (merge commit `75487b1`). The Pages deploy run 51894494209 succeeded. This session can't open the live site, so it wasn't checked there.
+- Contains W-31 and W-32. Both Accepted under decision 0009.
+- **Update rehearsed first:** v0.14.0 with 12 weeks of data (54 workouts, 1,240 sets) in a browser, then the new build served at the same address. "A new version of Rep Record is ready", Update, and every table in the database was the same as before.
+- **Tag `v0.15.0` not on GitHub**, the same proxy limit as v0.14.0; in the queue's housekeeping list.
+- **Next, from Taylor:** fix the warm-ups and add more exercises.
+
 ## 2026-12-26: W-32, the new look
 
 - **Taylor** couldn't say what was wrong with the look, only that it was. Tappable mock-ups worked: five rounds, each answered in a sentence or two (all in [decision 0010](decisions/0010-one-colour-one-set-at-a-time.md)).
