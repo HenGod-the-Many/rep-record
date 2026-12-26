@@ -246,6 +246,7 @@ input::placeholder, textarea::placeholder { color: var(--sub); opacity: 1; }
 .recovery-list { margin: 6px 0 4px; padding-left: 1.1em; }
 .recovery-list li { margin: 4px 0; }
 .day-mark-choose .button-row { margin: 8px 0; }
+.day-panel .day-mark-choose { margin-top: 14px; }
 
 /* Day note: three ratings and your words */
 .rating-row { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; margin-bottom: 10px; }

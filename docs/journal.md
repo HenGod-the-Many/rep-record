@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 2026-12-26 (night, last): W-36, sick days in the past
+
+- **Taylor:** "I can't go back and add sick days in the past." True since v0.15.0: the redesign left the button on today only, and no test covered another day. Back on every day, with a test. For "a future release", so not released.
+
 ## 2026-12-26 (night): v0.16.0 released
 
 - On Taylor's "Please send the latest to my phone": #110 into `dev`, release PR #111 into `main` (merge commit `937701b`). The Pages deploy run 51908871271 succeeded. This session can't open the live site, so it wasn't checked there.

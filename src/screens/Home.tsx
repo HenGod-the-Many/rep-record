@@ -19,7 +19,7 @@ import { BackupReminder } from './DayView';
 import { DaySheet, OtherWorkouts, useDayActions, workoutFacts } from './DaySheet';
 import { StartSheet } from './StartSheet';
 import { DayNoteFields, RATING_NAME } from './Journal';
-import { KIND_NAME, RecoveryCard } from './DayMark';
+import { KIND_NAME, NOT_AFTER_ALL, RecoveryCard } from './DayMark';
 import { UndoBar } from './pickers';
 import { bodyweightText, useWeekNumbers, type WeekTarget } from './WeekNumbers';
 
@@ -112,7 +112,7 @@ export function Home({ today }: { today: string }) {
       {!next && (kind || restDay || last) && (
         <div className="home-quiet">
           {kind ? (
-            <button className="btn-secondary" onClick={() => void act.clearKind(today)}>{kind === 'sick' ? 'Not sick after all' : 'Not resting after all'}</button>
+            <button className="btn-secondary" onClick={() => void act.clearKind(today)}>{NOT_AFTER_ALL[kind]}</button>
           ) : (
             <button className="btn-secondary" onClick={() => setSheet('start')}>{last ? 'Start another workout' : 'Start a workout anyway'}</button>
           )}

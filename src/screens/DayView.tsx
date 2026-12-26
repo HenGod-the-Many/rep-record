@@ -22,7 +22,7 @@ import { DEFAULT_TIME } from '../db/seed';
 import { formatTargets } from '../format';
 import { navigate } from '../router';
 import { DayNoteSection } from './Journal';
-import { DayMarkCard, MarkChooser, useDayKind } from './DayMark';
+import { DayMarkCard, MARK_DAY, MarkChooser, NOT_AFTER_ALL, useDayKind } from './DayMark';
 import { setDayKind } from '../db/journal';
 import { withUndo } from '../undo';
 import { attempt, ErrorText, Header } from './common';
@@ -108,8 +108,8 @@ export function DayView({ date, back, add: startAdding }: { date: string; back: 
     ...(overridden ? [{ label: data?.day.scheduled ? 'Reset to the program' : 'Undo changes to this day', onSelect: () => change(`Reset ${formatDate(date)} to the program`, () => resetDate(db, date)) }] : []),
     { label: 'Clear day', danger: true, disabled: workoutCount === 0, onSelect: () => change(`Cleared ${formatDate(date)}`, () => clearDate(db, date)) },
     kind
-      ? { label: kind === 'sick' ? 'Not sick after all' : 'Not resting after all', onSelect: () => attempt(() => setDayKind(db, date, null), setError) }
-      : { label: 'Not training (sick or resting)…', onSelect: () => setChoosing(true) },
+      ? { label: NOT_AFTER_ALL[kind], onSelect: () => attempt(() => setDayKind(db, date, null), setError) }
+      : { label: `${MARK_DAY}…`, onSelect: () => setChoosing(true) },
   ];
   if (!data) return <div className="screen"><Header title={title} back={back} /></div>;
   const { day, workouts, exercises } = data;

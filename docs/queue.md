@@ -79,10 +79,18 @@ these, then delete each line.
 | 26 | W-32 | A new look: lime by default with five colours to choose from, weight plates, one set at a time, every screen redrawn | KF-22, R-22.1–R-22.8 | none: chosen by Taylor from mock-ups; [design system](design/design-system.md), decision [0010](decisions/0010-one-colour-one-set-at-a-time.md) | W-31 | no | Accepted | Asked by Taylor 2026-12-25 ("I don't love the look and feel"); mock-ups approved 2026-12-26 ("Yes build it"). Built 2026-12-26 |
 | 27 | W-33 | Warm-ups and cool-downs that fit the day, one move at a time; stretching sessions; a list of moves to pick from; 288 exercises and 15 skills step by step | KF-23, R-23.1–R-23.8 | none: Taylor asked for it directly; decision [0011](decisions/0011-routines-follow-the-day.md) | W-32 | no | Accepted | Asked by Taylor 2026-12-26 (after v0.15.0). Built 2026-12-26; Taylor saw pictures first ("I like the addition of skills!"); released as v0.16.0 (#111) |
 | 28 | W-35 | Snooze the backup reminder or turn it off; rest timer from 30 seconds | R-23.9, R-21.2 | none: Taylor asked for it directly | W-33 | no | Accepted | Asked by Taylor 2026-12-26, to go out with W-33; released as v0.16.0 (#111) |
-| 29 | W-34 | Rework the Progress page | not yet | not yet | W-33 | no | Not ready | **The next major focus** (Taylor, 2026-12-26: "the progress page is wildly unoptimized and should be the major focus of work after we improve warm ups and exercises"). Start by finding out what Taylor wants to see there, with mock-ups, as in W-32 |
+| 29 | W-36 | Mark a past day (or one ahead) sick or resting again | R-20.1 | none: a fix, asked for by Taylor | W-30 | no | Awaiting release | Taylor 2026-12-26: "I can't go back and add sick days in the past. I would like to be able to do that in a future release". Built on `claude/gallant-newton-5hm6bi`, not released |
+| 30 | W-34 | Rework the Progress page | not yet | not yet | W-33 | no | Not ready | **The next major focus** (Taylor, 2026-12-26: "the progress page is wildly unoptimized and should be the major focus of work after we improve warm ups and exercises"). Start by finding out what Taylor wants to see there, with mock-ups, as in W-32 |
 | 23 | W-24 | Recommendations: weak spots and improvements from the logs, short user surveys and other inputs | not yet | not yet | W-21, W-23 | no | Not ready | Pocketed by Taylor 2026-11-25 for later. Rules-based first; no backend, so no cloud AI unless Taylor decides otherwise |
 
 ## Delivered
+
+### W-36: sick and rest days on any date again
+
+- Delivered in: not yet; on `claude/gallant-newton-5hm6bi`, for the next release
+- Cause: the W-32 redesign (v0.15.0) kept the button on today only. Marks already saved were never affected, and the counting rules did not change
+- Result: **Sick or resting** is on every day in Calendar and in the day's list, past, today and ahead, with "Not sick after all" in the same place. It has one name everywhere (it was "Not training" in one place). A missed day's list also has "Change this day" again, lost the same way
+- Evidence: e2e/mistakes.spec.ts ("was sick last week"), which fails on the v0.16.0 build
 
 ### W-35: backup reminder and short rests
 
