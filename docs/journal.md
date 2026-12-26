@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-26 (very last): v0.17.0 released
+
+- On Taylor's "Yes, send it to my phone": #112 into `dev`, release PR #113 into `main` (merge commit `6d2f592`). The Pages deploy run 52006101879 succeeded. This session can't open the live site, so it wasn't checked there.
+- Contains W-34, W-36 and W-37, all Accepted under decision 0009. The released files are exactly the ones tested on #112: 604 unit tests, 88 user tests in Chromium, 84 in WebKit (the 4 with a notch need Chromium).
+- **Update rehearsed** with the final build, from v0.16.0 with a workout half done: 57 workouts and 1,285 sets came through.
+- **Tag `v0.17.0` not on GitHub**, the same proxy limit as before; in the queue's housekeeping list.
+- **Waiting for Taylor's phone:** is the top line sharp, do the tabs have their words, and is there an empty strip under them (then Settings → Screen measurements)?
+
 ## 2026-12-26 (last): W-37, three things only the iPhone shows
 
 - **Taylor,** with a screenshot: a program slides sideways, and the top words look blurred. The screenshot also showed tabs without their words.

@@ -21,12 +21,13 @@ these, then delete each line.
   `fix/gear-and-tabbar` (#78), `fix/prefill-after-failure` (#76).
   `git push origin --delete <branch>` for each; check first that no open pull
   request uses it.
-- **Push the `v0.14.0`, `v0.15.0` and `v0.16.0` tags** (cloud sessions may not push
-  tags). The release merges on `main` are `9ccf167` (#104), `75487b1` (#109) and
-  `937701b` (#111):
+- **Push the `v0.14.0` to `v0.17.0` tags** (cloud sessions may not push
+  tags). The release merges on `main` are `9ccf167` (#104), `75487b1` (#109),
+  `937701b` (#111) and `6d2f592` (#113):
   `git fetch origin && git tag -a v0.14.0 -m "W-30 sick and rest days; accepted-unless-feedback (decision 0009)" 9ccf167 && git push origin v0.14.0`, then
   `git tag -a v0.15.0 -m "New look, one set at a time, colour choice, rest timer and everyday workout features" 75487b1 && git push origin v0.15.0`, then
-  `git tag -a v0.16.0 -m "Warm-ups and cool-downs that fit the day, stretches, 288 exercises, skills, quieter backup reminder" 937701b && git push origin v0.16.0`.
+  `git tag -a v0.16.0 -m "Warm-ups and cool-downs that fit the day, stretches, 288 exercises, skills, quieter backup reminder" 937701b && git push origin v0.16.0`, then
+  `git tag -a v0.17.0 -m "Progress on one page, a + on every tab, past sick days, iPhone fixes" 6d2f592 && git push origin v0.17.0`.
 - **Turn on the commit hook on the PC** if it isn't:
   `git config core.hooksPath` should print `.githooks`; if not, run
   `git config core.hooksPath .githooks` (Taylor OK'd this 2026-12-17).
@@ -79,16 +80,16 @@ these, then delete each line.
 | 26 | W-32 | A new look: lime by default with five colours to choose from, weight plates, one set at a time, every screen redrawn | KF-22, R-22.1–R-22.8 | none: chosen by Taylor from mock-ups; [design system](design/design-system.md), decision [0010](decisions/0010-one-colour-one-set-at-a-time.md) | W-31 | no | Accepted | Asked by Taylor 2026-12-25 ("I don't love the look and feel"); mock-ups approved 2026-12-26 ("Yes build it"). Built 2026-12-26 |
 | 27 | W-33 | Warm-ups and cool-downs that fit the day, one move at a time; stretching sessions; a list of moves to pick from; 288 exercises and 15 skills step by step | KF-23, R-23.1–R-23.8 | none: Taylor asked for it directly; decision [0011](decisions/0011-routines-follow-the-day.md) | W-32 | no | Accepted | Asked by Taylor 2026-12-26 (after v0.15.0). Built 2026-12-26; Taylor saw pictures first ("I like the addition of skills!"); released as v0.16.0 (#111) |
 | 28 | W-35 | Snooze the backup reminder or turn it off; rest timer from 30 seconds | R-23.9, R-21.2 | none: Taylor asked for it directly | W-33 | no | Accepted | Asked by Taylor 2026-12-26, to go out with W-33; released as v0.16.0 (#111) |
-| 29 | W-36 | Mark a past day (or one ahead) sick or resting again | R-20.1 | none: a fix, asked for by Taylor | W-30 | no | Awaiting release | Taylor 2026-12-26: "I can't go back and add sick days in the past. I would like to be able to do that in a future release". Built on `claude/gallant-newton-5hm6bi`, not released |
-| 30 | W-34 | Rework the Progress page: an overview with a page each for strength, cardio, body and recovery; your lifts on one graph; a + on every tab that adds anything | KF-24, R-24.1–R-24.9 | none: picked by Taylor from drawings; decision [0012](decisions/0012-progress-against-your-own-usual.md) | W-33 | no | Awaiting release | **The next major focus** (Taylor, 2026-12-26: "the progress page is wildly unoptimized and should be the major focus of work after we improve warm ups and exercises"). Findings, research and mock-ups: `docs/design/progress-options/`. Picked 2026-12-26: "I like layout 1 (overview), a (one graph)"; "let's see these implementations". Built on `claude/gallant-newton-5hm6bi`, shown to Taylor, not released |
-| 31 | W-37 | On the iPhone: no screen slides sideways, nothing rests in the blur at the top, and the words under the tabs show | R-21.13 | none: a fix, asked for by Taylor | W-34 | no | Awaiting release | Taylor 2026-12-26, with a screenshot: "if I scroll up and down it can also move horizontal"; "the top most words and details almost get blurred". Built on `claude/gallant-newton-5hm6bi`, not released |
+| 29 | W-36 | Mark a past day (or one ahead) sick or resting again | R-20.1 | none: a fix, asked for by Taylor | W-30 | no | Accepted | Taylor 2026-12-26: "I can't go back and add sick days in the past. I would like to be able to do that in a future release". Released as v0.17.0 (#113) |
+| 30 | W-34 | Rework the Progress page: an overview with a page each for strength, cardio, body and recovery; your lifts on one graph; a + on every tab that adds anything | KF-24, R-24.1–R-24.9 | none: picked by Taylor from drawings; decision [0012](decisions/0012-progress-against-your-own-usual.md) | W-33 | no | Accepted | **The next major focus** (Taylor, 2026-12-26: "the progress page is wildly unoptimized and should be the major focus of work after we improve warm ups and exercises"). Findings, research and mock-ups: `docs/design/progress-options/`. Picked 2026-12-26: "I like layout 1 (overview), a (one graph)"; "let's see these implementations". Shown to Taylor; released as v0.17.0 (#113) |
+| 31 | W-37 | On the iPhone: no screen slides sideways, nothing rests in the blur at the top, and the words under the tabs show | R-21.13 | none: a fix, asked for by Taylor | W-34 | no | Accepted | Taylor 2026-12-26, with a screenshot: "if I scroll up and down it can also move horizontal"; "the top most words and details almost get blurred". Released as v0.17.0 (#113) |
 | 23 | W-24 | Recommendations: weak spots and improvements from the logs, short user surveys and other inputs | not yet | not yet | W-21, W-23 | no | Not ready | Pocketed by Taylor 2026-11-25 for later. Rules-based first; no backend, so no cloud AI unless Taylor decides otherwise |
 
 ## Delivered
 
 ### W-37: sideways, the blur at the top, and the tab words
 
-- Delivered in: not yet; on `claude/gallant-newton-5hm6bi`, for the next release
+- Delivered in: v0.17.0 (#112, released by #113)
 - Sideways: an iPhone adds the padding of a date or time box to its width, so the page was 16 px too wide wherever one shows (a program, moving a workout, weighing in, a measurement). The boxes now follow our sizes, and no screen can be pushed sideways any more
 - The blur: iOS 26 lays it over the top of a home-screen app, to about 36 pt below the status bar, and a page can't turn it off. Every screen now starts below it, and so do the bars that stay in place while you scroll
 - Found on Taylor's screenshot: the words under the tabs were missing. The phone makes the page short by the status bar and draws nothing below that line, and the words sat under it. True since v0.11.1. Two fixes: the page asks for the full height, and if the phone still refuses, everything stays above the line
@@ -98,7 +99,7 @@ these, then delete each line.
 
 ### W-34: Progress, and the + on every tab
 
-- Delivered in: not yet; on `claude/gallant-newton-5hm6bi`, for the next release, with W-36
+- Delivered in: v0.17.0 (#112, released by #113)
 - Result: Progress opens on four tiles (strength, cardio, body, recovery), then what is worth knowing, the latest workouts and your numbers. Each tile has a page; swipe or tap between them. Lifts share one graph in percent. Everything goes by the last 7 days and your own usual. The round + adds a workout, cardio, a weigh-in, how you feel, a photo or measurement, or a sick or rest day, on any day
 - Gone from Progress: "Latest records" by date, the one-lift graph, the body measurement cards (now rows on Body)
 - Evidence: `npm run check` 604 tests; `npm run e2e` 83 user tests; pictures in `docs/evidence/w34/`
@@ -107,7 +108,7 @@ these, then delete each line.
 
 ### W-36: sick and rest days on any date again
 
-- Delivered in: not yet; on `claude/gallant-newton-5hm6bi`, for the next release
+- Delivered in: v0.17.0 (#112, released by #113)
 - Cause: the W-32 redesign (v0.15.0) kept the button on today only. Marks already saved were never affected, and the counting rules did not change
 - Result: **Sick or resting** is on every day in Calendar and in the day's list, past, today and ahead, with "Not sick after all" in the same place. It has one name everywhere (it was "Not training" in one place). A missed day's list also has "Change this day" again, lost the same way
 - Evidence: e2e/mistakes.spec.ts ("was sick last week"), which fails on the v0.16.0 build
